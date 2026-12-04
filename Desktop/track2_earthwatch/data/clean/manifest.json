@@ -1,0 +1,150 @@
+{
+  "as_of": "2026-12-01T23:00:00Z",
+  "assumptions": {
+    "aoi": "Inclusive W,S,E,N review rectangle in degrees, not an administrative boundary.",
+    "clock": "Baseline replay revision 0. as_of and generated_at use the last accepted dataset timestamp as a logical build clock, or null for an undated snapshot. No wall-clock filtering.",
+    "confidence": "Only known sensor-compatible levels are normalized; mismatches and unknowns are null.",
+    "duplicates": "Parsed-field exact duplicates reference their first source row, including invalid rows. For a remaining repeated ID or (grid_id, valid_at), keep the first valid source row. Persist both sides of each key collision. No averaging.",
+    "frp": "Missing, negative or nonfinite FRP is unknown. No imputation.",
+    "geometry": "EPSG:4326. Swap zone vertices once; EONET is lon,lat. Validate closed simple polygon topology including holes and normalize winding. No shape repairs.",
+    "provenance": "Organizer dataset records are baseline inputs. synthetic=false means no scenario injection. Profile and detection IDs do not establish operational specifications or labels.",
+    "quality": "Raw field issues include duplicate and rejected records. Flags overlap. Static snapshot diagnostics describe the full file. Nearest distances are spherical inter-grid distances.",
+    "timestamps": "Naive times are UTC. Integer epochs are Unix seconds. Raw timestamps are immutable.",
+    "unknowns": "No measured pixels, inferred satellite, imputed operational state, DEM, gusts, aspect, fuel class, forecast provenance or population. Absent event closure/sources stay null.",
+    "weather": "Wind input convention is configurable. Output is meteorological FROM. Slope and dryness are organizer proxies. Variable slope is flagged across valid samples at each location."
+  },
+  "config": {
+    "aoi_bbox": [
+      -9.0,
+      18.0,
+      12.0,
+      38.0
+    ],
+    "wind_input_convention": "from"
+  },
+  "counts": {
+    "depots": {
+      "accepted": 2,
+      "duplicates_removed": 0,
+      "raw": 2,
+      "rejected": 0
+    },
+    "detections": {
+      "accepted": 15000,
+      "duplicates_removed": 200,
+      "raw": 15205,
+      "rejected": 5
+    },
+    "event_geometries": {
+      "accepted": 5000,
+      "duplicates_removed": 0,
+      "raw": 5000,
+      "rejected": 0
+    },
+    "events": {
+      "accepted": 5000,
+      "duplicates_removed": 0,
+      "raw": 5000,
+      "rejected": 0
+    },
+    "weather": {
+      "accepted": 5773,
+      "duplicates_removed": 227,
+      "raw": 6000,
+      "rejected": 0
+    },
+    "zones": {
+      "accepted": 4,
+      "duplicates_removed": 0,
+      "raw": 4,
+      "rejected": 0
+    }
+  },
+  "file_counts": {
+    "eonet_curated_events_5000.json": {
+      "accepted": 5000,
+      "duplicates_removed": 0,
+      "raw": 5000,
+      "rejected": 0
+    },
+    "firms_thermal_detections_15000.csv": {
+      "accepted": 15000,
+      "duplicates_removed": 200,
+      "raw": 15205,
+      "rejected": 5
+    },
+    "geofences_and_uav_depots.json": {
+      "accepted": 6,
+      "duplicates_removed": 0,
+      "raw": 6,
+      "rejected": 0
+    },
+    "wind_and_terrain_grid_6000.csv": {
+      "accepted": 5773,
+      "duplicates_removed": 227,
+      "raw": 6000,
+      "rejected": 0
+    }
+  },
+  "generated_at": "2026-12-01T23:00:00Z",
+  "mode": "DATASET",
+  "output_sha256": {
+    "depots.json": "b44a6b6eed17f2bada2a37b7737a62ed2d60b819d26c1d30ffc41b8da15f7558",
+    "detections.csv": "a953f0cc4073b92af177d9dd84a00955859722f3c84897056229cedb43b555a6",
+    "detections.parquet": "188d220638dfde62d0ea7084628191036068b7d646cbf39730283706acc9c5c4",
+    "event_geometries.geojson": "27e6aba1671d5693205ed3fac46f51026e93ac11fcc167d50debc5c911c707f8",
+    "events.parquet": "84a219e533a2388cfdb885065bc3f95c5ab559190f533aff1cffec500c6eb868",
+    "quality_report.json": "f6f104d8c75582e7a2d07036898348e0d0a288246f9a8c966259616e8493721e",
+    "quarantine/depots_duplicates.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "quarantine/depots_rejected.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "quarantine/detections_duplicates.jsonl": "be4d6b66bc948dceb13b81140a6c69b3e5e600e694e073f82e55623eb9daa894",
+    "quarantine/detections_rejected.jsonl": "b76bf22af641e9535ea2a70e09cc05d9480be6002a80f1cd47177cba00c77d61",
+    "quarantine/event_geometries_rejected.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "quarantine/events_duplicates.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "quarantine/events_rejected.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "quarantine/weather_duplicates.jsonl": "ff2db1d5620573bac1f15a2a71579462d0e18ac15eaa1911b77154240a3e03ea",
+    "quarantine/weather_rejected.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "quarantine/zones_duplicates.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "quarantine/zones_rejected.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "weather.csv": "1818bb813cc75bf49313f3a43ad74e000a3674cd50fb2191cb7e69ecf72e9577",
+    "weather.parquet": "9d267b73499b1c6959dd478cbbf1ac0873642e0de28a4a843d26e48522e042aa",
+    "zones.geojson": "6dc0bd243c613d8f2f4e971a3a0caca1d9405796561bde7d854c73fb06e435f7"
+  },
+  "revision": 0,
+  "runtime": {
+    "numpy": "2.2.6",
+    "pyarrow": "20.0.0",
+    "python": "3.12.3",
+    "shapely": "2.1.1",
+    "tzdata": "2025.2"
+  },
+  "scenario_id": "baseline",
+  "schema_version": "m0.1",
+  "sources": {
+    "assets": {
+      "bytes": 2601,
+      "file": "geofences_and_uav_depots.json",
+      "sha256": "12a6ae79e7621231d7bf009a35eb43d4fc8359c8589b07e052e87269716d4445"
+    },
+    "detections": {
+      "bytes": 1192464,
+      "file": "firms_thermal_detections_15000.csv",
+      "sha256": "9e3ebf6e39916212370f6a6a8a005f1bedac62c47b7452a8450983a77c0ba043"
+    },
+    "events": {
+      "bytes": 1222112,
+      "file": "eonet_curated_events_5000.json",
+      "sha256": "3e84a33d5e23b2fe62206c4e0838152377e66fa6d72a6bb7dcc79f972f5eec91",
+      "title": "Curated Orbital Hazard Events Feed"
+    },
+    "weather": {
+      "bytes": 340389,
+      "file": "wind_and_terrain_grid_6000.csv",
+      "sha256": "8ab6e97ec507bd87ab80e7ea8eb73ad4c2397ee4d21a63c17bcd4564d97e4a37"
+    }
+  },
+  "time_range": {
+    "end": "2026-12-01T23:00:00Z",
+    "start": "2026-11-26T23:00:00Z"
+  }
+}

@@ -1,0 +1,579 @@
+{
+  "accepted_null_counts": {
+    "depots": {
+      "available": 2,
+      "battery_pct": 2,
+      "gust_limit_kmh": 2
+    },
+    "detections": {
+      "confidence_level": 4157,
+      "confidence_raw": 602,
+      "daynight": 1021,
+      "frp_mw": 235,
+      "satellite": 1008,
+      "scan_m": 15000,
+      "sensor": 1008,
+      "track_m": 15000
+    },
+    "events": {
+      "closed": 5000,
+      "sources": 5000
+    },
+    "weather": {
+      "altitude_m": 5773,
+      "aspect_deg": 5773,
+      "dryness": 0,
+      "forecast_provenance": 5773,
+      "fuel_class": 5773,
+      "gust_kmh": 5773,
+      "slope_deg": 0
+    },
+    "zones": {
+      "population_estimate": 4
+    }
+  },
+  "accepted_quality_flags": {
+    "depots": {},
+    "detections": {
+      "confidence_sensor_mismatch": 2770,
+      "confidence_sensor_unknown": 785,
+      "missing_confidence": 602,
+      "missing_daynight": 1021,
+      "missing_frp": 111,
+      "negative_frp": 124,
+      "outside_aoi_bbox": 804,
+      "unknown_satellite": 1008
+    },
+    "events": {},
+    "weather": {
+      "duplicate_key": 227,
+      "slope_varies_at_location": 5773
+    },
+    "zones": {}
+  },
+  "counts": {
+    "depots": {
+      "accepted": 2,
+      "duplicates_removed": 0,
+      "raw": 2,
+      "rejected": 0
+    },
+    "detections": {
+      "accepted": 15000,
+      "duplicates_removed": 200,
+      "raw": 15205,
+      "rejected": 5
+    },
+    "event_geometries": {
+      "accepted": 5000,
+      "duplicates_removed": 0,
+      "raw": 5000,
+      "rejected": 0
+    },
+    "events": {
+      "accepted": 5000,
+      "duplicates_removed": 0,
+      "raw": 5000,
+      "rejected": 0
+    },
+    "weather": {
+      "accepted": 5773,
+      "duplicates_removed": 227,
+      "raw": 6000,
+      "rejected": 0
+    },
+    "zones": {
+      "accepted": 4,
+      "duplicates_removed": 0,
+      "raw": 4,
+      "rejected": 0
+    }
+  },
+  "duplicate_reasons": {
+    "depots": {},
+    "detections": {
+      "exact_duplicate": 200
+    },
+    "events": {},
+    "weather": {
+      "duplicate_key": 227
+    },
+    "zones": {}
+  },
+  "event_categories": {
+    "dustHaze": 1212,
+    "floods": 1275,
+    "severeStorms": 1225,
+    "wildfires": 1288
+  },
+  "event_geometry_types": {
+    "Point": 3789,
+    "Polygon": 1211
+  },
+  "file_counts": {
+    "eonet_curated_events_5000.json": {
+      "accepted": 5000,
+      "duplicates_removed": 0,
+      "raw": 5000,
+      "rejected": 0
+    },
+    "firms_thermal_detections_15000.csv": {
+      "accepted": 15000,
+      "duplicates_removed": 200,
+      "raw": 15205,
+      "rejected": 5
+    },
+    "geofences_and_uav_depots.json": {
+      "accepted": 6,
+      "duplicates_removed": 0,
+      "raw": 6,
+      "rejected": 0
+    },
+    "wind_and_terrain_grid_6000.csv": {
+      "accepted": 5773,
+      "duplicates_removed": 227,
+      "raw": 6000,
+      "rejected": 0
+    }
+  },
+  "raw_field_issues": {
+    "depots": {},
+    "detections": {
+      "confidence_sensor_mismatch": 2871,
+      "confidence_sensor_unknown": 785,
+      "invalid_coordinates": 5,
+      "invalid_timestamp": 5,
+      "missing_confidence": 607,
+      "missing_daynight": 1026,
+      "missing_frp": 122,
+      "missing_satellite": 5,
+      "negative_frp": 124,
+      "outside_aoi_bbox": 804,
+      "unknown_satellite": 1008
+    },
+    "events": {},
+    "weather": {},
+    "zones": {}
+  },
+  "schema_version": "m0.1",
+  "time_range": {
+    "end": "2026-12-01T23:00:00Z",
+    "start": "2026-11-26T23:00:00Z"
+  },
+  "time_ranges": {
+    "detections": {
+      "end": "2026-11-30T23:59:56Z",
+      "start": "2026-11-26T23:07:30Z"
+    },
+    "event_geometries": {
+      "end": "2026-12-01T00:00:00Z",
+      "start": "2026-11-27T00:00:00Z"
+    },
+    "weather": {
+      "end": "2026-12-01T23:00:00Z",
+      "start": "2026-11-26T23:00:00Z"
+    }
+  },
+  "weather_locations": [
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 95,
+      "lat": 31.0,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": -1.0,
+      "nearest_other_grid_location_km": 104.844
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 94,
+      "lat": 31.0,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 0.1,
+      "nearest_other_grid_location_km": 104.844
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 98,
+      "lat": 31.0,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 1.2,
+      "nearest_other_grid_location_km": 104.844
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 101,
+      "lat": 31.0,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 2.3,
+      "nearest_other_grid_location_km": 104.844
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 102,
+      "lat": 31.0,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 3.4,
+      "nearest_other_grid_location_km": 104.844
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 100,
+      "lat": 31.0,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 4.5,
+      "nearest_other_grid_location_km": 104.844
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 88,
+      "lat": 31.0,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 5.6,
+      "nearest_other_grid_location_km": 104.844
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 103,
+      "lat": 31.0,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 6.7,
+      "nearest_other_grid_location_km": 104.844
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 98,
+      "lat": 31.0,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 7.8,
+      "nearest_other_grid_location_km": 104.844
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 106,
+      "lat": 31.0,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 8.9,
+      "nearest_other_grid_location_km": 104.844
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 92,
+      "lat": 32.4,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": -1.0,
+      "nearest_other_grid_location_km": 103.273
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 98,
+      "lat": 32.4,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 0.1,
+      "nearest_other_grid_location_km": 103.273
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 90,
+      "lat": 32.4,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 1.2,
+      "nearest_other_grid_location_km": 103.273
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 95,
+      "lat": 32.4,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 2.3,
+      "nearest_other_grid_location_km": 103.273
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 96,
+      "lat": 32.4,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 3.4,
+      "nearest_other_grid_location_km": 103.273
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 98,
+      "lat": 32.4,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 4.5,
+      "nearest_other_grid_location_km": 103.273
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 90,
+      "lat": 32.4,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 5.6,
+      "nearest_other_grid_location_km": 103.273
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 97,
+      "lat": 32.4,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 6.7,
+      "nearest_other_grid_location_km": 103.273
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 99,
+      "lat": 32.4,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 7.8,
+      "nearest_other_grid_location_km": 103.273
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 95,
+      "lat": 32.4,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 8.9,
+      "nearest_other_grid_location_km": 103.273
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 104,
+      "lat": 33.8,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": -1.0,
+      "nearest_other_grid_location_km": 101.641
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 94,
+      "lat": 33.8,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 0.1,
+      "nearest_other_grid_location_km": 101.641
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 96,
+      "lat": 33.8,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 1.2,
+      "nearest_other_grid_location_km": 101.641
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 98,
+      "lat": 33.8,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 2.3,
+      "nearest_other_grid_location_km": 101.641
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 98,
+      "lat": 33.8,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 3.4,
+      "nearest_other_grid_location_km": 101.641
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 95,
+      "lat": 33.8,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 4.5,
+      "nearest_other_grid_location_km": 101.641
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 100,
+      "lat": 33.8,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 5.6,
+      "nearest_other_grid_location_km": 101.641
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 98,
+      "lat": 33.8,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 6.7,
+      "nearest_other_grid_location_km": 101.641
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 101,
+      "lat": 33.8,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 7.8,
+      "nearest_other_grid_location_km": 101.641
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 96,
+      "lat": 33.8,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 8.9,
+      "nearest_other_grid_location_km": 101.641
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 102,
+      "lat": 35.2,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": -1.0,
+      "nearest_other_grid_location_km": 99.948
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 97,
+      "lat": 35.2,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 0.1,
+      "nearest_other_grid_location_km": 99.948
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 97,
+      "lat": 35.2,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 1.2,
+      "nearest_other_grid_location_km": 99.948
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 97,
+      "lat": 35.2,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 2.3,
+      "nearest_other_grid_location_km": 99.948
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 92,
+      "lat": 35.2,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 3.4,
+      "nearest_other_grid_location_km": 99.948
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 95,
+      "lat": 35.2,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 4.5,
+      "nearest_other_grid_location_km": 99.948
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 100,
+      "lat": 35.2,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 5.6,
+      "nearest_other_grid_location_km": 99.948
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 97,
+      "lat": 35.2,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 6.7,
+      "nearest_other_grid_location_km": 99.948
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 96,
+      "lat": 35.2,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 7.8,
+      "nearest_other_grid_location_km": 99.948
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 97,
+      "lat": 35.2,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 8.9,
+      "nearest_other_grid_location_km": 99.948
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 98,
+      "lat": 36.6,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": -1.0,
+      "nearest_other_grid_location_km": 98.196
+    },
+    {
+      "age_at_snapshot_s": 3600.0,
+      "distinct_slope_values": 91,
+      "lat": 36.6,
+      "latest_valid_at": "2026-12-01T22:00:00Z",
+      "lon": 0.1,
+      "nearest_other_grid_location_km": 98.196
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 101,
+      "lat": 36.6,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 1.2,
+      "nearest_other_grid_location_km": 98.196
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 94,
+      "lat": 36.6,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 2.3,
+      "nearest_other_grid_location_km": 98.196
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 94,
+      "lat": 36.6,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 3.4,
+      "nearest_other_grid_location_km": 98.196
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 94,
+      "lat": 36.6,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 4.5,
+      "nearest_other_grid_location_km": 98.196
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 94,
+      "lat": 36.6,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 5.6,
+      "nearest_other_grid_location_km": 98.196
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 100,
+      "lat": 36.6,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 6.7,
+      "nearest_other_grid_location_km": 98.196
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 98,
+      "lat": 36.6,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 7.8,
+      "nearest_other_grid_location_km": 98.196
+    },
+    {
+      "age_at_snapshot_s": 0.0,
+      "distinct_slope_values": 93,
+      "lat": 36.6,
+      "latest_valid_at": "2026-12-01T23:00:00Z",
+      "lon": 8.9,
+      "nearest_other_grid_location_km": 98.196
+    }
+  ]
+}
