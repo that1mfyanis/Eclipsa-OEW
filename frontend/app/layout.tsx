@@ -16,7 +16,7 @@ const gotham = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "M7ARI9 — Orbital Wildfire Intelligence",
+  title: "M7ARI9 — Orbital Earth Watch",
   description:
     "Astronomical-grade orbital wildfire intelligence, spread modeling, and UAV reconnaissance command center for Northern Algeria.",
   icons: {

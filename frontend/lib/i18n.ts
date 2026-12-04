@@ -45,6 +45,7 @@ export interface CockpitCopy {
     droneMission: string;
     coverageLabel: string;
     returnBatteryLabel: string;
+    flightTimeLabel: string;
     disclaimer: string;
     critical: string;
     monitored: string;
@@ -105,6 +106,7 @@ export const UI_COPY: Record<UILang, CockpitCopy> = {
       droneMission: "Mission drone",
       coverageLabel: "Couverture",
       returnBatteryLabel: "Batterie retour",
+      flightTimeLabel: "Temps de vol",
       disclaimer: "Simulation, pas une autorisation de vol",
       critical: "CRITIQUE",
       monitored: "SURVEILLÉE",
@@ -165,6 +167,7 @@ export const UI_COPY: Record<UILang, CockpitCopy> = {
       droneMission: "مهمة الدرون",
       coverageLabel: "التغطية",
       returnBatteryLabel: "بطارية العودة",
+      flightTimeLabel: "مدة الطيران",
       disclaimer: "محاكاة برمجية فقط، ليست تصريح طيران",
       critical: "حرج",
       monitored: "مراقبة",
@@ -225,6 +228,7 @@ export const UI_COPY: Record<UILang, CockpitCopy> = {
       droneMission: "Drone mission",
       coverageLabel: "Coverage",
       returnBatteryLabel: "Return battery",
+      flightTimeLabel: "Flight time",
       disclaimer: "Simulation only — not flight authorization",
       critical: "CRITICAL",
       monitored: "MONITORED",

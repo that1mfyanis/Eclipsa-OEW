@@ -4,6 +4,7 @@ import React from "react";
 import Image from "next/image";
 import {
   Battery,
+  Clock,
   Crosshair,
   Gauge,
   LocateFixed,
@@ -15,7 +16,7 @@ import {
   Scan,
 } from "lucide-react";
 import type { CockpitCopy } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { cn, formatFlightDuration } from "@/lib/utils";
 import type { DroneTelemetrySnapshot } from "@/services/droneApi";
 import type { LatLon } from "@/types/wildfire";
 import { CameraStreamPanel } from "./CameraStreamPanel";
@@ -44,6 +45,8 @@ interface DroneMissionSidebarProps {
   telemetry: DroneTelemetrySnapshot | null;
   dronePosition: LatLon | null;
   batteryRemainingMin: number | null;
+  flightElapsedSec: number;
+  totalFlightSec: number;
 }
 
 export function DroneMissionSidebar({
@@ -63,11 +66,14 @@ export function DroneMissionSidebar({
   telemetry,
   dronePosition,
   batteryRemainingMin,
+  flightElapsedSec,
+  totalFlightSec,
 }: DroneMissionSidebarProps) {
   const speedKmh = telemetry ? Math.round(telemetry.speed_ms * 3.6) : 65;
   const altM = telemetry?.altitude_amsl_m
     ? Math.round(telemetry.altitude_amsl_m)
     : 410;
+  const flightRemainingSec = Math.max(0, totalFlightSec - flightElapsedSec);
 
   if (!open) {
     return (
@@ -302,6 +308,34 @@ export function DroneMissionSidebar({
             )}
           </div>
         </div>
+
+        <div
+          title={copy.rightPanel.flightTimeLabel}
+          aria-label={copy.rightPanel.flightTimeLabel}
+          className="astro-well col-span-2 flex items-center justify-between gap-2 rounded-xl px-2.5 py-2"
+        >
+          <div className="flex items-center gap-2">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#E5B84B]/14 text-[#F6D583]">
+              <Clock className="h-4 w-4" />
+            </div>
+            <div className="flex flex-col leading-tight">
+              <span className="text-[9px] font-light uppercase tracking-wider text-white">
+                {copy.rightPanel.flightTimeLabel}
+              </span>
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-[14px] font-semibold leading-none text-[#F6D583]">
+                  {formatFlightDuration(flightElapsedSec)}
+                </span>
+                <span className="text-[10px] font-light leading-none text-white">
+                  / {formatFlightDuration(totalFlightSec)}
+                </span>
+              </div>
+            </div>
+          </div>
+          <span className="rounded-md border border-[#38BDF8]/25 bg-[#38BDF8]/10 px-2 py-0.5 text-[10px] font-medium text-[#7DD3FC]">
+            -{formatFlightDuration(flightRemainingSec)}
+          </span>
+        </div>
       </div>
 
       {/* Live Aerial Video Camera Section */}
@@ -311,12 +345,14 @@ export function DroneMissionSidebar({
         altM={altM}
         speedKmh={speedKmh}
         dronePosition={dronePosition}
+        flightElapsedSec={flightElapsedSec}
+        totalFlightSec={totalFlightSec}
       />
 
       {/* Reset + Compact Disclaimer */}
       <div className="font-light mt-auto flex items-center justify-between border-t border-[#E5B84B]/15 pt-2 text-[10px] text-white">
         <span className="truncate">{copy.rightPanel.disclaimer}</span>
-        {missionId && (
+        {(missionId || flightElapsedSec > 0) && (
           <button
             type="button"
             onClick={onResetMission}

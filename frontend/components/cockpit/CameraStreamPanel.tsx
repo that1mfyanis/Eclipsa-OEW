@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Expand, Link2, Radio, Smartphone, Unplug } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, formatFlightDuration } from "@/lib/utils";
 import type { LatLon } from "@/types/wildfire";
 import {
   broadcasterUrl,
@@ -34,9 +34,11 @@ interface Props {
   altM: number;
   speedKmh: number;
   dronePosition: LatLon | null;
+  flightElapsedSec?: number;
+  totalFlightSec?: number;
 }
 
-export function CameraStreamPanel({ isPlaying, missionPhase, altM, speedKmh, dronePosition }: Props) {
+export function CameraStreamPanel({ isPlaying, missionPhase, altM, speedKmh, dronePosition, flightElapsedSec, totalFlightSec }: Props) {
   const [source, setSource] = useState<"simulated" | "phone">("simulated");
   const [cameraMode, setCameraMode] = useState<"OPTICAL" | "IR">("OPTICAL");
   const [session, setSession] = useState<CameraSession | null>(null);
@@ -200,7 +202,7 @@ export function CameraStreamPanel({ isPlaying, missionPhase, altM, speedKmh, dro
       </>}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#04060E]/70 via-transparent to-[#04060E]/35" />
       <div className="font-medium pointer-events-none absolute left-2 top-2 flex items-center gap-1.5 rounded border border-[#EF4444]/85 bg-[#04060E]/80 px-2 py-0.5 font-mono text-[9px] text-white shadow-[0_0_8px_rgba(239,68,68,0.28)]"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#EF4444]" />{live ? "PHONE • LIVE" : source === "simulated" && isPlaying ? "REC • SIMULÉ" : "DIRECT"}</div>
-      {source === "simulated" && <div className="font-normal pointer-events-none absolute bottom-1.5 left-2 right-2 flex justify-between font-mono text-[9px] text-white"><span>{dronePosition ? `${dronePosition[0].toFixed(3)}°, ${dronePosition[1].toFixed(3)}°` : "36.715°, 4.155°"}</span><span className="text-[#4ADE80]">ALT {altM}m • {speedKmh} km/h • {missionPhase}</span></div>}
+      {source === "simulated" && <div className="font-normal pointer-events-none absolute bottom-1.5 left-2 right-2 flex justify-between font-mono text-[9px] text-white"><span>{dronePosition ? `${dronePosition[0].toFixed(3)}°, ${dronePosition[1].toFixed(3)}°` : "36.715°, 4.155°"}{flightElapsedSec !== undefined ? ` • T+${formatFlightDuration(flightElapsedSec)}${totalFlightSec ? `/${formatFlightDuration(totalFlightSec)}` : ""}` : ""}</span><span className="text-[#4ADE80]">ALT {altM}m • {speedKmh} km/h • {missionPhase}</span></div>}
       {live && <button type="button" onClick={() => void videoRef.current?.requestFullscreen()} className="absolute bottom-2 right-2 rounded-md bg-black/60 p-1.5 text-white" aria-label="Plein écran"><Expand className="h-3.5 w-3.5" /></button>}
     </div>
 

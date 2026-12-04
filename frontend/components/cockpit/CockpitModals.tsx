@@ -9,7 +9,7 @@ import {
   Wind,
   X,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, formatFlightDuration } from "@/lib/utils";
 import type {
   DroneCoveragePlanResult,
   DroneDepot,
@@ -363,6 +363,9 @@ export function CockpitModals({
                     coveragePlan.feasibility.battery_margin_pct !== null
                       ? `${coveragePlan.feasibility.battery_margin_pct.toFixed(1)}%`
                       : "N/A"}
+                    {coveragePlan.feasibility.durations?.total_s
+                      ? ` • Temps de vol: ${formatFlightDuration(coveragePlan.feasibility.durations.total_s)}`
+                      : ""}
                   </div>
                   {coveragePlan.feasibility.reason_codes.length > 0 && (
                     <div className="font-light mt-1 text-[10px] text-white">

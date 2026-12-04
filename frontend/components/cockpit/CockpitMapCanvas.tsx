@@ -32,7 +32,7 @@ import {
   type FuelClass,
   type ZoneThreatEstimate,
 } from "@/lib/fireSpreadModel";
-import { compassDirection } from "@/lib/utils";
+import { compassDirection, formatFlightDuration } from "@/lib/utils";
 import type { CockpitCopy } from "@/lib/i18n";
 import type { DroneDepot, DroneRouteSegment } from "@/services/droneApi";
 import type { LatLon } from "@/types/wildfire";
@@ -125,6 +125,8 @@ export interface CockpitMapProps {
   onSelectDepot: (depotId: string) => void;
   placeNotifications?: Record<string, PlaceNotificationState>;
   onResendPlaceAlert?: (zoneId: string, zoneName: string) => void;
+  flightElapsedSec?: number;
+  totalFlightSec?: number;
 }
 
 function RecenterMap({ center }: { center: LatLon }) {
@@ -293,6 +295,8 @@ export default function CockpitMapCanvas({
   onSelectDepot,
   placeNotifications,
   onResendPlaceAlert,
+  flightElapsedSec,
+  totalFlightSec,
 }: CockpitMapProps) {
   const windToDeg = (windFromDeg + 180) % 360;
   const coveredRings = geoJsonToLatLonRings(coveredGeometry);
@@ -1468,7 +1472,13 @@ export default function CockpitMapCanvas({
               <Marker position={dronePosition} icon={makeDroneIcon(110)}>
                 <Tooltip direction="top" className="forestguard-tooltip">
                   <div className="font-mono text-[10px] text-[#22C55E]">
-                    Atlas-Recon-X1 (Simulated Telemetry)
+                    <div>Atlas-Recon-X1 (Simulated Telemetry)</div>
+                    {flightElapsedSec !== undefined && (
+                      <div className="text-[#F6D583]">
+                        Temps de vol: {formatFlightDuration(flightElapsedSec)}
+                        {totalFlightSec ? ` / ${formatFlightDuration(totalFlightSec)}` : ""}
+                      </div>
+                    )}
                   </div>
                 </Tooltip>
               </Marker>

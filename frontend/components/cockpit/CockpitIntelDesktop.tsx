@@ -39,7 +39,7 @@ import {
   PLACE_FIRE_ECOLOGY,
   type ZoneThreatEstimate,
 } from "@/lib/fireSpreadModel";
-import { cn, compassDirection } from "@/lib/utils";
+import { cn, compassDirection, formatFlightDuration } from "@/lib/utils";
 
 interface PlaceDashboardItem {
   id: "TIZI" | "KALA";
@@ -118,6 +118,8 @@ export interface CockpitIntelDesktopProps {
   droneSpeedKmh?: number;
   droneAltM?: number;
   droneScannedHa?: number | null;
+  flightElapsedSec?: number;
+  totalFlightSec?: number;
   hotspotsCount: number;
 }
 
@@ -143,6 +145,8 @@ export function CockpitIntelDesktop({
   droneSpeedKmh = 65,
   droneAltM = 410,
   droneScannedHa = 270,
+  flightElapsedSec,
+  totalFlightSec,
   hotspotsCount,
 }: CockpitIntelDesktopProps) {
   const [selectedPlaceId, setSelectedPlaceId] = useState<"TIZI" | "KALA">("TIZI");
@@ -697,6 +701,24 @@ export function CockpitIntelDesktop({
                         Scannée
                       </div>
                     </div>
+                  </div>
+                  <div className="astro-well col-span-2 flex items-center justify-between gap-2 rounded-lg px-2.5 py-2">
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-3.5 w-3.5 shrink-0 text-[#F6D583]" />
+                      <div className="min-w-0">
+                        <div className="text-[12px] font-semibold text-[#F6D583]">
+                          {formatFlightDuration(flightElapsedSec)}
+                        </div>
+                        <div className="text-[9px] font-light text-white">
+                          Temps de vol
+                        </div>
+                      </div>
+                    </div>
+                    {totalFlightSec !== undefined && (
+                      <span className="font-mono text-[10px] font-light text-white">
+                        / {formatFlightDuration(totalFlightSec)}
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>

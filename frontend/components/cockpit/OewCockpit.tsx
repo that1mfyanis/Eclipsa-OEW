@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   BellRing,
   CheckCircle2,
+  Clock,
   Droplets,
   FileDown,
   Flame,
@@ -39,7 +40,7 @@ import {
   type FuelClass,
 } from "@/lib/fireSpreadModel";
 import { UI_COPY, type UILang } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { cn, formatFlightDuration, haversineKm } from "@/lib/utils";
 import {
   DroneApi,
   type DroneCoveragePlanResult,
@@ -127,6 +128,54 @@ function buildFallbackLawnmower(center: LatLon): DroneRouteSegment[] {
     end: { lon: depot[0], lat: depot[1] },
   });
   return segs;
+}
+
+function sampleDroneAlongRoute(
+  segments: DroneRouteSegment[],
+  fraction: number
+): {
+  pos: LatLon;
+  phase: "PLANNED" | "OUTBOUND" | "SURVEY" | "RETURN" | "COMPLETED";
+} {
+  if (segments.length === 0) {
+    return { pos: [36.726, 4.432], phase: "SURVEY" };
+  }
+  const f = Math.min(1, Math.max(0, fraction));
+  const lengths = segments.map((s) =>
+    Math.max(0.001, haversineKm(s.start.lat, s.start.lon, s.end.lat, s.end.lon))
+  );
+  const totalKm = lengths.reduce((acc, len) => acc + len, 0);
+  if (f <= 0) {
+    return {
+      pos: [segments[0].start.lat, segments[0].start.lon],
+      phase: "PLANNED",
+    };
+  }
+  if (f >= 1 || totalKm <= 0) {
+    const last = segments[segments.length - 1];
+    return { pos: [last.end.lat, last.end.lon], phase: "COMPLETED" };
+  }
+  const targetKm = f * totalKm;
+  let accKm = 0;
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i];
+    const segKm = lengths[i];
+    if (accKm + segKm >= targetKm || i === segments.length - 1) {
+      const t = Math.min(1, Math.max(0, (targetKm - accKm) / segKm));
+      const lat = seg.start.lat + (seg.end.lat - seg.start.lat) * t;
+      const lon = seg.start.lon + (seg.end.lon - seg.start.lon) * t;
+      const phase =
+        seg.kind === "OUTBOUND"
+          ? "OUTBOUND"
+          : seg.kind === "RETURN"
+            ? "RETURN"
+            : "SURVEY";
+      return { pos: [lat, lon], phase };
+    }
+    accKm += segKm;
+  }
+  const last = segments[segments.length - 1];
+  return { pos: [last.end.lat, last.end.lon], phase: "COMPLETED" };
 }
 
 const DEFAULT_DEPOTS: DroneDepot[] = [
@@ -343,6 +392,7 @@ export function OewCockpit() {
 
   // Timeline & playback controls
   const [timelineMinutes, setTimelineMinutes] = useState(152); // 14:32 UTC (152 min after 12:00)
+  const [localFlightSec, setLocalFlightSec] = useState(1058); // ~17:38 simulated flight elapsed at 14:32 UTC
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState<1 | 10 | 60>(60);
 
@@ -487,15 +537,6 @@ export function OewCockpit() {
     return () => clearInterval(poll);
   }, [isPlaying, missionId, droneBackendOnline]);
 
-  // Timeline playback tick (advances simulated clock & updates drone position when no WS active)
-  useEffect(() => {
-    if (!isPlaying) return;
-    const interval = setInterval(() => {
-      setTimelineMinutes((m) => (m >= 360 ? 0 : Math.min(360, m + (speed === 60 ? 6 : speed === 10 ? 2 : 1))));
-    }, 500);
-    return () => clearInterval(interval);
-  }, [isPlaying, speed]);
-
   const routeSegments = useMemo(() => {
     if (coveragePlan?.route.segments && coveragePlan.route.segments.length > 0) {
       return coveragePlan.route.segments;
@@ -503,19 +544,59 @@ export function OewCockpit() {
     return buildFallbackLawnmower(DEFAULT_CENTER);
   }, [coveragePlan]);
 
-  // Simulated drone position from live WebSocket telemetry OR timeline progress along route
+  const totalFlightSec = useMemo(() => {
+    const backendTotal = coveragePlan?.feasibility.durations?.total_s;
+    if (backendTotal !== null && backendTotal !== undefined && Number.isFinite(backendTotal) && backendTotal > 0) {
+      return Math.round(backendTotal);
+    }
+    const activeDepot = depots.find((d) => d.depot_id === selectedDepotId) ?? depots[0];
+    const cruiseMs = activeDepot?.profile.cruise_airspeed_ms || 18.06;
+    const totalMeters = routeSegments.reduce(
+      (sum, seg) =>
+        sum + haversineKm(seg.start.lat, seg.start.lon, seg.end.lat, seg.end.lon) * 1000,
+      0
+    );
+    return Math.max(60, Math.round(totalMeters / cruiseMs));
+  }, [coveragePlan, depots, selectedDepotId, routeSegments]);
+
+  // Timeline playback tick (advances simulated clock & drone flying timer when no WS telemetry active)
+  useEffect(() => {
+    if (!isPlaying) return;
+    const interval = setInterval(() => {
+      setTimelineMinutes((m) => (m >= 360 ? 0 : Math.min(360, m + (speed === 60 ? 6 : speed === 10 ? 2 : 1))));
+      if (!telemetry) {
+        const deltaFlightSec = speed * 0.5;
+        setLocalFlightSec((prev) =>
+          prev + deltaFlightSec >= totalFlightSec ? 0 : prev + deltaFlightSec
+        );
+      }
+    }, 500);
+    return () => clearInterval(interval);
+  }, [isPlaying, speed, telemetry, totalFlightSec]);
+
+  const flightElapsedSec =
+    telemetry?.elapsed_s !== undefined && telemetry?.elapsed_s !== null
+      ? Math.max(0, Math.round(telemetry.elapsed_s))
+      : Math.min(totalFlightSec, Math.round(localFlightSec));
+
+  // Simulated drone position & phase from live WebSocket telemetry OR smooth route progression
+  const localDroneSample = useMemo(
+    () =>
+      sampleDroneAlongRoute(
+        routeSegments,
+        flightElapsedSec / Math.max(1, totalFlightSec)
+      ),
+    [routeSegments, flightElapsedSec, totalFlightSec]
+  );
+
   const dronePosition = useMemo<LatLon | null>(() => {
     if (telemetry) return [telemetry.lat, telemetry.lon];
-    const surveySegs = routeSegments.filter((s) => s.kind === "SURVEY");
-    if (surveySegs.length === 0) return [36.726, 4.432];
-    const frac = Math.min(1, Math.max(0, timelineMinutes / 360));
-    const idx = Math.min(
-      surveySegs.length - 1,
-      Math.floor(frac * surveySegs.length)
-    );
-    const seg = surveySegs[idx];
-    return [seg.end.lat, seg.end.lon];
-  }, [telemetry, routeSegments, timelineMinutes]);
+    return localDroneSample.pos;
+  }, [telemetry, localDroneSample]);
+
+  const effectiveMissionPhase: MissionPhase = telemetry
+    ? missionPhase
+    : localDroneSample.phase;
 
   const applyPlacePreset = useCallback(
     (placeId: "TIZI" | "KALA") => {
@@ -1139,6 +1220,8 @@ export function OewCockpit() {
               }}
               placeNotifications={placeNotifications}
               onResendPlaceAlert={handleResendPlaceAlert}
+              flightElapsedSec={flightElapsedSec}
+              totalFlightSec={totalFlightSec}
             />
           </div>
 
@@ -1177,7 +1260,7 @@ export function OewCockpit() {
 
             {/* Observé / Prévision Scrubber */}
             <div className="min-w-[200px] flex-1">
-              <div className="mb-1 flex items-center gap-4 text-[11px]">
+              <div className="mb-1 flex flex-wrap items-center gap-4 text-[11px]">
                 <span className="font-medium flex items-center gap-1.5 text-white">
                   <span className="h-2 w-2 rounded-full bg-[#E5B84B]" />
                   {copy.timeline.observed}
@@ -1185,6 +1268,25 @@ export function OewCockpit() {
                 <span className="font-light flex items-center gap-1.5 text-white">
                   <span className="h-2 w-2 rounded-full border border-[#38BDF8]" />
                   {copy.timeline.forecast}
+                </span>
+                <span
+                  title={copy.rightPanel.flightTimeLabel}
+                  className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-[#E5B84B]/25 bg-[#050814]/75 px-2 py-0.5 font-mono text-[10px] tabular-nums text-white"
+                >
+                  <span
+                    className={cn(
+                      "h-1.5 w-1.5 rounded-full",
+                      isPlaying ? "animate-pulse bg-[#22C55E]" : "bg-[#E5B84B]"
+                    )}
+                  />
+                  <Clock className="h-3 w-3 text-[#F6D583]" />
+                  <span className="font-light">{copy.rightPanel.flightTimeLabel}:</span>
+                  <span className="font-semibold text-[#F6D583]">
+                    {formatFlightDuration(flightElapsedSec)}
+                  </span>
+                  <span className="font-light text-white">
+                    / {formatFlightDuration(totalFlightSec)}
+                  </span>
                 </span>
               </div>
 
@@ -1199,14 +1301,20 @@ export function OewCockpit() {
                   min={0}
                   max={360}
                   value={timelineMinutes}
-                  onChange={(e) => setTimelineMinutes(Number(e.target.value))}
+                  onChange={(e) => {
+                    const nextMin = Number(e.target.value);
+                    setTimelineMinutes(nextMin);
+                    if (!telemetry) {
+                      setLocalFlightSec(Math.round((nextMin / 360) * totalFlightSec));
+                    }
+                  }}
                   className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                 />
               </div>
 
               <div className="font-light mt-1 flex justify-between font-mono text-[10px] text-white tabular-nums">
                 <span>12:00</span>
-                <span>14:32</span>
+                <span className="font-medium text-[#F6D583]">{simClockText}</span>
                 <span>18:00</span>
               </div>
             </div>
@@ -1605,14 +1713,19 @@ export function OewCockpit() {
           onToggleOpen={() => setRightSidebarOpen((v) => !v)}
           missionId={missionId}
           missionDecision={missionDecision}
-          missionPhase={missionPhase}
+          missionPhase={effectiveMissionPhase}
           isPlaying={isPlaying}
           onTogglePlay={() => void handleTogglePlay()}
           onReturnToBase={() => void handleReturnToBase()}
           onResetMission={async () => {
-            if (!missionId) return;
-            await DroneApi.commandMission(missionId, "restart").catch(() => null);
             setIsPlaying(false);
+            setLocalFlightSec(0);
+            if (!missionId) {
+              setMissionPhase("PLANNED");
+              showToast("Vol simulé réinitialisé (00:00)");
+              return;
+            }
+            await DroneApi.commandMission(missionId, "restart").catch(() => null);
             setTelemetry(null);
             setMissionPhase("PLANNED");
             showToast("Mission réinitialisée (PLANNED)");
@@ -1630,6 +1743,8 @@ export function OewCockpit() {
                 ? Math.round(coveragePlan.feasibility.battery_remaining_s / 60)
                 : null
           }
+          flightElapsedSec={flightElapsedSec}
+          totalFlightSec={totalFlightSec}
         />
           </div>
 
@@ -1671,6 +1786,8 @@ export function OewCockpit() {
               droneScannedHa={
                 scannedAreaHa !== null ? Math.round(scannedAreaHa) : null
               }
+              flightElapsedSec={flightElapsedSec}
+              totalFlightSec={totalFlightSec}
               hotspotsCount={hotspots.length}
               placeNotifications={placeNotifications}
               signalHistory={signalHistory}
