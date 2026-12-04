@@ -12,10 +12,10 @@ export function ProtectedAreasView() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-[#253347] bg-[#101925] p-3.5">
+      <div className="cosmic-glass rounded-xl p-4">
         <div className="flex items-center gap-2">
-          <Trees className="h-4 w-4 text-[#22C55E]" />
-          <h2 className="text-[14px] font-semibold text-[#F1F5F9]">
+          <Trees className="h-4 w-4 text-[#38BDF8]" />
+          <h2 className="font-display text-[14px] font-medium text-[#E2E8F0]">
             Protected Forests & Ecological Sanctuaries
           </h2>
         </div>
@@ -36,25 +36,25 @@ export function ProtectedAreasView() {
             return (
               <div
                 key={pa.id}
-                className="rounded-lg border border-[#253347] bg-[#101925] p-3.5 transition-colors hover:border-[#334661]"
+                className="cosmic-glass cosmic-hover rounded-xl p-3.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[10px] text-[#22C55E]">
+                      <span className="font-mono text-[10px] text-[#38BDF8]">
                         {pa.id}
                       </span>
                       <span className="text-[11px] text-[#94A3B8]">
                         {pa.wilaya} • {pa.designation}
                       </span>
                     </div>
-                    <h3 className="mt-0.5 text-[14px] font-semibold text-[#F1F5F9]">
+                    <h3 className="font-display mt-0.5 text-[14px] font-medium text-[#E2E8F0]">
                       {pa.name}
                     </h3>
                   </div>
                   <span
                     className={cn(
-                      "rounded border px-2 py-0.5 font-mono text-[10px] font-semibold",
+                      "rounded-md border px-2 py-0.5 font-mono text-[10px] font-medium",
                       sev.bg,
                       sev.border,
                       sev.text
@@ -68,7 +68,7 @@ export function ProtectedAreasView() {
                   {pa.ecosystems}
                 </p>
 
-                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#253347]/60 pt-2 text-[11px]">
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#94A3B8]/13 pt-2 text-[11px]">
                   <span className="font-mono text-[#94A3B8] tabular-nums">
                     Protected Area: {pa.areaHa.toLocaleString()} ha
                   </span>
@@ -76,7 +76,7 @@ export function ProtectedAreasView() {
                     <button
                       type="button"
                       onClick={() => setSelectedRegionId(pa.regionId)}
-                      className="rounded border border-[#253347] bg-[#0B111B] px-2 py-1 text-[11px] text-[#CBD5E1] hover:border-[#38BDF8]"
+                      className="cosmic-well rounded-md px-2.5 py-1 text-[11px] text-[#CBD5E1] hover:border-[#38BDF8]"
                     >
                       Focus Region
                     </button>
@@ -86,7 +86,7 @@ export function ProtectedAreasView() {
                         onClick={() =>
                           focusIncidentOnMap(pa.activeThreatIncidentId!, true)
                         }
-                        className="rounded border border-[#EF4444]/35 bg-[#EF4444]/10 px-2 py-1 font-mono text-[10px] text-[#EF4444] hover:bg-[#EF4444]/20"
+                        className="rounded-md border border-[#EF4444]/35 bg-[#EF4444]/12 px-2.5 py-1 font-mono text-[10px] text-[#FCA5A5] hover:bg-[#EF4444]/20"
                       >
                         Inspect {pa.activeThreatIncidentId}
                       </button>

@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "oew-backend"
+version = "0.1.0"
+description = "OEW - Orbital Early Warning backend (modular monolith)"
+requires-python = ">=3.12"
+# Restored to match the metadata of the editable install already present in
+# backend/.venv (oew_backend-0.1.0.dist-info). No new dependencies added.
+dependencies = [
+    "numpy==2.4.0",
+    "pandas==2.3.3",
+    "pyarrow==26.0.1",
+    "shapely==2.2.0",
+    "pyproj==3.8.0",
+    # API layer (approved by the user 2026-12-04; installed on Python 3.14.2)
+    "fastapi==0.165.1",
+    "pydantic==2.14.4",
+    "uvicorn[standard]==0.55.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0", "httpx==0.29.0"]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

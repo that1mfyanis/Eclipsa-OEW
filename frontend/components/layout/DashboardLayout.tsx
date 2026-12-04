@@ -22,7 +22,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   } = useCommandStore();
 
   return (
-    <div className="min-h-screen bg-[#080D14] text-[#F1F5F9]">
+    <div className="min-h-screen text-[#E2E8F0]">
       <Sidebar />
       <div
         className={cn(
@@ -33,7 +33,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         <Topbar />
 
         {/* Subtle Truthfulness & Backend Link Banner */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#253347] bg-[#0B111B] px-4 py-1.5 text-[11px] text-[#94A3B8] lg:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#94A3B8]/13 bg-[#080D1B]/70 px-4 py-1.5 text-[11px] text-[#94A3B8] backdrop-blur-md lg:px-5">
           <div className="flex items-center gap-2">
             <span
               className={cn(
@@ -42,7 +42,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               )}
             />
             <span>
-              <strong className="font-medium text-[#F1F5F9]">
+              <strong className="font-medium text-[#E2E8F0]">
                 {dataSource === "BACKEND_API"
                   ? "Live FastAPI Backend Connected:"
                   : "Demonstration Mode (Simulated Telemetry):"}
@@ -59,7 +59,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 type="button"
                 disabled={isLoading}
                 onClick={() => void seedBackendScenario()}
-                className="rounded border border-[#22C55E]/40 bg-[#22C55E]/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#22C55E] hover:bg-[#22C55E]/25 disabled:opacity-50"
+                className="rounded-md border border-[#7DD3FC]/30 bg-[#38BDF8]/15 px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#38BDF8] hover:bg-[#38BDF8]/25 disabled:opacity-50"
               >
                 {isLoading ? "Seeding..." : "Seed Backend SQLite DB"}
               </button>
@@ -73,7 +73,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         </div>
 
         {errorMsg && (
-          <div className="mx-4 mt-3 flex items-center justify-between rounded-md border border-[#EF4444]/40 bg-[#EF4444]/10 px-3.5 py-2 text-[12px] text-[#FCA5A5] lg:mx-5">
+          <div className="mx-4 mt-3 flex items-center justify-between rounded-lg border border-[#EF4444]/35 bg-[#EF4444]/12 px-3.5 py-2 text-[12px] text-[#FCA5A5] backdrop-blur-md lg:mx-5">
             <div className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0 text-[#EF4444]" />
               <span>{errorMsg}</span>
@@ -81,7 +81,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => void refreshTelemetry()}
-              className="inline-flex items-center gap-1 rounded border border-[#EF4444]/40 bg-[#141F2D] px-2 py-1 text-[11px] font-medium text-[#F1F5F9]"
+              className="cosmic-well inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-[#E2E8F0]"
             >
               <RefreshCw className="h-3 w-3" />
               Retry

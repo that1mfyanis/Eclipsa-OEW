@@ -104,13 +104,13 @@ export function ThreatAssessmentView() {
   return (
     <div className="space-y-4">
       {/* Advisory Policy Banner (No Automatic Evacuations) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#F59E0B]/35 bg-[#F59E0B]/8 px-3.5 py-2.5 text-[12px] text-[#F1F5F9]">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F59E0B]/30 bg-[#F59E0B]/8 px-4 py-2.5 text-[12px] text-[#E2E8F0] backdrop-blur-md">
         <div className="flex items-center gap-2">
           <Info className="h-4 w-4 shrink-0 text-[#F59E0B]" />
           <span>
             Threat classifications identify exposure against simulated +1h/+3h/+6h
             fire fronts.{" "}
-            <strong className="font-semibold">
+            <strong className="font-medium">
               ForestGuard never issues automatic evacuation orders
             </strong>{" "}
             — civil authorities must review and authorize protective action.
@@ -133,19 +133,17 @@ export function ThreatAssessmentView() {
                 setSeverityFilter((cur) => (cur === lvl ? "ALL" : lvl))
               }
               className={cn(
-                "flex items-center justify-between rounded-lg border p-3 text-left transition-colors",
-                severityFilter === lvl
-                  ? `${tone.border} ${tone.bg}`
-                  : "border-[#253347] bg-[#101925] hover:border-[#334661]"
+                "cosmic-glass cosmic-hover flex items-center justify-between rounded-xl p-3 text-left",
+                severityFilter === lvl && `${tone.border} ${tone.bg}`
               )}
             >
               <div>
-                <span className="font-mono text-[10px] font-semibold text-[#94A3B8]">
+                <span className="font-mono text-[10px] font-medium text-[#94A3B8]">
                   {lvl} THREAT
                 </span>
                 <p
                   className={cn(
-                    "mt-0.5 font-mono text-[20px] font-semibold tabular-nums",
+                    "mt-0.5 font-mono text-[20px] font-medium tabular-nums",
                     tone.text
                   )}
                 >
@@ -162,7 +160,7 @@ export function ThreatAssessmentView() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <div className="xl:col-span-5">
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-[13px] font-semibold text-[#F1F5F9]">
+            <h2 className="font-display text-[13px] font-medium text-[#E2E8F0]">
               Geographic Threat Exposure Map
             </h2>
             <span className="font-mono text-[10px] text-[#94A3B8]">
@@ -172,10 +170,10 @@ export function ThreatAssessmentView() {
           <FireMap heightClass="h-[520px]" />
         </div>
 
-        <div className="flex flex-col rounded-lg border border-[#253347] bg-[#101925] xl:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#253347] px-3.5 py-3">
+        <div className="cosmic-glass flex flex-col rounded-xl xl:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#94A3B8]/13 px-3.5 py-3">
             <div>
-              <h2 className="text-[13px] font-semibold text-[#F1F5F9]">
+              <h2 className="font-display text-[13px] font-medium text-[#E2E8F0]">
                 Threatened Places & Critical Assets
               </h2>
               <p className="text-[11px] text-[#94A3B8]">
@@ -191,7 +189,7 @@ export function ThreatAssessmentView() {
                 onChange={(e) =>
                   setCategoryFilter(e.target.value as "ALL" | AssetCategory)
                 }
-                className="rounded-md border border-[#253347] bg-[#0B111B] px-2.5 py-1.5 text-[11px] text-[#CBD5E1] focus:border-[#38BDF8] focus:outline-none"
+                className="cosmic-well rounded-lg bg-[#080D1B] px-2.5 py-1.5 text-[11px] text-[#CBD5E1] focus:border-[#38BDF8] focus:outline-none"
               >
                 {CATEGORY_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -206,7 +204,7 @@ export function ThreatAssessmentView() {
                 onChange={(e) =>
                   setSeverityFilter(e.target.value as "ALL" | ThreatLevel)
                 }
-                className="rounded-md border border-[#253347] bg-[#0B111B] px-2.5 py-1.5 text-[11px] text-[#CBD5E1] focus:border-[#38BDF8] focus:outline-none"
+                className="cosmic-well rounded-lg bg-[#080D1B] px-2.5 py-1.5 text-[11px] text-[#CBD5E1] focus:border-[#38BDF8] focus:outline-none"
               >
                 {SEVERITY_OPTIONS.map((opt) => (
                   <option key={opt} value={opt}>
@@ -217,7 +215,7 @@ export function ThreatAssessmentView() {
             </div>
           </div>
 
-          <div className="flex-1 divide-y divide-[#253347]/70 overflow-y-auto max-h-[500px]">
+          <div className="flex-1 divide-y divide-[#94A3B8]/10 overflow-y-auto max-h-[500px]">
             {filteredAssets.length === 0 ? (
               <div className="p-8 text-center text-[12px] text-[#94A3B8]">
                 No threatened locations match current category and severity
@@ -231,13 +229,13 @@ export function ThreatAssessmentView() {
                 return (
                   <div
                     key={asset.id}
-                    className="p-3.5 transition-colors hover:bg-[#141F2D]/60"
+                    className="p-3.5 transition-colors hover:bg-[#1E2D4B]/30"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="flex items-start gap-2.5">
                         <div
                           className={cn(
-                            "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded border",
+                            "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border",
                             sev.bg,
                             sev.border,
                             sev.text
@@ -252,11 +250,11 @@ export function ThreatAssessmentView() {
                               onClick={() =>
                                 focusIncidentOnMap(asset.linkedIncidentId, false)
                               }
-                              className="text-[13px] font-semibold text-[#F1F5F9] hover:text-[#38BDF8]"
+                              className="text-[13px] font-medium text-[#E2E8F0] hover:text-[#38BDF8]"
                             >
                               {asset.name}
                             </button>
-                            <span className="rounded border border-[#253347] bg-[#0B111B] px-1.5 py-0.5 font-mono text-[9px] text-[#94A3B8]">
+                            <span className="cosmic-well rounded px-1.5 py-0.5 font-mono text-[9px] text-[#94A3B8]">
                               {asset.category.replace("_", " ")}
                             </span>
                             <span className="font-mono text-[10px] text-[#64748B]">
@@ -271,7 +269,7 @@ export function ThreatAssessmentView() {
 
                       <span
                         className={cn(
-                          "shrink-0 rounded border px-2 py-0.5 font-mono text-[10px] font-semibold",
+                          "shrink-0 rounded-md border px-2 py-0.5 font-mono text-[10px] font-medium",
                           sev.bg,
                           sev.border,
                           sev.text
@@ -281,11 +279,11 @@ export function ThreatAssessmentView() {
                       </span>
                     </div>
 
-                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#253347]/50 pt-2 font-mono text-[11px] tabular-nums">
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#94A3B8]/10 pt-2 font-mono text-[11px] tabular-nums">
                       <div className="flex flex-wrap items-center gap-3 text-[#94A3B8]">
                         <span>
                           Dist:{" "}
-                          <strong className="text-[#F1F5F9]">
+                          <strong className="text-[#E2E8F0]">
                             {asset.distanceFromPredictedPerimeterM} m
                           </strong>
                         </span>
@@ -311,7 +309,7 @@ export function ThreatAssessmentView() {
                       </div>
 
                       {isFlagged ? (
-                        <span className="rounded border border-[#22C55E]/35 bg-[#22C55E]/10 px-2 py-0.5 text-[10px] text-[#22C55E]">
+                        <span className="rounded-md border border-[#22C55E]/35 bg-[#22C55E]/10 px-2 py-0.5 text-[10px] text-[#4ADE80]">
                           Advisory Drafted for Civil Protection
                         </span>
                       ) : (
@@ -330,7 +328,7 @@ export function ThreatAssessmentView() {
                                 ]),
                             })
                           }
-                          className="rounded border border-[#253347] bg-[#0B111B] px-2 py-0.5 text-[10px] font-medium text-[#CBD5E1] hover:border-[#38BDF8]/50 hover:text-[#38BDF8]"
+                          className="cosmic-well rounded-md px-2 py-0.5 text-[10px] font-medium text-[#CBD5E1] hover:border-[#38BDF8]/50 hover:text-[#38BDF8]"
                         >
                           Flag for Review
                         </button>

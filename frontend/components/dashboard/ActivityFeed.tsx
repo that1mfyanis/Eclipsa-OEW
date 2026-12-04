@@ -34,31 +34,31 @@ export function ActivityFeed() {
   const { alerts, acknowledgeAlert, focusIncidentOnMap } = useCommandStore();
 
   return (
-    <section className="rounded-lg border border-[#253347] bg-[#101925]">
-      <div className="flex items-center justify-between border-b border-[#253347] px-3.5 py-2.5">
+    <section className="cosmic-glass rounded-xl">
+      <div className="flex items-center justify-between border-b border-[#94A3B8]/13 px-3.5 py-2.5">
         <div className="flex items-center gap-2">
-          <Activity className="h-4 w-4 text-[#22C55E]" />
-          <h2 className="text-[13px] font-semibold text-[#F1F5F9]">
+          <Activity className="h-4 w-4 text-[#38BDF8]" />
+          <h2 className="font-display text-[13px] font-medium text-[#E2E8F0]">
             Alerts & Activity Stream
           </h2>
         </div>
-        <span className="font-mono text-[10px] text-[#64748B]">
+        <span className="font-mono text-[10px] uppercase tracking-wider text-[#64748B]">
           CHRONOLOGICAL
         </span>
       </div>
 
-      <div className="max-h-[300px] divide-y divide-[#253347]/70 overflow-y-auto">
+      <div className="max-h-[300px] divide-y divide-[#94A3B8]/10 overflow-y-auto">
         {alerts.map((alert) => {
           const sev = getThreatColor(alert.severity);
           const Icon = getCategoryIcon(alert.category);
           return (
             <div
               key={alert.id}
-              className="flex items-start gap-2.5 px-3.5 py-2.5 transition-colors hover:bg-[#141F2D]/70"
+              className="flex items-start gap-2.5 px-3.5 py-2.5 transition-colors hover:bg-[#1E2D4B]/35"
             >
               <div
                 className={cn(
-                  "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded border",
+                  "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border",
                   sev.bg,
                   sev.border,
                   sev.text
@@ -72,7 +72,7 @@ export function ActivityFeed() {
                   <button
                     type="button"
                     onClick={() => focusIncidentOnMap(alert.incidentId, true)}
-                    className="truncate text-left text-[12px] font-medium text-[#F1F5F9] hover:text-[#38BDF8]"
+                    className="truncate text-left text-[12px] font-medium text-[#E2E8F0] hover:text-[#38BDF8]"
                   >
                     {alert.title}
                   </button>
@@ -91,7 +91,7 @@ export function ActivityFeed() {
                     <button
                       type="button"
                       onClick={() => acknowledgeAlert(alert.id)}
-                      className="inline-flex items-center gap-1 rounded border border-[#22C55E]/35 bg-[#22C55E]/10 px-1.5 py-0.5 text-[10px] font-medium text-[#22C55E] hover:bg-[#22C55E]/20"
+                      className="inline-flex items-center gap-1 rounded-md border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-1.5 py-0.5 text-[10px] font-medium text-[#38BDF8] hover:bg-[#38BDF8]/20"
                     >
                       <Check className="h-2.5 w-2.5" />
                       Acknowledge

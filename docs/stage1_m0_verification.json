@@ -1,0 +1,539 @@
+{
+  "baseline": {
+    "bundle": "Desktop/track2_earthwatch/data/clean",
+    "manifest_sha256": "51f04a4042aed325ac5b2297ab68318b4749648f69f479150508bf08a094c608",
+    "schema_version": "m0.1"
+  },
+  "checks": [
+    {
+      "check": "manifest sha256 is the recorded baseline",
+      "detail": "51f04a4042aed325ac5b2297ab68318b4749648f69f479150508bf08a094c608",
+      "section": "manifest",
+      "status": "PASS"
+    },
+    {
+      "check": "schema_version m0.1 / scenario baseline / revision 0",
+      "detail": null,
+      "section": "manifest",
+      "status": "PASS"
+    },
+    {
+      "check": "depots.json",
+      "detail": null,
+      "section": "artifacts",
+      "status": "PASS"
+    },
+    {
+      "check": "detections.csv",
+      "detail": null,
+      "section": "artifacts",
+      "status": "PASS"
+    },
+    {
+      "check": "detections.parquet",
+      "detail": null,
+      "section": "artifacts",
+      "status": "PASS"
+    },
+    {
+      "check": "event_geometries.geojson",
+      "detail": null,
+      "section": "artifacts",
+      "status": "PASS"
+    },
+    {
+      "check": "events.parquet",
+      "detail": null,
+      "section": "artifacts",
+      "status": "PASS"
+    },
+    {
+      "check": "quality_report.json",
+      "detail": null,
+      "section": "artifacts",
+      "status": "PASS"
+    },
+    {
+      "check": "quarantine/depots_duplicates.jsonl",
+      "detail": "empty ledger",
+      "section": "artifacts",
+      "status": "PASS"
+    },
+    {
+      "check": "quarantine/depots_rejected.jsonl",
+      "detail": "empty ledger",
+      "section": "artifacts",
+      "status": "PASS"
+    },
+    {
+      "check": "quarantine/detections_duplicates.jsonl",
+      "detail": null,
+      "section": "artifacts",
+      "status": "PASS"
+    },
+    {
+      "check": "quarantine/detections_rejected.jsonl",
+      "detail": null,
+      "section": "artifacts",
+      "status": "PASS"
+    },
+    {
+      "check": "quarantine/event_geometries_rejected.jsonl",
+      "detail": "empty ledger",
+      "section": "artifacts",
+      "status": "PASS"
+    },
+    {
+      "check": "quarantine/events_duplicates.jsonl",
+      "detail": "empty ledger",
+      "section": "artifacts",
+      "status": "PASS"
+    },
+    {
+      "check": "quarantine/events_rejected.jsonl",
+      "detail": "empty ledger",
+      "section": "artifacts",
+      "status": "PASS"
+    },
+    {
+      "check": "quarantine/weather_duplicates.jsonl",
+      "detail": null,
+      "section": "artifacts",
+      "status": "PASS"
+    },
+    {
+      "check": "quarantine/weather_rejected.jsonl",
+      "detail": "empty ledger",
+      "section": "artifacts",
+      "status": "PASS"
+    },
+    {
+      "check": "quarantine/zones_duplicates.jsonl",
+      "detail": "empty ledger",
+      "section": "artifacts",
+      "status": "PASS"
+    },
+    {
+      "check": "quarantine/zones_rejected.jsonl",
+      "detail": "empty ledger",
+      "section": "artifacts",
+      "status": "PASS"
+    },
+    {
+      "check": "weather.csv",
+      "detail": null,
+      "section": "artifacts",
+      "status": "PASS"
+    },
+    {
+      "check": "weather.parquet",
+      "detail": null,
+      "section": "artifacts",
+      "status": "PASS"
+    },
+    {
+      "check": "zones.geojson",
+      "detail": null,
+      "section": "artifacts",
+      "status": "PASS"
+    },
+    {
+      "check": "geofences_and_uav_depots.json sha256+bytes",
+      "detail": null,
+      "section": "raw",
+      "status": "PASS"
+    },
+    {
+      "check": "firms_thermal_detections_15000.csv sha256+bytes",
+      "detail": null,
+      "section": "raw",
+      "status": "PASS"
+    },
+    {
+      "check": "eonet_curated_events_5000.json sha256+bytes",
+      "detail": null,
+      "section": "raw",
+      "status": "PASS"
+    },
+    {
+      "check": "wind_and_terrain_grid_6000.csv sha256+bytes",
+      "detail": null,
+      "section": "raw",
+      "status": "PASS"
+    },
+    {
+      "check": "depots",
+      "detail": {
+        "accepted": 2,
+        "duplicates_removed": 0,
+        "raw": 2,
+        "rejected": 0
+      },
+      "section": "reconciliation",
+      "status": "PASS"
+    },
+    {
+      "check": "detections",
+      "detail": {
+        "accepted": 15000,
+        "duplicates_removed": 200,
+        "raw": 15205,
+        "rejected": 5
+      },
+      "section": "reconciliation",
+      "status": "PASS"
+    },
+    {
+      "check": "event_geometries",
+      "detail": {
+        "accepted": 5000,
+        "duplicates_removed": 0,
+        "raw": 5000,
+        "rejected": 0
+      },
+      "section": "reconciliation",
+      "status": "PASS"
+    },
+    {
+      "check": "events",
+      "detail": {
+        "accepted": 5000,
+        "duplicates_removed": 0,
+        "raw": 5000,
+        "rejected": 0
+      },
+      "section": "reconciliation",
+      "status": "PASS"
+    },
+    {
+      "check": "weather",
+      "detail": {
+        "accepted": 5773,
+        "duplicates_removed": 227,
+        "raw": 6000,
+        "rejected": 0
+      },
+      "section": "reconciliation",
+      "status": "PASS"
+    },
+    {
+      "check": "zones",
+      "detail": {
+        "accepted": 4,
+        "duplicates_removed": 0,
+        "raw": 4,
+        "rejected": 0
+      },
+      "section": "reconciliation",
+      "status": "PASS"
+    },
+    {
+      "check": "detections.parquet == contracts.SCHEMAS['detections']",
+      "detail": null,
+      "section": "schema",
+      "status": "PASS"
+    },
+    {
+      "check": "detections acquired_at is tz=UTC",
+      "detail": null,
+      "section": "schema",
+      "status": "PASS"
+    },
+    {
+      "check": "row count = manifest accepted",
+      "detail": 15000,
+      "section": "detections",
+      "status": "PASS"
+    },
+    {
+      "check": "ids unique",
+      "detail": null,
+      "section": "detections",
+      "status": "PASS"
+    },
+    {
+      "check": "lat/lon finite and in range",
+      "detail": null,
+      "section": "detections",
+      "status": "PASS"
+    },
+    {
+      "check": "raw struct equals source CSV row (via provenance.row)",
+      "detail": "15000/15000",
+      "section": "detections",
+      "status": "PASS"
+    },
+    {
+      "check": "provenance file/collection",
+      "detail": null,
+      "section": "detections",
+      "status": "PASS"
+    },
+    {
+      "check": "acquired_at = independent UTC parse of raw (epoch NOT shifted)",
+      "detail": "15000/15000; epoch rows 621",
+      "section": "detections",
+      "status": "PASS"
+    },
+    {
+      "check": "lat/lon unchanged from raw",
+      "detail": null,
+      "section": "detections",
+      "status": "PASS"
+    },
+    {
+      "check": "no negative or non-finite FRP; nulls not zero-filled",
+      "detail": "null FRP 235",
+      "section": "detections",
+      "status": "PASS"
+    },
+    {
+      "check": "negative raw FRP -> null (not 0)",
+      "detail": 124,
+      "section": "detections",
+      "status": "PASS"
+    },
+    {
+      "check": "confidence_level in {low,nominal,high,null}",
+      "detail": null,
+      "section": "detections",
+      "status": "PASS"
+    },
+    {
+      "check": "sensor in {MODIS,VIIRS,null}",
+      "detail": null,
+      "section": "detections",
+      "status": "PASS"
+    },
+    {
+      "check": "daynight in {D,N,null}",
+      "detail": null,
+      "section": "detections",
+      "status": "PASS"
+    },
+    {
+      "check": "scan_m/track_m all null (not measured)",
+      "detail": null,
+      "section": "detections",
+      "status": "PASS"
+    },
+    {
+      "check": "synthetic all false",
+      "detail": null,
+      "section": "detections",
+      "status": "PASS"
+    },
+    {
+      "check": "metadata scenario/revision/model_version",
+      "detail": null,
+      "section": "detections",
+      "status": "PASS"
+    },
+    {
+      "check": "confidence_sensor_mismatch recount = flags",
+      "detail": {
+        "flags": 2770,
+        "recount": 2770
+      },
+      "section": "detections",
+      "status": "PASS"
+    },
+    {
+      "check": "confidence_sensor_unknown recount = flags",
+      "detail": {
+        "flags": 785,
+        "recount": 785
+      },
+      "section": "detections",
+      "status": "PASS"
+    },
+    {
+      "check": "flag counts = quality_report accepted_quality_flags",
+      "detail": null,
+      "section": "detections",
+      "status": "PASS"
+    },
+    {
+      "check": "events.parquet == contracts.SCHEMAS['events']",
+      "detail": null,
+      "section": "schema",
+      "status": "PASS"
+    },
+    {
+      "check": "row count / unique ids",
+      "detail": null,
+      "section": "events",
+      "status": "PASS"
+    },
+    {
+      "check": "categories preserved in order",
+      "detail": null,
+      "section": "events",
+      "status": "PASS"
+    },
+    {
+      "check": "sources/closed absent -> null",
+      "detail": null,
+      "section": "events",
+      "status": "PASS"
+    },
+    {
+      "check": "FeatureCollection with 5000 features",
+      "detail": null,
+      "section": "event_geometries",
+      "status": "PASS"
+    },
+    {
+      "check": "coordinates identical to raw [lon,lat] (NOT swapped)",
+      "detail": "5000/5000",
+      "section": "event_geometries",
+      "status": "PASS"
+    },
+    {
+      "check": "all geometries valid",
+      "detail": null,
+      "section": "event_geometries",
+      "status": "PASS"
+    },
+    {
+      "check": "valid_at = raw geometry date in UTC",
+      "detail": null,
+      "section": "event_geometries",
+      "status": "PASS"
+    },
+    {
+      "check": "types",
+      "detail": {
+        "Point": 3789,
+        "Polygon": 1211
+      },
+      "section": "event_geometries",
+      "status": "PASS"
+    },
+    {
+      "check": "weather.parquet == contracts.SCHEMAS['weather']",
+      "detail": null,
+      "section": "schema",
+      "status": "PASS"
+    },
+    {
+      "check": "row count = manifest accepted",
+      "detail": 5773,
+      "section": "weather",
+      "status": "PASS"
+    },
+    {
+      "check": "(grid_id, valid_at) unique",
+      "detail": null,
+      "section": "weather",
+      "status": "PASS"
+    },
+    {
+      "check": "raw struct equals source row",
+      "detail": null,
+      "section": "weather",
+      "status": "PASS"
+    },
+    {
+      "check": "valid_at = independent UTC parse (no shift)",
+      "detail": null,
+      "section": "weather",
+      "status": "PASS"
+    },
+    {
+      "check": "wind_from_deg in [0,360) and = raw bearing mod 360 (FROM convention)",
+      "detail": null,
+      "section": "weather",
+      "status": "PASS"
+    },
+    {
+      "check": "speed >= 0, slope [0,90], dryness [0,1]",
+      "detail": null,
+      "section": "weather",
+      "status": "PASS"
+    },
+    {
+      "check": "unknown fields null (gust, altitude, aspect, fuel_class, forecast_provenance)",
+      "detail": null,
+      "section": "weather",
+      "status": "PASS"
+    },
+    {
+      "check": "metadata scenario/revision/model_version",
+      "detail": null,
+      "section": "weather",
+      "status": "PASS"
+    },
+    {
+      "check": "duplicate-key ledger: kept row is the first source row for every key",
+      "detail": "227/227",
+      "section": "weather",
+      "status": "PASS"
+    },
+    {
+      "check": "duplicate-key rows: every dropped row is an epoch timestamp",
+      "detail": 227,
+      "section": "weather",
+      "status": "PASS"
+    },
+    {
+      "check": "4 features, ids match",
+      "detail": null,
+      "section": "zones",
+      "status": "PASS"
+    },
+    {
+      "check": "vertices = raw [lat,lon] swapped exactly once to [lon,lat]",
+      "detail": null,
+      "section": "zones",
+      "status": "PASS"
+    },
+    {
+      "check": "all polygons valid",
+      "detail": null,
+      "section": "zones",
+      "status": "PASS"
+    },
+    {
+      "check": "population_estimate null",
+      "detail": null,
+      "section": "zones",
+      "status": "PASS"
+    },
+    {
+      "check": "2 depots, profile fields equal raw",
+      "detail": null,
+      "section": "depots",
+      "status": "PASS"
+    },
+    {
+      "check": "available / battery_pct / gust_limit_kmh null (no invented state)",
+      "detail": null,
+      "section": "depots",
+      "status": "PASS"
+    },
+    {
+      "check": "detections_rejected.jsonl has 5 entries",
+      "detail": 5,
+      "section": "quarantine",
+      "status": "PASS"
+    },
+    {
+      "check": "detections_duplicates.jsonl has 200 entries",
+      "detail": 200,
+      "section": "quarantine",
+      "status": "PASS"
+    },
+    {
+      "check": "weather_duplicates.jsonl has 227 entries",
+      "detail": 227,
+      "section": "quarantine",
+      "status": "PASS"
+    }
+  ],
+  "status": "PASS",
+  "summary": {
+    "PASS": 81
+  },
+  "verifier": "app.modules.baseline.verify_m0"
+}

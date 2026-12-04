@@ -26,11 +26,11 @@ export function WeatherIntelligenceView() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#253347] bg-[#101925] p-3.5">
+      <div className="cosmic-glass flex flex-wrap items-center justify-between gap-3 rounded-xl p-4">
         <div className="flex items-center gap-2.5">
           <CloudSun className="h-5 w-5 text-[#38BDF8]" />
           <div>
-            <h2 className="text-[14px] font-semibold text-[#F1F5F9]">
+            <h2 className="font-display text-[14px] font-medium text-[#E2E8F0]">
               Spatial Fire Weather Intelligence
             </h2>
             <p className="text-[11px] text-[#94A3B8]">
@@ -44,7 +44,7 @@ export function WeatherIntelligenceView() {
           aria-label="Select incident weather station"
           value={selectedIncidentId ?? "ALL_NORTH"}
           onChange={(e) => setSelectedIncidentId(e.target.value)}
-          className="rounded-md border border-[#253347] bg-[#0B111B] px-3 py-1.5 text-[12px] text-[#F1F5F9] focus:border-[#38BDF8] focus:outline-none"
+          className="cosmic-well rounded-lg bg-[#080D1B] px-3 py-1.5 text-[12px] text-[#E2E8F0] focus:border-[#38BDF8] focus:outline-none"
         >
           {incidents.map((inc) => (
             <option key={inc.id} value={inc.id}>
@@ -59,10 +59,10 @@ export function WeatherIntelligenceView() {
           <WeatherPanel />
         </div>
 
-        <div className="rounded-lg border border-[#253347] bg-[#101925] p-4 xl:col-span-8">
+        <div className="cosmic-glass rounded-xl p-4 xl:col-span-8">
           <div className="mb-3 flex items-center justify-between">
             <div>
-              <h3 className="text-[13px] font-semibold text-[#F1F5F9]">
+              <h3 className="font-display text-[13px] font-medium text-[#E2E8F0]">
                 12-Hour Wind & Humidity Forecast Trajectory —{" "}
                 {activeWeather.locationName}
               </h3>
@@ -81,11 +81,15 @@ export function WeatherIntelligenceView() {
                 data={activeWeather.forecast}
                 margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
               >
-                <CartesianGrid stroke="#253347" strokeDasharray="3 3" vertical={false} />
+                <CartesianGrid
+                  stroke="rgba(148,163,184,0.12)"
+                  strokeDasharray="3 3"
+                  vertical={false}
+                />
                 <XAxis
                   dataKey="timeLabel"
                   tick={{ fill: "#94A3B8", fontSize: 11 }}
-                  axisLine={{ stroke: "#253347" }}
+                  axisLine={{ stroke: "rgba(148,163,184,0.15)" }}
                   tickLine={false}
                 />
                 <YAxis
@@ -95,11 +99,11 @@ export function WeatherIntelligenceView() {
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#0B111B",
-                    borderColor: "#253347",
-                    borderRadius: "6px",
+                    backgroundColor: "rgba(8, 13, 27, 0.92)",
+                    borderColor: "rgba(125, 211, 252, 0.22)",
+                    borderRadius: "8px",
                     fontSize: "11px",
-                    color: "#F1F5F9",
+                    color: "#E2E8F0",
                   }}
                 />
                 <Line
@@ -113,7 +117,7 @@ export function WeatherIntelligenceView() {
                   type="monotone"
                   dataKey="windGustsKmh"
                   name="Gusts (km/h)"
-                  stroke="#F59E0B"
+                  stroke="#A78BFA"
                   strokeWidth={1.8}
                   strokeDasharray="4 4"
                 />
@@ -121,7 +125,7 @@ export function WeatherIntelligenceView() {
                   type="monotone"
                   dataKey="relativeHumidityPct"
                   name="Humidity (%)"
-                  stroke="#22C55E"
+                  stroke="#60A5FA"
                   strokeWidth={2}
                 />
               </LineChart>
@@ -140,17 +144,17 @@ export function WeatherIntelligenceView() {
               key={inc.id}
               type="button"
               onClick={() => setSelectedIncidentId(inc.id)}
-              className="rounded-lg border border-[#253347] bg-[#101925] p-3.5 text-left transition-colors hover:border-[#38BDF8]/50"
+              className="cosmic-glass cosmic-hover rounded-xl p-3.5 text-left"
             >
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[11px] font-semibold text-[#38BDF8]">
+                <span className="font-mono text-[11px] font-medium text-[#38BDF8]">
                   {inc.id} • {inc.wilaya}
                 </span>
-                <span className="font-mono text-[11px] font-semibold text-[#F59E0B]">
+                <span className="font-mono text-[11px] font-medium text-[#A78BFA]">
                   FWI {w.fireWeatherIndex.toFixed(1)}
                 </span>
               </div>
-              <p className="mt-1 text-[13px] font-medium text-[#F1F5F9]">
+              <p className="font-display mt-1 text-[13px] font-medium text-[#E2E8F0]">
                 {w.locationName}
               </p>
               <div className="mt-2.5 flex items-center justify-between font-mono text-[11px] text-[#CBD5E1] tabular-nums">

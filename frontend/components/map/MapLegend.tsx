@@ -4,8 +4,8 @@ import React from "react";
 
 export function MapLegend() {
   return (
-    <div className="pointer-events-auto rounded-md border border-[#253347] bg-[#0B111B]/92 px-3 py-2 text-[10px] text-[#CBD5E1] shadow-lg backdrop-blur-xs">
-      <div className="mb-1.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+    <div className="cosmic-glass-elevated pointer-events-auto rounded-xl px-3 py-2 text-[10px] text-[#CBD5E1]">
+      <div className="mb-1.5 font-mono text-[9px] font-medium uppercase tracking-wider text-[#94A3B8]">
         Symbology (Observed vs Simulated)
       </div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">

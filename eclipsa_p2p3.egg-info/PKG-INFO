@@ -1,0 +1,68 @@
+Metadata-Version: 2.4
+Name: eclipsa-p2p3
+Version: 0.1.0
+Summary: Primitive wildfire propagation, protected-zone threat, and intelligent alert module
+Requires-Python: >=3.11
+Description-Content-Type: text/markdown
+Requires-Dist: fastapi<1,>=0.115
+Requires-Dist: pyarrow<27,>=20
+Requires-Dist: pydantic<3,>=2.9
+Requires-Dist: pyproj<4,>=3.7
+Requires-Dist: shapely<3,>=2.0
+Requires-Dist: tzdata>=2025.2
+Requires-Dist: uvicorn<1,>=0.30
+Provides-Extra: worldcover
+Requires-Dist: rasterio<2,>=1.4; extra == "worldcover"
+Provides-Extra: test
+Requires-Dist: httpx<1,>=0.27; extra == "test"
+Requires-Dist: pytest<10,>=8; extra == "test"
+
+# Eclipsa Orbital Earth-Watch
+
+One installable Python project containing:
+
+- M0: deterministic normalization, validation, deduplication, quarantine, canonical exports, and quality manifests for the organizer datasets.
+- P2: weather/terrain retrieval, spatial weather fields, anisotropic fire propagation, protected zones, intersections, and estimated time to impact (ETI).
+- P3: persistent incident states, explainable alerts, deduplication, cooldown bypass, acknowledgement, resolution, audit history, and simulated notification delivery.
+
+This is not the final website and does not implement authentication, UAV operations, or P1/P4/P5/P6. Simulated fire boundaries are planning hypotheses—not verified burned areas or calibrated probabilities.
+
+## Quick start
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -e '.[test]'
+.venv/bin/python -m p2p3.ingestion
+.venv/bin/p2p3 init-db
+.venv/bin/p2p3 validate-data
+.venv/bin/p2p3 import-data
+.venv/bin/p2p3 serve
+```
+
+Open `http://127.0.0.1:8000/docs` for the testing interface and generated OpenAPI documentation.
+
+```bash
+.venv/bin/pytest
+```
+
+## Repository layout
+
+```text
+p2p3/             Application package and M0/P2/P3 services
+p2p3/ingestion/   Yanis's integrated M0 ingestion pipeline
+tests/             Unified automated test suite
+data/raw/          Immutable organizer inputs
+data/clean/        Versioned M0 quality report and manifest
+docs/              Architecture, API, alert, ingestion, and testing guides
+```
+
+Configuration uses `P2P3_*` environment variables documented in `.env.example`. SQLite defaults to `var/p2p3.sqlite3`. Install `.[worldcover]` to enable live ESA WorldCover COG sampling; without it, callers must provide an explicit fuel class and unknown fuel remains `UNKNOWN`.
+
+## Documentation
+
+- [Architecture and implementation](docs/P2-P3-ARCHITECTURE-AND-IMPLEMENTATION.md)
+- [M0 ingestion](docs/M0-INGESTION.md)
+- [Implementation plan](docs/P2-P3-IMPLEMENTATION-PLAN.md)
+- [API reference](docs/P2-P3-API-REFERENCE.md)
+- [Alert engine](docs/P2-P3-ALERT-ENGINE.md)
+- [Testing](docs/P2-P3-TESTING.md)

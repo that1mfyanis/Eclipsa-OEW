@@ -1,0 +1,16 @@
+{
+  "[project]/components/map/FireMapCanvas.tsx [app-client] (ecmascript, next/dynamic entry)": {
+    "id": "[project]/components/map/FireMapCanvas.tsx [app-client] (ecmascript, next/dynamic entry)",
+    "files": [
+      "static/chunks/components_map_0nn4-43k59i26._.js",
+      "static/chunks/node_modules_1x8rryosecgnp._.js"
+    ]
+  },
+  "[project]/components/prediction/PredictionMapCanvas.tsx [app-client] (ecmascript, next/dynamic entry)": {
+    "id": "[project]/components/prediction/PredictionMapCanvas.tsx [app-client] (ecmascript, next/dynamic entry)",
+    "files": [
+      "static/chunks/node_modules_20c64x_od58k1._.js",
+      "static/chunks/components_prediction_PredictionMapCanvas_tsx_0drb2d5x69g8r._.js"
+    ]
+  }
+}

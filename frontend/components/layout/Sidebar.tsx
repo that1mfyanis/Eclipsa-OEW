@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import {
   Activity,
   BarChart3,
@@ -60,37 +61,47 @@ export function Sidebar() {
     <aside
       aria-label="Primary Navigation"
       className={cn(
-        "fixed inset-y-0 left-0 z-30 flex flex-col border-r border-[#253347] bg-[#0B111B] transition-[width] duration-200 ease-out",
+        "cosmic-nav fixed inset-y-0 left-0 z-30 flex flex-col border-r transition-[width] duration-200 ease-out",
         sidebarCollapsed ? "w-[68px]" : "w-[244px]"
       )}
     >
       {/* Brand Header */}
-      <div className="flex h-14 items-center justify-between border-b border-[#253347] px-3.5">
-        <button
-          type="button"
-          onClick={() => setActiveSection("overview")}
+      <div className="flex h-14 items-center justify-between border-b border-[#94A3B8]/13 px-3.5">
+        <Link
+          href="/"
           className="flex items-center gap-2.5 text-left focus:outline-none"
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#22C55E]/40 bg-[#22C55E]/10 text-[#22C55E]">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#7DD3FC]/25 bg-[#111C34]/75 text-[#38BDF8] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
             <MapPin className="h-4 w-4" />
           </div>
           {!sidebarCollapsed && (
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[13px] font-semibold tracking-[0.12em] text-[#F1F5F9]">
-                  FORESTGUARD
-                </span>
-              </div>
-              <p className="truncate text-[10px] font-medium tracking-wider text-[#94A3B8]">
-                ALGERIA WILDFIRE EOC
+              <span className="font-display block text-[13px] font-semibold tracking-[0.12em] text-[#E2E8F0]">
+                FORESTGUARD
+              </span>
+              <p className="truncate font-mono text-[9px] uppercase tracking-[0.14em] text-[#64748B]">
+                OBSERVATORY EOC
               </p>
             </div>
           )}
-        </button>
+        </Link>
       </div>
 
       {/* Navigation List */}
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-2.5 py-3">
+        <Link
+          href="/cockpit"
+          className="mb-2.5 flex items-center justify-between rounded-lg border border-[#7DD3FC]/25 bg-[#101A3A]/70 px-2.5 py-2 text-[12px] font-medium text-[#38BDF8] transition-colors hover:border-[#38BDF8]/45 hover:bg-[#172554]/80"
+        >
+          <span className="flex items-center gap-2">
+            <Radar className="h-4 w-4 shrink-0" />
+            {!sidebarCollapsed && <span>Cockpit OEW</span>}
+          </span>
+          {!sidebarCollapsed && (
+            <span className="font-mono text-[10px] text-[#7DD3FC]">LIVE</span>
+          )}
+        </Link>
+
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive = activeSection === item.id;
@@ -108,20 +119,20 @@ export function Sidebar() {
               title={sidebarCollapsed ? item.label : undefined}
               onClick={() => setActiveSection(item.id)}
               className={cn(
-                "group relative flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
+                "group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors",
                 isActive
-                  ? "bg-[#141F2D] text-[#F1F5F9] border border-[#253347]"
-                  : "border border-transparent text-[#94A3B8] hover:bg-[#101925] hover:text-[#F1F5F9]"
+                  ? "border border-[#7DD3FC]/20 bg-[#111C34]/75 text-[#E2E8F0]"
+                  : "border border-transparent text-[#94A3B8] hover:bg-[#1E2D4B]/35 hover:text-[#E2E8F0]"
               )}
             >
               {isActive && (
-                <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r bg-[#22C55E]" />
+                <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r bg-[#38BDF8]" />
               )}
               <Icon
                 className={cn(
                   "h-4 w-4 shrink-0",
                   isActive
-                    ? "text-[#22C55E]"
+                    ? "text-[#38BDF8]"
                     : "text-[#64748B] group-hover:text-[#94A3B8]"
                 )}
               />
@@ -133,10 +144,10 @@ export function Sidebar() {
                   {count !== null && (
                     <span
                       className={cn(
-                        "rounded px-1.5 py-0.5 font-mono text-[10px] tabular-nums",
+                        "rounded-md border px-1.5 py-0.5 font-mono text-[10px] tabular-nums",
                         item.id === "incidents"
-                          ? "bg-[#EF4444]/15 text-[#EF4444] border border-[#EF4444]/30"
-                          : "bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30"
+                          ? "border-[#EF4444]/35 bg-[#EF4444]/15 text-[#FCA5A5]"
+                          : "border-[#F59E0B]/35 bg-[#F59E0B]/15 text-[#FCD34D]"
                       )}
                     >
                       {count}
@@ -150,12 +161,12 @@ export function Sidebar() {
       </nav>
 
       {/* Operational Status + Operator Profile + Collapse */}
-      <div className="border-t border-[#253347] p-2.5 space-y-2">
+      <div className="space-y-2 border-t border-[#94A3B8]/13 p-2.5">
         {!sidebarCollapsed ? (
-          <div className="rounded-md border border-[#253347] bg-[#101925] p-2.5">
+          <div className="cosmic-well rounded-lg p-2.5">
             <div className="flex items-center justify-between text-[11px]">
               <span className="text-[#94A3B8]">Watch Status</span>
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold text-[#22C55E]">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-medium text-[#38BDF8]">
                 <span
                   className={cn(
                     "h-1.5 w-1.5 rounded-full",
@@ -170,7 +181,7 @@ export function Sidebar() {
               </span>
             </div>
             <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-[#94A3B8]">
-              <Activity className="h-3.5 w-3.5 text-[#38BDF8]" />
+              <Activity className="h-3.5 w-3.5 text-[#818CF8]" />
               <span className="truncate">Tell Atlas Sector Armed</span>
             </div>
           </div>
@@ -179,18 +190,18 @@ export function Sidebar() {
             className="flex justify-center py-1"
             title="Watch Status: Shift Alpha Active"
           >
-            <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
+            <span className="h-2 w-2 rounded-full bg-[#38BDF8]" />
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-2 rounded-md border border-[#253347]/70 bg-[#101925]/60 px-2.5 py-2">
+        <div className="cosmic-well flex items-center justify-between gap-2 rounded-lg px-2.5 py-2">
           <div className="flex min-w-0 items-center gap-2">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#38BDF8]/35 bg-[#38BDF8]/10 font-mono text-[11px] font-semibold text-[#38BDF8]">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#7DD3FC]/25 bg-[#38BDF8]/12 font-mono text-[11px] font-medium text-[#38BDF8]">
               KM
             </div>
             {!sidebarCollapsed && (
               <div className="min-w-0">
-                <p className="truncate text-[12px] font-medium text-[#F1F5F9]">
+                <p className="truncate text-[12px] font-medium text-[#E2E8F0]">
                   Cmdr. K. Mansouri
                 </p>
                 <p className="truncate text-[10px] text-[#94A3B8]">
@@ -206,7 +217,7 @@ export function Sidebar() {
               sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"
             }
             title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-[#253347] bg-[#141F2D] text-[#94A3B8] transition-colors hover:border-[#38BDF8]/40 hover:text-[#F1F5F9]"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#94A3B8]/15 bg-[#080D1B]/70 text-[#94A3B8] transition-colors hover:border-[#7DD3FC]/35 hover:text-[#E2E8F0]"
           >
             {sidebarCollapsed ? (
               <ChevronRight className="h-3.5 w-3.5" />

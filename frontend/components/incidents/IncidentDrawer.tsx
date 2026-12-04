@@ -20,18 +20,18 @@ export function IncidentDrawer() {
   if (!incident) return null;
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-[#080D14]/65 backdrop-blur-[1px]">
+    <div className="fixed inset-0 z-40 flex justify-end bg-[#050711]/65 backdrop-blur-xs">
       <div
-        className="flex h-full w-full max-w-xl flex-col border-l border-[#253347] bg-[#0B111B] shadow-2xl"
+        className="cosmic-glass-elevated flex h-full w-full max-w-xl flex-col rounded-l-2xl border-l"
         role="dialog"
         aria-label={`Incident details for ${incident.id}`}
       >
-        <div className="flex items-center justify-between border-b border-[#253347] px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-[#94A3B8]/13 px-5 py-3.5">
           <div>
-            <p className="font-mono text-[11px] text-[#38BDF8]">
+            <p className="font-mono text-[10px] uppercase tracking-wider text-[#38BDF8]">
               INCIDENT INTELLIGENCE DOSSIER
             </p>
-            <h2 className="text-[15px] font-semibold text-[#F1F5F9]">
+            <h2 className="font-display text-[15px] font-medium text-[#E2E8F0]">
               {incident.id} — {incident.title}
             </h2>
           </div>
@@ -39,7 +39,7 @@ export function IncidentDrawer() {
             type="button"
             onClick={() => setDrawerIncidentId(null)}
             aria-label="Close incident drawer"
-            className="rounded-md border border-[#253347] bg-[#101925] p-1.5 text-[#94A3B8] hover:text-[#F1F5F9]"
+            className="cosmic-well rounded-lg p-1.5 text-[#94A3B8] hover:text-[#E2E8F0]"
           >
             <X className="h-4 w-4" />
           </button>

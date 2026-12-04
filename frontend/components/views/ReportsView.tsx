@@ -36,9 +36,9 @@ export function ReportsView() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#253347] bg-[#101925] p-4">
+      <div className="cosmic-glass flex flex-wrap items-center justify-between gap-3 rounded-xl p-4">
         <div>
-          <h2 className="text-[15px] font-semibold text-[#F1F5F9]">
+          <h2 className="font-display text-[15px] font-medium text-[#E2E8F0]">
             Operational Situation Reports (SITREP) & Handover Logs
           </h2>
           <p className="text-[11px] text-[#94A3B8]">
@@ -51,7 +51,7 @@ export function ReportsView() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#253347] bg-[#141F2D] px-3 py-1.5 text-[12px] font-medium text-[#CBD5E1] hover:text-[#F1F5F9]"
+            className="cosmic-well cosmic-hover inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium text-[#CBD5E1]"
           >
             <Printer className="h-3.5 w-3.5" />
             Print SITREP
@@ -59,7 +59,7 @@ export function ReportsView() {
           <button
             type="button"
             onClick={exportBriefingJson}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#22C55E] px-3 py-1.5 text-[12px] font-semibold text-[#080D14] hover:bg-[#16A34A]"
+            className="cosmic-btn-primary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[12px] font-semibold"
           >
             {exportedId === "sitrep" ? (
               <Check className="h-3.5 w-3.5" />
@@ -72,11 +72,11 @@ export function ReportsView() {
       </div>
 
       {/* Live SITREP Document Preview */}
-      <div className="rounded-lg border border-[#253347] bg-[#101925] p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between border-b border-[#253347] pb-3">
+      <div className="cosmic-glass space-y-4 rounded-xl p-5">
+        <div className="flex flex-wrap items-center justify-between border-b border-[#94A3B8]/13 pb-3">
           <div className="flex items-center gap-2">
             <FileText className="h-4 w-4 text-[#38BDF8]" />
-            <h3 className="font-mono text-[13px] font-semibold text-[#F1F5F9]">
+            <h3 className="font-mono text-[13px] font-medium text-[#E2E8F0]">
               SITREP-DZ-NORTH-20261204 • SHIFT ALPHA
             </h3>
           </div>
@@ -86,15 +86,15 @@ export function ReportsView() {
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-[12px]">
-          <div className="rounded border border-[#253347] bg-[#0B111B] p-3">
+          <div className="cosmic-well rounded-lg p-3">
             <span className="text-[#94A3B8]">Active Fronts</span>
-            <p className="mt-1 font-mono text-[18px] font-semibold text-[#EF4444]">
+            <p className="mt-1 font-mono text-[18px] font-medium text-[#F87171]">
               {incidents.filter((i) => i.status !== "CONTAINED").length}
             </p>
           </div>
-          <div className="rounded border border-[#253347] bg-[#0B111B] p-3">
+          <div className="cosmic-well rounded-lg p-3">
             <span className="text-[#94A3B8]">Critical/High Assets</span>
-            <p className="mt-1 font-mono text-[18px] font-semibold text-[#F59E0B]">
+            <p className="mt-1 font-mono text-[18px] font-medium text-[#A78BFA]">
               {
                 assets.filter(
                   (a) => a.threatLevel === "CRITICAL" || a.threatLevel === "HIGH"
@@ -102,28 +102,28 @@ export function ReportsView() {
               }
             </p>
           </div>
-          <div className="rounded border border-[#253347] bg-[#0B111B] p-3">
+          <div className="cosmic-well rounded-lg p-3">
             <span className="text-[#94A3B8]">Pending Operator Acks</span>
-            <p className="mt-1 font-mono text-[18px] font-semibold text-[#38BDF8]">
+            <p className="mt-1 font-mono text-[18px] font-medium text-[#38BDF8]">
               {alerts.filter((a) => !a.acknowledged).length}
             </p>
           </div>
         </div>
 
         <div className="space-y-2">
-          <h4 className="text-[12px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+          <h4 className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#94A3B8]">
             Priority Incident Summary
           </h4>
           {incidents.map((inc) => (
             <div
               key={inc.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#253347]/70 bg-[#0B111B] px-3 py-2 text-[12px]"
+              className="cosmic-well flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 text-[12px]"
             >
               <div>
-                <span className="font-mono font-semibold text-[#38BDF8]">
+                <span className="font-mono font-medium text-[#38BDF8]">
                   {inc.id}
                 </span>{" "}
-                — <span className="font-medium text-[#F1F5F9]">{inc.title}</span>{" "}
+                — <span className="font-medium text-[#E2E8F0]">{inc.title}</span>{" "}
                 <span className="text-[#94A3B8]">({inc.wilaya})</span>
               </div>
               <div className="font-mono text-[11px] text-[#CBD5E1]">

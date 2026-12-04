@@ -40,7 +40,7 @@ export default function PredictionMapCanvas({
   const activeHorizon = forecast.horizons[horizon];
 
   return (
-    <div className="relative h-[420px] w-full overflow-hidden rounded-lg border border-[#253347] bg-[#080D14]">
+    <div className="cosmic-glass relative h-[420px] w-full overflow-hidden rounded-xl">
       <MapContainer
         center={incident.centroid}
         zoom={13}
@@ -159,15 +159,15 @@ export default function PredictionMapCanvas({
       </MapContainer>
 
       {/* Distinction Banner Overlay */}
-      <div className="pointer-events-none absolute right-3 top-3 z-[500] rounded-md border border-[#253347] bg-[#0B111B]/92 px-3 py-2 text-[10px] backdrop-blur-xs">
+      <div className="cosmic-glass-elevated pointer-events-none absolute right-3 top-3 z-[500] rounded-xl px-3 py-2 text-[10px]">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-3.5 rounded-[2px] border border-[#EF4444] bg-[#EF4444]/40" />
-            <span className="text-[#F1F5F9]">Observed Footprint (Actual)</span>
+            <span className="text-[#E2E8F0]">Observed Footprint (Actual)</span>
           </div>
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-3.5 rounded-[2px] border border-dashed border-[#F59E0B] bg-[#F59E0B]/20" />
-            <span className="text-[#F59E0B]">
+            <span className="text-[#FCD34D]">
               Predicted +{horizon}h (Simulated)
             </span>
           </div>
@@ -178,7 +178,7 @@ export default function PredictionMapCanvas({
         </div>
       </div>
 
-      <div className="pointer-events-none absolute bottom-3 right-3 z-[500] rounded border border-[#253347] bg-[#0B111B]/90 px-2 py-1 font-mono text-[10px] text-[#94A3B8]">
+      <div className="cosmic-glass-elevated pointer-events-none absolute bottom-3 right-3 z-[500] rounded-lg px-2.5 py-1 font-mono text-[10px] text-[#94A3B8]">
         Centroid: {formatCoord(incident.centroid[0], incident.centroid[1])}
       </div>
     </div>

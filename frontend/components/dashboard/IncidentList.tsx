@@ -50,16 +50,16 @@ export function IncidentList() {
   }, [incidents, selectedRegionId, statusFilter, query]);
 
   return (
-    <section className="flex h-full flex-col rounded-lg border border-[#253347] bg-[#101925]">
-      <div className="border-b border-[#253347] px-3.5 py-3">
+    <section className="cosmic-glass flex h-full flex-col rounded-xl">
+      <div className="border-b border-[#94A3B8]/13 px-3.5 py-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Flame className="h-4 w-4 text-[#EF4444]" />
-            <h2 className="text-[13px] font-semibold text-[#F1F5F9]">
+            <Flame className="h-4 w-4 text-[#F87171]" />
+            <h2 className="font-display text-[13px] font-medium text-[#E2E8F0]">
               Fire Incidents
             </h2>
           </div>
-          <span className="rounded border border-[#253347] bg-[#141F2D] px-1.5 py-0.5 font-mono text-[10px] text-[#94A3B8] tabular-nums">
+          <span className="cosmic-well rounded-md px-1.5 py-0.5 font-mono text-[10px] text-[#94A3B8] tabular-nums">
             {filteredIncidents.length} shown
           </span>
         </div>
@@ -73,7 +73,7 @@ export function IncidentList() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter ID, wilaya, sector..."
-              className="w-full rounded-md border border-[#253347] bg-[#0B111B] py-1.5 pl-8 pr-2.5 text-[12px] text-[#F1F5F9] placeholder-[#64748B] focus:border-[#38BDF8] focus:outline-none"
+              className="cosmic-well w-full rounded-lg py-1.5 pl-8 pr-2.5 text-[12px] text-[#E2E8F0] placeholder-[#64748B] focus:border-[#38BDF8] focus:outline-none"
             />
           </div>
           <div className="relative">
@@ -84,7 +84,7 @@ export function IncidentList() {
               onChange={(e) =>
                 setStatusFilter(e.target.value as "ALL" | IncidentStatus)
               }
-              className="rounded-md border border-[#253347] bg-[#0B111B] py-1.5 pl-7 pr-2 text-[11px] text-[#CBD5E1] focus:border-[#38BDF8] focus:outline-none"
+              className="cosmic-well rounded-lg bg-[#080D1B] py-1.5 pl-7 pr-2 text-[11px] text-[#CBD5E1] focus:border-[#38BDF8] focus:outline-none"
             >
               {STATUS_FILTERS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -98,7 +98,7 @@ export function IncidentList() {
 
       <div className="flex-1 space-y-2 overflow-y-auto p-3 max-h-[430px]">
         {filteredIncidents.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-[#253347] bg-[#0B111B]/60 px-4 py-8 text-center">
+          <div className="cosmic-well flex flex-col items-center justify-center rounded-lg border-dashed px-4 py-8 text-center">
             <p className="text-[12px] font-medium text-[#CBD5E1]">
               No matching incidents in sector
             </p>

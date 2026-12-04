@@ -31,21 +31,21 @@ export function IncidentCard({
       type="button"
       onClick={onSelect}
       className={cn(
-        "group w-full rounded-md border p-3 text-left transition-colors",
+        "cosmic-hover group w-full rounded-lg border p-3 text-left transition-colors",
         selected
-          ? "border-[#38BDF8]/60 bg-[#141F2D]"
-          : "border-[#253347] bg-[#101925] hover:border-[#334661] hover:bg-[#141F2D]/70"
+          ? "border-[#7DD3FC]/40 bg-[#101A3A]/70"
+          : "border-[#94A3B8]/13 bg-[#1E2D4B]/30 hover:bg-[#1E2D4B]/50"
       )}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="font-mono text-[11px] font-semibold text-[#94A3B8]">
+            <span className="font-mono text-[11px] font-medium text-[#94A3B8]">
               {incident.id}
             </span>
             <span
               className={cn(
-                "rounded border px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wide",
+                "rounded border px-1.5 py-0.5 font-mono text-[9px] font-medium uppercase tracking-wide",
                 threat.bg,
                 threat.border,
                 threat.text
@@ -54,14 +54,14 @@ export function IncidentCard({
               {incident.priority}
             </span>
           </div>
-          <h3 className="mt-1 truncate text-[13px] font-semibold text-[#F1F5F9] group-hover:text-[#38BDF8]">
+          <h3 className="font-display mt-1 truncate text-[13px] font-medium text-[#E2E8F0] group-hover:text-[#38BDF8]">
             {incident.title}
           </h3>
         </div>
 
         <span
           className={cn(
-            "shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-medium",
+            "shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-medium",
             status.bg,
             status.border,
             status.text
@@ -79,7 +79,7 @@ export function IncidentCard({
       </div>
 
       {!compact && (
-        <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-[#253347]/70 pt-2 font-mono text-[11px] tabular-nums">
+        <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-[#94A3B8]/13 pt-2 font-mono text-[11px] tabular-nums">
           <div>
             <span className="block text-[9px] uppercase text-[#64748B]">
               Detected
@@ -93,7 +93,7 @@ export function IncidentCard({
               Confidence
             </span>
             <span className="inline-flex items-center gap-1 text-[#CBD5E1]">
-              <ShieldCheck className="h-3 w-3 text-[#22C55E]" />
+              <ShieldCheck className="h-3 w-3 text-[#38BDF8]" />
               {incident.confidencePct}%
             </span>
           </div>

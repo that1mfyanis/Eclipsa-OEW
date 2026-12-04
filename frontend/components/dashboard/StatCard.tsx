@@ -16,28 +16,28 @@ interface StatCardProps {
 
 const ACCENT_MAP = {
   green: {
-    text: "text-[#22C55E]",
-    bg: "bg-[#22C55E]/10",
-    border: "border-[#22C55E]/30",
-    stroke: "#22C55E",
-  },
-  blue: {
     text: "text-[#38BDF8]",
-    bg: "bg-[#38BDF8]/10",
-    border: "border-[#38BDF8]/30",
+    bg: "bg-[#38BDF8]/12",
+    border: "border-[#7DD3FC]/25",
     stroke: "#38BDF8",
   },
+  blue: {
+    text: "text-[#60A5FA]",
+    bg: "bg-[#60A5FA]/12",
+    border: "border-[#60A5FA]/25",
+    stroke: "#60A5FA",
+  },
   amber: {
-    text: "text-[#F59E0B]",
-    bg: "bg-[#F59E0B]/10",
-    border: "border-[#F59E0B]/30",
-    stroke: "#F59E0B",
+    text: "text-[#A78BFA]",
+    bg: "bg-[#A78BFA]/12",
+    border: "border-[#A78BFA]/25",
+    stroke: "#A78BFA",
   },
   red: {
-    text: "text-[#EF4444]",
-    bg: "bg-[#EF4444]/10",
+    text: "text-[#F87171]",
+    bg: "bg-[#EF4444]/12",
     border: "border-[#EF4444]/30",
-    stroke: "#EF4444",
+    stroke: "#F87171",
   },
 };
 
@@ -53,7 +53,6 @@ export function StatCard({
 }: StatCardProps) {
   const tone = ACCENT_MAP[accent];
 
-  // Build compact inline SVG polyline for trend sparkline
   const sparkPoints = React.useMemo(() => {
     if (!sparkline || sparkline.length < 2) return "";
     const min = Math.min(...sparkline);
@@ -71,24 +70,24 @@ export function StatCard({
   }, [sparkline]);
 
   return (
-    <div className="flex flex-col justify-between rounded-lg border border-[#253347] bg-[#101925] p-3.5 transition-colors hover:border-[#334661]">
+    <div className="cosmic-glass cosmic-hover flex flex-col justify-between rounded-xl p-3.5">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <span className="truncate text-[11px] font-medium text-[#94A3B8]">
+            <span className="truncate font-mono text-[10px] font-medium uppercase tracking-wider text-[#94A3B8]">
               {label}
             </span>
             {isSimulated && (
               <span
                 title="Simulated demonstration value"
-                className="rounded border border-[#253347] bg-[#141F2D] px-1 py-[1px] font-mono text-[9px] text-[#64748B]"
+                className="rounded border border-[#94A3B8]/15 bg-[#1E2D4B]/50 px-1 py-[1px] font-mono text-[9px] text-[#64748B]"
               >
                 SIM
               </span>
             )}
           </div>
           <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="font-mono text-[22px] font-semibold tracking-tight text-[#F1F5F9] tabular-nums">
+            <span className="font-mono text-[22px] font-medium tracking-tight text-[#E2E8F0] tabular-nums">
               {value}
             </span>
             {deltaText && (
@@ -101,7 +100,7 @@ export function StatCard({
 
         <div
           className={cn(
-            "flex h-8 w-8 shrink-0 items-center justify-center rounded-md border",
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border",
             tone.bg,
             tone.border,
             tone.text
@@ -111,7 +110,7 @@ export function StatCard({
         </div>
       </div>
 
-      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#253347]/60 pt-2">
+      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#94A3B8]/13 pt-2">
         <span className="truncate text-[11px] text-[#64748B]">{sublabel}</span>
         {sparkPoints && (
           <svg

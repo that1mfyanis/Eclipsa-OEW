@@ -13,17 +13,15 @@ import { useCommandStore } from "@/store/useCommandStore";
 
 export function WeatherPanel() {
   const { activeWeather, selectedIncident } = useCommandStore();
-
-  // Wind blows FROM windDirectionFromDeg -> arrow points TO (from + 180)
   const windToDeg = (activeWeather.windDirectionFromDeg + 180) % 360;
 
   return (
-    <section className="rounded-lg border border-[#253347] bg-[#101925]">
-      <div className="flex items-center justify-between border-b border-[#253347] px-3.5 py-2.5">
+    <section className="cosmic-glass rounded-xl">
+      <div className="flex items-center justify-between border-b border-[#94A3B8]/13 px-3.5 py-2.5">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <Wind className="h-4 w-4 text-[#38BDF8]" />
-            <h2 className="truncate text-[13px] font-semibold text-[#F1F5F9]">
+            <h2 className="font-display truncate text-[13px] font-medium text-[#E2E8F0]">
               Weather Intelligence
             </h2>
           </div>
@@ -36,22 +34,21 @@ export function WeatherPanel() {
 
         <span
           className={cn(
-            "shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums",
+            "shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums",
             activeWeather.fireWeatherIndex >= 40
-              ? "border-[#EF4444]/40 bg-[#EF4444]/12 text-[#EF4444]"
-              : "border-[#F59E0B]/40 bg-[#F59E0B]/12 text-[#F59E0B]"
+              ? "border-[#EF4444]/35 bg-[#EF4444]/12 text-[#FCA5A5]"
+              : "border-[#F59E0B]/35 bg-[#F59E0B]/12 text-[#FCD34D]"
           )}
         >
           FWI {activeWeather.fireWeatherIndex.toFixed(1)}
         </span>
       </div>
 
-      <div className="p-3.5 space-y-3">
+      <div className="space-y-3 p-3.5">
         {/* Primary Metrics + Directional Wind Compass */}
         <div className="grid grid-cols-12 gap-2.5">
-          {/* Wind Compass Box */}
-          <div className="col-span-5 flex flex-col items-center justify-center rounded-md border border-[#253347] bg-[#0B111B] p-2.5">
-            <div className="relative flex h-14 w-14 items-center justify-center rounded-full border border-[#253347] bg-[#101925]">
+          <div className="cosmic-well col-span-5 flex flex-col items-center justify-center rounded-lg p-2.5">
+            <div className="relative flex h-14 w-14 items-center justify-center rounded-full border border-[#7DD3FC]/25 bg-[#080D1B]/80">
               <span className="absolute top-0.5 font-mono text-[8px] text-[#64748B]">
                 N
               </span>
@@ -69,7 +66,7 @@ export function WeatherPanel() {
                 style={{ transform: `rotate(${windToDeg}deg)` }}
               />
             </div>
-            <span className="mt-1.5 font-mono text-[13px] font-semibold text-[#F1F5F9] tabular-nums">
+            <span className="mt-1.5 font-mono text-[13px] font-medium text-[#E2E8F0] tabular-nums">
               {activeWeather.windSpeedKmh} km/h
             </span>
             <span className="font-mono text-[10px] text-[#94A3B8] tabular-nums">
@@ -79,41 +76,40 @@ export function WeatherPanel() {
             </span>
           </div>
 
-          {/* Temp / RH / Precip */}
           <div className="col-span-7 grid grid-cols-2 gap-2">
-            <div className="rounded-md border border-[#253347] bg-[#0B111B] p-2.5">
-              <span className="flex items-center gap-1 text-[10px] text-[#94A3B8]">
+            <div className="cosmic-well rounded-lg p-2.5">
+              <span className="flex items-center gap-1 font-mono text-[10px] uppercase text-[#94A3B8]">
                 <Thermometer className="h-3 w-3 text-[#F59E0B]" />
                 Temp
               </span>
-              <span className="mt-1 block font-mono text-[16px] font-semibold text-[#F1F5F9] tabular-nums">
+              <span className="mt-1 block font-mono text-[16px] font-medium text-[#E2E8F0] tabular-nums">
                 {activeWeather.temperatureC.toFixed(1)}°C
               </span>
             </div>
 
-            <div className="rounded-md border border-[#253347] bg-[#0B111B] p-2.5">
-              <span className="flex items-center gap-1 text-[10px] text-[#94A3B8]">
+            <div className="cosmic-well rounded-lg p-2.5">
+              <span className="flex items-center gap-1 font-mono text-[10px] uppercase text-[#94A3B8]">
                 <Droplets className="h-3 w-3 text-[#38BDF8]" />
                 Humidity
               </span>
               <span
                 className={cn(
-                  "mt-1 block font-mono text-[16px] font-semibold tabular-nums",
+                  "mt-1 block font-mono text-[16px] font-medium tabular-nums",
                   activeWeather.relativeHumidityPct <= 25
-                    ? "text-[#EF4444]"
-                    : "text-[#F1F5F9]"
+                    ? "text-[#FCA5A5]"
+                    : "text-[#E2E8F0]"
                 )}
               >
                 {activeWeather.relativeHumidityPct}%
               </span>
             </div>
 
-            <div className="col-span-2 flex items-center justify-between rounded-md border border-[#253347] bg-[#0B111B] px-2.5 py-2">
+            <div className="cosmic-well col-span-2 flex items-center justify-between rounded-lg px-2.5 py-2">
               <span className="flex items-center gap-1.5 text-[11px] text-[#94A3B8]">
                 <CloudRain className="h-3.5 w-3.5 text-[#38BDF8]" />
                 Precipitation (1h)
               </span>
-              <span className="font-mono text-[12px] font-semibold text-[#F1F5F9] tabular-nums">
+              <span className="font-mono text-[12px] font-medium text-[#E2E8F0] tabular-nums">
                 {activeWeather.precipitationMm.toFixed(1)} mm
               </span>
             </div>
@@ -121,8 +117,8 @@ export function WeatherPanel() {
         </div>
 
         {/* Short-Term Forecast Strip */}
-        <div className="rounded-md border border-[#253347] bg-[#0B111B] p-2.5">
-          <div className="mb-2 flex items-center justify-between text-[10px] uppercase tracking-wider text-[#64748B]">
+        <div className="cosmic-well rounded-lg p-2.5">
+          <div className="mb-2 flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-[#64748B]">
             <span>Next 12h Forecast Strip</span>
             <span>Temp / Wind / RH</span>
           </div>
@@ -130,12 +126,12 @@ export function WeatherPanel() {
             {activeWeather.forecast.map((pt) => (
               <div
                 key={pt.timeLabel}
-                className="rounded border border-[#253347]/60 bg-[#101925] px-1 py-1.5"
+                className="rounded-md border border-[#94A3B8]/10 bg-[#080D1B]/65 px-1 py-1.5"
               >
                 <span className="block text-[9px] text-[#94A3B8]">
                   {pt.timeLabel}
                 </span>
-                <span className="mt-0.5 block text-[11px] font-semibold text-[#F1F5F9]">
+                <span className="mt-0.5 block text-[11px] font-medium text-[#E2E8F0]">
                   {Math.round(pt.temperatureC)}°
                 </span>
                 <span className="block text-[10px] text-[#38BDF8]">
@@ -149,7 +145,7 @@ export function WeatherPanel() {
           </div>
         </div>
 
-        <p className="text-[10px] text-[#64748B] truncate">
+        <p className="truncate font-mono text-[10px] text-[#64748B]">
           Source: {activeWeather.source}
         </p>
       </div>

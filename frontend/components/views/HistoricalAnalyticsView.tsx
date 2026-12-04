@@ -46,9 +46,9 @@ export function HistoricalAnalyticsView() {
   return (
     <div className="space-y-4">
       {/* Header & Time Range Selector */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#253347] bg-[#101925] p-3.5">
+      <div className="cosmic-glass flex flex-wrap items-center justify-between gap-3 rounded-xl p-4">
         <div>
-          <h2 className="text-[14px] font-semibold text-[#F1F5F9]">
+          <h2 className="font-display text-[14px] font-medium text-[#E2E8F0]">
             Historical Wildfire & Environmental Analytics — Northern Algeria
           </h2>
           <p className="text-[11px] text-[#94A3B8]">
@@ -58,14 +58,14 @@ export function HistoricalAnalyticsView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-1 rounded-md border border-[#253347] bg-[#0B111B] p-0.5">
+          <div className="cosmic-well inline-flex items-center gap-1 rounded-lg p-0.5">
             <Calendar className="ml-2 h-3.5 w-3.5 text-[#38BDF8]" />
             <button
               type="button"
               onClick={() => setSeasonRange("FULL_YEAR")}
-              className={`rounded px-2.5 py-1 text-[11px] font-medium ${
+              className={`rounded-md px-2.5 py-1 text-[11px] font-medium ${
                 seasonRange === "FULL_YEAR"
-                  ? "bg-[#141F2D] text-[#F1F5F9]"
+                  ? "bg-[#38BDF8]/18 text-[#38BDF8]"
                   : "text-[#94A3B8]"
               }`}
             >
@@ -74,9 +74,9 @@ export function HistoricalAnalyticsView() {
             <button
               type="button"
               onClick={() => setSeasonRange("PEAK_SUMMER")}
-              className={`rounded px-2.5 py-1 text-[11px] font-medium ${
+              className={`rounded-md px-2.5 py-1 text-[11px] font-medium ${
                 seasonRange === "PEAK_SUMMER"
-                  ? "bg-[#141F2D] text-[#F59E0B]"
+                  ? "bg-[#818CF8]/20 text-[#C4B5FD]"
                   : "text-[#94A3B8]"
               }`}
             >
@@ -87,9 +87,9 @@ export function HistoricalAnalyticsView() {
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#253347] bg-[#141F2D] px-3 py-1.5 text-[11px] font-medium text-[#F1F5F9] hover:border-[#38BDF8]/50"
+            className="cosmic-well cosmic-hover inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium text-[#E2E8F0]"
           >
-            <Download className="h-3.5 w-3.5 text-[#22C55E]" />
+            <Download className="h-3.5 w-3.5 text-[#38BDF8]" />
             Export CSV
           </button>
         </div>
@@ -97,27 +97,27 @@ export function HistoricalAnalyticsView() {
 
       {/* Summary Bar */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-lg border border-[#253347] bg-[#101925] p-3.5">
-          <span className="text-[11px] text-[#94A3B8]">
+        <div className="cosmic-glass rounded-xl p-3.5">
+          <span className="font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
             Period Incidents (Simulated)
           </span>
-          <p className="mt-1 font-mono text-[20px] font-semibold text-[#F1F5F9] tabular-nums">
+          <p className="mt-1 font-mono text-[20px] font-medium text-[#E2E8F0] tabular-nums">
             {totals.inc}
           </p>
         </div>
-        <div className="rounded-lg border border-[#253347] bg-[#101925] p-3.5">
-          <span className="text-[11px] text-[#94A3B8]">
+        <div className="cosmic-glass rounded-xl p-3.5">
+          <span className="font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
             Reference Burned Area
           </span>
-          <p className="mt-1 font-mono text-[20px] font-semibold text-[#F59E0B] tabular-nums">
+          <p className="mt-1 font-mono text-[20px] font-medium text-[#A78BFA] tabular-nums">
             {totals.burned.toLocaleString()} ha
           </p>
         </div>
-        <div className="rounded-lg border border-[#253347] bg-[#101925] p-3.5">
-          <span className="text-[11px] text-[#94A3B8]">
+        <div className="cosmic-glass rounded-xl p-3.5">
+          <span className="font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
             Peak Mean Wind Speed
           </span>
-          <p className="mt-1 font-mono text-[20px] font-semibold text-[#38BDF8] tabular-nums">
+          <p className="mt-1 font-mono text-[20px] font-medium text-[#38BDF8] tabular-nums">
             {totals.peakWind} km/h
           </p>
         </div>

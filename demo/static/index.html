@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OEW — simulation demo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">OEW <span>Orbital Early Warning · backend demo</span></div>
+  <div class="sim-badge">OFFLINE SIMULATION ONLY — not flight authorization, not a safety assessment</div>
+  <div id="health" class="health">connecting…</div>
+</header>
+
+<main>
+  <aside>
+    <nav class="tabs">
+      <button class="tab active" data-tab="fly">1 · Plan &amp; fly</button>
+      <button class="tab" data-tab="scn">2 · Scenario &amp; replan</button>
+      <button class="tab" data-tab="ter">3 · Real terrain</button>
+      <button class="tab" data-tab="ops">4 · Drone ops</button>
+    </nav>
+
+    <!-- ------------------------------------------------------------------ tab 1 -->
+    <section id="tab-fly" class="panel">
+      <h3>Target</h3>
+      <label>Incident (SYNTHETIC polygon)<select id="incident"></select></label>
+      <label>Depot<select id="depot"></select></label>
+      <p id="incident-desc" class="hint"></p>
+
+      <h3>Depot state</h3>
+      <label class="check"><input type="checkbox" id="assume" checked>
+        Assume depot available, battery <input type="number" id="battery" value="100" min="0" max="100" step="1">%</label>
+      <p class="hint">Baseline B leaves availability and battery <b>UNKNOWN</b>. Untick to see the honest
+        result: no simulated GO without them. The override is SYNTHETIC.</p>
+
+      <h3>Weather source</h3>
+      <label>Wind used by M8/M9/M10<select id="wx"></select></label>
+      <button id="btn-om" class="secondary">Fetch Open-Meteo snapshot (network)</button>
+      <p id="om-status" class="hint"></p>
+
+      <h3>Plan</h3>
+      <button id="btn-plan">Plan coverage (M8 + M9)</button>
+      <div id="plan-out" class="card muted">No plan yet.</div>
+
+      <h3>Simulated mission (M10)</h3>
+      <div class="row">
+        <button id="btn-mission">Create mission</button>
+        <button id="btn-start" disabled>Start live</button>
+      </div>
+      <div class="row">
+        <button id="btn-pause" class="secondary" disabled>Pause</button>
+        <button id="btn-resume" class="secondary" disabled>Resume</button>
+        <button id="btn-abort" class="secondary" disabled>Abort</button>
+        <button id="btn-restart" class="secondary" disabled>Restart</button>
+      </div>
+      <div class="speed">
+        <span>Playback speed</span>
+        <div class="row speeds" id="speeds"></div>
+        <p class="hint">Sent over the WebSocket (<code>set_speed</code>). Pacing only: telemetry is identical at any speed.</p>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------ tab 2 -->
+    <section id="tab-scn" class="panel hidden">
+      <h3>Scenario (M11)</h3>
+      <p class="hint">A scenario layers SYNTHETIC events over the read-only baseline. Target = the incident and depot
+        chosen in tab 1. It starts with two events that make the depot available with a full battery.</p>
+      <label>Scenario id<input id="scn-id" value="DEMO-1"></label>
+      <div class="row">
+        <button id="btn-scn">Create scenario</button>
+        <button id="btn-scn-mission" disabled>Create &amp; start mission</button>
+      </div>
+      <div id="scn-out" class="card muted">No scenario yet.</div>
+
+      <h3>Inject a SYNTHETIC event</h3>
+      <label>Event type<select id="ev-type">
+        <option value="WIND_VECTOR_CHANGE">Wind vector change</option>
+        <option value="GUST_CHANGE">Gust change</option>
+        <option value="DEPOT_OPERATIONAL_LIMIT_CHANGE">Depot return reserve change</option>
+        <option value="BATTERY_STATE_CHANGE">Battery of the running mission</option>
+        <option value="DEPOT_AVAILABILITY_CHANGE">Depot availability</option>
+        <option value="NEW_HOTSPOT">New hotspot (at incident centre)</option>
+      </select></label>
+      <div id="ev-fields"></div>
+      <button id="btn-inject" disabled>Inject event</button>
+      <div id="ev-out" class="card muted">No event yet.</div>
+
+      <h3>Before / after</h3>
+      <div class="row">
+        <button id="btn-diff" class="secondary" disabled>Diff previous → current</button>
+        <button id="btn-replay" class="secondary" disabled>Verify replay</button>
+      </div>
+      <div id="diff-out" class="card muted">—</div>
+
+      <h3>Save / load</h3>
+      <div class="row">
+        <button id="btn-save" class="secondary" disabled>Save to file</button>
+        <button id="btn-saved" class="secondary">List saved</button>
+        <button id="btn-load" class="secondary">Load file</button>
+      </div>
+      <div id="save-out" class="card muted">Files go to data/scenarios/. "Load file" reads the file named by the Scenario id field above. Loading replays the events and checks every
+        revision hash; it is refused while the scenario is still in memory (restart the server to try it).</div>
+    </section>
+
+    <!-- ------------------------------------------------------------------ tab 3 -->
+    <section id="tab-ter" class="panel hidden">
+      <h3>Real terrain (DEM)</h3>
+      <p class="hint">Ground elevation is <b>real</b>: Copernicus DEM GLO-90 via the Open-Meteo elevation API, sampled
+        on a 0.02° grid over Kabylie and shipped in <code>data/external/</code> (no network needed). Fire placements,
+        launch readiness, the ceiling and the terrain-following parameters are <b>SYNTHETIC</b>.</p>
+      <button id="btn-dem">Load bundled DEM (Kabylie)</button>
+      <div id="dem-out" class="card muted">Not loaded.</div>
+
+      <h3>Examples</h3>
+      <div id="examples" class="examples"></div>
+
+      <h3>Obstacle settings</h3>
+      <label class="check"><input type="checkbox" id="ter-on" checked> Terrain checks · ceiling
+        <input type="number" id="ter-ceiling" value="700" min="100" max="5000" step="50"> m AMSL, height
+        <input type="number" id="ter-agl" value="120" min="10" max="1000" step="10"> m AGL</label>
+      <label class="check"><input type="checkbox" id="gf-on"> Geofences as keep-out (assumption)</label>
+      <p class="hint">Ground above <i>ceiling − height</i> is a keep-out area. The organizer geofences are protected zones,
+        not no-fly zones; treating them as keep-out is an explicit assumption, off by default.</p>
+      <div class="row">
+        <button id="btn-ter-plan" disabled>Plan with these settings</button>
+        <button id="btn-ter-fly" class="secondary" disabled>Create &amp; start mission</button>
+      </div>
+      <div class="row speeds"></div>
+      <div id="ter-out" class="card muted">Load the DEM, then pick an example.</div>
+
+      <h3>Terrain profile along the route</h3>
+      <svg id="profile" viewBox="0 0 348 170"></svg>
+      <p class="hint">Brown: ground (DEM, bilinear between nodes). Blue: simulated altitude (ground + height AGL).
+        Red dashed: ceiling. Purple marker: the simulated drone.</p>
+    </section>
+
+    <!-- ------------------------------------------------------------------ tab 4 -->
+    <section id="tab-ops" class="panel hidden">
+      <h3>Target</h3>
+      <div id="ops-target" class="card muted">—</div>
+      <p class="hint">Uses the incident, depot, depot-state assumption and weather source of tab 1, or the selected
+        real-terrain example of tab 3 (with its terrain settings) when one is selected.</p>
+
+      <h3>Return to base (brief 06)</h3>
+      <p class="hint">Plans the flight home from the current simulated position and checks it with the FINAL M8
+        evaluation (current simulated battery, weather at the simulated time, same terrain rules). Only if it passes,
+        a successor mission flies home and keeps the coverage already flown. Otherwise nothing changes.</p>
+      <div class="row">
+        <button id="btn-ops-fly" class="secondary">Create &amp; start mission</button>
+        <button id="btn-rtb" disabled>Return to base</button>
+      </div>
+      <div id="rtb-out" class="card muted">Start a mission (here or in tabs 1–3), let it fly, then ask for RTB.</div>
+
+      <h3>Launch windows (brief 04)</h3>
+      <label class="check">Horizon <input type="number" id="lw-h" value="6" min="0" max="48" step="1"> h, every
+        <input type="number" id="lw-step" value="60" min="10" max="720" step="10"> min</label>
+      <button id="btn-lw">Search launch windows</button>
+      <div id="lw-out" class="card muted">Full M8 + M9 check at each launch time; weather sampled at that time, never later.</div>
+
+      <h3>Multi-sortie coverage (brief 05)</h3>
+      <label class="check">Max sorties <input type="number" id="ms-n" value="6" min="1" max="20" step="1">
+        turnaround <input type="number" id="ms-turn" value="20" min="0" max="600" step="5"> min</label>
+      <label>Weather across sorties<select id="ms-wx">
+        <option value="CONSTANT_AT_AS_OF">Constant at the request time (assumption)</option>
+        <option value="AT_LAUNCH_TIME">Sampled at each sortie launch</option>
+      </select></label>
+      <button id="btn-ms">Plan sorties</button>
+      <div id="ms-out" class="card muted">Each sortie covers only what earlier sorties left; coverage is counted once.
+        Turnaround time and relaunch battery are SYNTHETIC.</div>
+    </section>
+  </aside>
+
+  <section class="stage">
+    <div class="mapwrap">
+      <svg id="map" viewBox="0 0 900 560" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="legend">
+        <span><i class="lg inc"></i>incident</span><span><i class="lg cov"></i>covered (simulated)</span>
+        <span><i class="lg route"></i>planned route</span><span><i class="lg trail"></i>flown</span>
+        <span><i class="lg dep"></i>depot</span><span><i class="lg hot"></i>hotspot</span>
+        <span><i class="lg ko"></i>keep-out</span><span><i class="lg gf"></i>geofence</span>
+      </div>
+    </div>
+    <div class="bottom">
+      <div class="telemetry">
+        <h3>Live telemetry <small id="tel-class">SIMULATED</small></h3>
+        <div id="tel" class="tel-grid"></div>
+        <div class="bar"><div id="cov-bar"></div></div>
+        <div class="bar battery"><div id="bat-bar"></div></div>
+      </div>
+      <div class="log">
+        <h3>Messages</h3>
+        <ol id="log"></ol>
+      </div>
+    </div>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

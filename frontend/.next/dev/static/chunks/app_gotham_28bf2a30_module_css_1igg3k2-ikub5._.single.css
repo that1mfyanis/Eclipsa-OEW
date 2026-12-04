@@ -1,0 +1,59 @@
+/* [project]/app/gotham_28bf2a30.module.css [app-client] (css) */
+@font-face {
+  font-family: gotham;
+  src: url("../media/Gotham_Light-s.p.1bg7_2k_8hmqt.otf") format("opentype");
+  font-display: swap;
+  font-weight: 300;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: gotham;
+  src: url("../media/Gotham_Book-s.p.16r39yxaq-epg.otf") format("opentype");
+  font-display: swap;
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: gotham;
+  src: url("../media/Gotham_BookItalic-s.p.2-ohi12ch9txr.otf") format("opentype");
+  font-display: swap;
+  font-weight: 400;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: gotham;
+  src: url("../media/Gotham_Medium-s.p.1eqi434t-zds-.otf") format("opentype");
+  font-display: swap;
+  font-weight: 500;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: gotham;
+  src: url("../media/Gotham_Bold-s.p.2-wv-2lpg8nim.otf") format("opentype");
+  font-display: swap;
+  font-weight: 700;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: gotham Fallback;
+  src: local(Arial);
+  ascent-override: 84.58%;
+  descent-override: 21.14%;
+  line-gap-override: 0.0%;
+  size-adjust: 113.51%;
+}
+
+.gotham_28bf2a30-module__vUBd1W__className {
+  font-family: gotham, gotham Fallback;
+}
+
+.gotham_28bf2a30-module__vUBd1W__variable {
+  --font-gotham: "gotham", "gotham Fallback";
+}
+
+/*# sourceMappingURL=app_gotham_28bf2a30_module_css_1igg3k2-ikub5._.single.css.map*/

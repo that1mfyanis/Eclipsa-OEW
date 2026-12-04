@@ -1,0 +1,14 @@
+fastapi<1,>=0.115
+pyarrow<27,>=20
+pydantic<3,>=2.9
+pyproj<4,>=3.7
+shapely<3,>=2.0
+tzdata>=2025.2
+uvicorn<1,>=0.30
+
+[test]
+httpx<1,>=0.27
+pytest<10,>=8
+
+[worldcover]
+rasterio<2,>=1.4

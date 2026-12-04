@@ -1,21 +1,24 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
+import { CosmicBackdrop } from "@/components/cosmic/CosmicBackdrop";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const gotham = localFont({
+  src: [
+    { path: "./fonts/Gotham-Light.otf", weight: "300", style: "normal" },
+    { path: "./fonts/Gotham-Book.otf", weight: "400", style: "normal" },
+    { path: "./fonts/Gotham-BookItalic.otf", weight: "400", style: "italic" },
+    { path: "./fonts/Gotham-Medium.otf", weight: "500", style: "normal" },
+    { path: "./fonts/Gotham-Bold.otf", weight: "700", style: "normal" },
+  ],
+  variable: "--font-gotham",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "FORESTGUARD — Wildfire Intelligence Command Center | Algeria",
+  title: "OEW — Orbital Early Warning | Deep Space Observatory & Wildfire Command",
   description:
-    "Geospatial wildfire monitoring, satellite thermal detection, fire spread forecasting, and threat assessment command center for Northern Algeria.",
+    "Astronomical-grade orbital wildfire intelligence, spread modeling, and UAV reconnaissance command center for Northern Algeria.",
 };
 
 export default function RootLayout({
@@ -25,11 +28,12 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
+      lang="fr"
+      className={`${gotham.variable} dark h-full antialiased`}
     >
-      <body className="min-h-full bg-[#080D14] text-[#F1F5F9] selection:bg-[#22C55E]/25 selection:text-[#F1F5F9]">
-        {children}
+      <body className="relative min-h-full bg-[#050711] text-[#E2E8F0] selection:bg-[#38BDF8]/25 selection:text-[#E2E8F0]">
+        <CosmicBackdrop />
+        <div className="relative z-10 min-h-screen">{children}</div>
       </body>
     </html>
   );

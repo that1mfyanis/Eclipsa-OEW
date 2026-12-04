@@ -42,7 +42,7 @@ const LAYER_LABELS: Array<{
   { key: "predicted6h", label: "Predicted +6h Spread", swatch: "#38BDF8", tag: "SIM" },
   { key: "forestCoverage", label: "Forest Coverage", swatch: "#22C55E" },
   { key: "protectedAreas", label: "Protected Areas", swatch: "#10B981" },
-  { key: "settlements", label: "Villages & Facilities", swatch: "#F1F5F9" },
+  { key: "settlements", label: "Villages & Facilities", swatch: "#E2E8F0" },
   { key: "roadsInfrastructure", label: "Roads & Power Lines", swatch: "#94A3B8" },
 ];
 
@@ -94,24 +94,24 @@ export function MapToolbar({
               setSearchOpen((v) => !v);
               setLayersOpen(false);
             }}
-            className="flex items-center gap-1.5 rounded-md border border-[#253347] bg-[#0B111B]/95 px-2.5 py-1.5 text-[11px] font-medium text-[#F1F5F9] shadow-lg backdrop-blur-xs hover:border-[#38BDF8]/50"
+            className="cosmic-glass-elevated flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-[#E2E8F0] hover:border-[#38BDF8]/45"
           >
             <Search className="h-3.5 w-3.5 text-[#38BDF8]" />
             <span>Search Algeria Sector</span>
           </button>
 
           {searchOpen && (
-            <div className="absolute left-0 mt-1.5 w-72 rounded-md border border-[#253347] bg-[#101925] p-2 shadow-2xl">
+            <div className="cosmic-glass-elevated absolute left-0 mt-1.5 w-72 rounded-xl p-2.5">
               <input
                 type="text"
                 autoFocus
                 value={locationQuery}
                 onChange={(e) => setLocationQuery(e.target.value)}
                 placeholder="Béjaïa, Yakouren, Jijel, INC-..."
-                className="w-full rounded border border-[#253347] bg-[#0B111B] px-2.5 py-1.5 text-[12px] text-[#F1F5F9] placeholder-[#64748B] focus:border-[#38BDF8] focus:outline-none"
+                className="cosmic-well w-full rounded-lg px-2.5 py-1.5 text-[12px] text-[#E2E8F0] placeholder-[#64748B] focus:border-[#38BDF8] focus:outline-none"
               />
               <div className="mt-2 max-h-52 space-y-1 overflow-y-auto text-[11px]">
-                <p className="px-1 text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                <p className="px-1 font-mono text-[9px] font-medium uppercase tracking-wider text-[#64748B]">
                   Regions
                 </p>
                 {matchingRegions.map((reg) => (
@@ -124,9 +124,9 @@ export function MapToolbar({
                       setLocationQuery("");
                     }}
                     className={cn(
-                      "flex w-full items-center justify-between rounded px-2 py-1.5 text-left hover:bg-[#141F2D]",
+                      "flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left hover:bg-[#1E2D4B]/45",
                       selectedRegionId === reg.id
-                        ? "text-[#22C55E]"
+                        ? "text-[#38BDF8]"
                         : "text-[#CBD5E1]"
                     )}
                   >
@@ -138,7 +138,7 @@ export function MapToolbar({
                 ))}
                 {matchingIncidents.length > 0 && (
                   <>
-                    <p className="mt-1.5 px-1 text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                    <p className="mt-1.5 px-1 font-mono text-[9px] font-medium uppercase tracking-wider text-[#64748B]">
                       Incidents
                     </p>
                     {matchingIncidents.map((inc) => (
@@ -150,7 +150,7 @@ export function MapToolbar({
                           setSearchOpen(false);
                           setLocationQuery("");
                         }}
-                        className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-[#CBD5E1] hover:bg-[#141F2D]"
+                        className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-[#CBD5E1] hover:bg-[#1E2D4B]/45"
                       >
                         <span className="truncate">{inc.title}</span>
                         <span className="ml-2 shrink-0 font-mono text-[10px] text-[#F59E0B]">
@@ -166,7 +166,7 @@ export function MapToolbar({
         </div>
 
         {/* Region quick pills */}
-        <div className="hidden xl:flex items-center gap-1 rounded-md border border-[#253347] bg-[#0B111B]/90 p-1 backdrop-blur-xs">
+        <div className="cosmic-glass-elevated hidden xl:flex items-center gap-1 rounded-lg p-1">
           {(
             [
               ["ALL_NORTH", "All North"],
@@ -181,10 +181,10 @@ export function MapToolbar({
               type="button"
               onClick={() => setSelectedRegionId(id)}
               className={cn(
-                "rounded px-2 py-1 text-[11px] font-medium transition-colors",
+                "rounded-md px-2 py-1 text-[11px] font-medium transition-colors",
                 selectedRegionId === id
-                  ? "bg-[#141F2D] text-[#22C55E] border border-[#22C55E]/35"
-                  : "text-[#94A3B8] hover:text-[#F1F5F9]"
+                  ? "border border-[#7DD3FC]/30 bg-[#38BDF8]/15 text-[#38BDF8]"
+                  : "text-[#94A3B8] hover:text-[#E2E8F0]"
               )}
             >
               {label}
@@ -196,7 +196,7 @@ export function MapToolbar({
       {/* Right Cluster: Base Map, Layers, Measure, Zoom, Reset, Fullscreen */}
       <div className="pointer-events-auto flex items-center gap-1.5">
         {/* Base Map Selector */}
-        <div className="flex items-center rounded-md border border-[#253347] bg-[#0B111B]/95 p-0.5 shadow-lg backdrop-blur-xs">
+        <div className="cosmic-glass-elevated flex items-center rounded-lg p-0.5">
           {(
             [
               { id: "dark-tactical", label: "Tactical", icon: Compass },
@@ -215,10 +215,10 @@ export function MapToolbar({
                 type="button"
                 onClick={() => setBaseMapMode(item.id)}
                 className={cn(
-                  "flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium transition-colors",
+                  "flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors",
                   baseMapMode === item.id
-                    ? "bg-[#141F2D] text-[#38BDF8]"
-                    : "text-[#94A3B8] hover:text-[#F1F5F9]"
+                    ? "bg-[#38BDF8]/18 text-[#38BDF8]"
+                    : "text-[#94A3B8] hover:text-[#E2E8F0]"
                 )}
               >
                 <Icon className="h-3 w-3" />
@@ -237,20 +237,20 @@ export function MapToolbar({
               setSearchOpen(false);
             }}
             className={cn(
-              "flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] font-medium shadow-lg backdrop-blur-xs",
+              "cosmic-glass-elevated flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium",
               layersOpen
-                ? "border-[#38BDF8] bg-[#141F2D] text-[#F1F5F9]"
-                : "border-[#253347] bg-[#0B111B]/95 text-[#F1F5F9] hover:border-[#38BDF8]/50"
+                ? "border-[#38BDF8]/50 text-[#38BDF8]"
+                : "text-[#E2E8F0] hover:border-[#38BDF8]/40"
             )}
           >
-            <Layers className="h-3.5 w-3.5 text-[#22C55E]" />
+            <Layers className="h-3.5 w-3.5 text-[#38BDF8]" />
             <span>Layers</span>
           </button>
 
           {layersOpen && (
-            <div className="absolute right-0 mt-1.5 w-64 rounded-md border border-[#253347] bg-[#101925] p-2.5 shadow-2xl">
-              <div className="mb-2 flex items-center justify-between border-b border-[#253347] pb-1.5">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+            <div className="cosmic-glass-elevated absolute right-0 mt-1.5 w-64 rounded-xl p-2.5">
+              <div className="mb-2 flex items-center justify-between border-b border-[#94A3B8]/13 pb-1.5">
+                <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-[#94A3B8]">
                   Geospatial Layers
                 </span>
                 <span className="font-mono text-[10px] text-[#64748B]">
@@ -262,14 +262,14 @@ export function MapToolbar({
                 {LAYER_LABELS.map((item) => (
                   <label
                     key={item.key}
-                    className="flex cursor-pointer items-center justify-between rounded px-2 py-1 text-[11px] text-[#CBD5E1] hover:bg-[#141F2D]"
+                    className="flex cursor-pointer items-center justify-between rounded-md px-2 py-1 text-[11px] text-[#CBD5E1] hover:bg-[#1E2D4B]/45"
                   >
                     <span className="flex items-center gap-2">
                       <input
                         type="checkbox"
                         checked={layers[item.key]}
                         onChange={() => toggleLayer(item.key)}
-                        className="h-3.5 w-3.5 rounded border-[#253347] bg-[#0B111B] accent-[#22C55E]"
+                        className="h-3.5 w-3.5 rounded accent-[#38BDF8]"
                       />
                       <span
                         className="h-2 w-2 rounded-full"
@@ -282,8 +282,8 @@ export function MapToolbar({
                         className={cn(
                           "rounded px-1 font-mono text-[9px]",
                           item.tag === "OBS"
-                            ? "bg-[#EF4444]/15 text-[#EF4444]"
-                            : "bg-[#F59E0B]/15 text-[#F59E0B]"
+                            ? "bg-[#EF4444]/15 text-[#FCA5A5]"
+                            : "bg-[#38BDF8]/15 text-[#7DD3FC]"
                         )}
                       >
                         {item.tag}
@@ -307,10 +307,10 @@ export function MapToolbar({
           }}
           title="Measure distance between two points on map"
           className={cn(
-            "flex items-center gap-1 rounded-md border px-2 py-1.5 text-[11px] font-medium shadow-lg backdrop-blur-xs",
+            "cosmic-glass-elevated flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium",
             measureMode
-              ? "border-[#38BDF8] bg-[#38BDF8]/15 text-[#38BDF8]"
-              : "border-[#253347] bg-[#0B111B]/95 text-[#94A3B8] hover:text-[#F1F5F9]"
+              ? "border-[#38BDF8]/60 text-[#38BDF8]"
+              : "text-[#94A3B8] hover:text-[#E2E8F0]"
           )}
         >
           <Ruler className="h-3.5 w-3.5" />
@@ -322,12 +322,12 @@ export function MapToolbar({
         </button>
 
         {/* Zoom + Reset + Fullscreen */}
-        <div className="flex items-center rounded-md border border-[#253347] bg-[#0B111B]/95 shadow-lg backdrop-blur-xs">
+        <div className="cosmic-glass-elevated flex items-center rounded-lg">
           <button
             type="button"
             onClick={onZoomIn}
             aria-label="Zoom in"
-            className="p-1.5 text-[#94A3B8] hover:text-[#F1F5F9]"
+            className="p-1.5 text-[#94A3B8] hover:text-[#E2E8F0]"
           >
             <Plus className="h-3.5 w-3.5" />
           </button>
@@ -335,7 +335,7 @@ export function MapToolbar({
             type="button"
             onClick={onZoomOut}
             aria-label="Zoom out"
-            className="border-x border-[#253347] p-1.5 text-[#94A3B8] hover:text-[#F1F5F9]"
+            className="border-x border-[#94A3B8]/13 p-1.5 text-[#94A3B8] hover:text-[#E2E8F0]"
           >
             <Minus className="h-3.5 w-3.5" />
           </button>
@@ -344,7 +344,7 @@ export function MapToolbar({
             onClick={onResetView}
             aria-label="Reset map view"
             title="Reset map view"
-            className="border-r border-[#253347] p-1.5 text-[#94A3B8] hover:text-[#F1F5F9]"
+            className="border-r border-[#94A3B8]/13 p-1.5 text-[#94A3B8] hover:text-[#E2E8F0]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
@@ -353,7 +353,7 @@ export function MapToolbar({
             onClick={onToggleFullscreen}
             aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
             title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
-            className="p-1.5 text-[#94A3B8] hover:text-[#F1F5F9]"
+            className="p-1.5 text-[#94A3B8] hover:text-[#E2E8F0]"
           >
             {isFullscreen ? (
               <Minimize2 className="h-3.5 w-3.5" />

@@ -1,0 +1,5 @@
+(globalThis["TURBOPACK_CHUNK_LISTS"] || (globalThis["TURBOPACK_CHUNK_LISTS"] = [])).push({
+    script: "object"==typeof document?document.currentScript:void 0,
+    chunks: ["static/chunks/app_1wwkha1lf41hb._.css","static/chunks/_1laf-52yu7nkw._.js","static/chunks/components_cockpit_CockpitMapCanvas_tsx_1irl7-1yqlakk._.js","static/chunks/_0wsx8zj07l_nn._.js","static/chunks/node_modules_next_dist_0jec3e43vu9a8._.js","static/chunks/node_modules_es-toolkit_dist_136eubxlbifxo._.js","static/chunks/node_modules_recharts_es6_util_0pgniwev6qm0a._.js","static/chunks/node_modules_recharts_es6_state_1zrj3rt17qbbr._.js","static/chunks/node_modules_recharts_es6_cartesian_04qftdnr1skp0._.js","static/chunks/node_modules_recharts_es6_component_136lh0iexudo2._.js","static/chunks/node_modules_recharts_es6_1zo14dv2bzatt._.js","static/chunks/node_modules_tailwind-merge_dist_bundle-mjs_mjs_0q79z23r57r2s._.js","static/chunks/node_modules_1izp0u9vzfo4s._.js","static/chunks/components_cosmic_Silk_0fgrorxv__vix.css","static/chunks/components_cockpit_CockpitMapCanvas_tsx_1ei0x_-yh3noz._.js","static/chunks/node_modules_17ewjivs-e8j6._.js"],
+    source: "entry"
+});

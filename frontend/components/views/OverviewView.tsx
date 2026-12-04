@@ -121,9 +121,9 @@ export function OverviewView() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         {/* Map Centerpiece (8 cols) */}
         <div className="space-y-3 xl:col-span-8">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#253347] bg-[#101925] px-3.5 py-2">
+          <div className="cosmic-glass flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2.5">
             <div className="flex flex-wrap items-center gap-2 text-[12px]">
-              <span className="font-semibold text-[#F1F5F9]">
+              <span className="font-display font-medium text-[#E2E8F0]">
                 Tactical Geospatial Situation Map
               </span>
               <span className="hidden sm:inline text-[#64748B]">•</span>
@@ -142,7 +142,7 @@ export function OverviewView() {
               {(
                 [
                   ["predicted1h", "+1h", "#F59E0B"],
-                  ["predicted3h", "+3h", "#FB923C"],
+                  ["predicted3h", "+3h", "#818CF8"],
                   ["predicted6h", "+6h", "#38BDF8"],
                 ] as const
               ).map(([key, label, color]) => (
@@ -151,10 +151,10 @@ export function OverviewView() {
                   type="button"
                   onClick={() => toggleLayer(key)}
                   className={cn(
-                    "rounded border px-2 py-0.5 font-mono text-[11px] font-medium transition-colors",
+                    "rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium transition-colors",
                     layers[key]
-                      ? "bg-[#141F2D] text-[#F1F5F9]"
-                      : "border-[#253347] bg-[#0B111B] text-[#64748B]"
+                      ? "bg-[#1E2D4B]/60 text-[#E2E8F0]"
+                      : "border-[#94A3B8]/13 bg-[#080D1B]/60 text-[#64748B]"
                   )}
                   style={
                     layers[key] ? { borderColor: color, color } : undefined
@@ -166,7 +166,7 @@ export function OverviewView() {
               <button
                 type="button"
                 onClick={() => setActiveSection("spread-prediction")}
-                className="ml-1 rounded border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#38BDF8] hover:bg-[#38BDF8]/20"
+                className="ml-1 rounded-md border border-[#7DD3FC]/30 bg-[#38BDF8]/12 px-2.5 py-0.5 text-[11px] font-medium text-[#38BDF8] hover:bg-[#38BDF8]/20"
               >
                 Spread Lab
               </button>

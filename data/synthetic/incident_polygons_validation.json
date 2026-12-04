@@ -1,0 +1,412 @@
+{
+  "aoi_bbox": [
+    -9.0,
+    18.0,
+    12.0,
+    38.0
+  ],
+  "collection_errors": [],
+  "features": [
+    {
+      "errors": [],
+      "id": "INC-SYN-001",
+      "index": 0,
+      "info": {
+        "area_m2": 2999992.3,
+        "bounds_lonlat": [
+          4.12424,
+          36.704999,
+          4.14664,
+          36.718533
+        ],
+        "components": 1,
+        "extent_m": 2001.4,
+        "has_concavity": false,
+        "holes": 0,
+        "metric_crs": "+proj=aeqd +lat_0=36.71176600 +lon_0=4.13543925 +datum=WGS84 +units=m +no_defs",
+        "metric_projection_suitable": true,
+        "perimeter_m": 7000.0,
+        "type": "Polygon",
+        "vertex_count": 5
+      },
+      "status": "VALID",
+      "test_case": "simple_rectangle",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "id": "INC-SYN-002",
+      "index": 1,
+      "info": {
+        "area_m2": 3000061.5,
+        "bounds_lonlat": [
+          4.096048,
+          36.637263,
+          4.129952,
+          36.660139
+        ],
+        "components": 1,
+        "extent_m": 3031.7,
+        "has_concavity": false,
+        "holes": 0,
+        "metric_crs": "+proj=aeqd +lat_0=36.64870050 +lon_0=4.11300003 +datum=WGS84 +units=m +no_defs",
+        "metric_projection_suitable": true,
+        "perimeter_m": 8000.1,
+        "type": "Polygon",
+        "vertex_count": 5
+      },
+      "status": "VALID",
+      "test_case": "rotated_rectangle",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "id": "INC-SYN-003",
+      "index": 2,
+      "info": {
+        "area_m2": 5759801.3,
+        "bounds_lonlat": [
+          4.202685,
+          36.756704,
+          4.236308,
+          36.783786
+        ],
+        "components": 1,
+        "extent_m": 3005.1,
+        "has_concavity": true,
+        "holes": 0,
+        "metric_crs": "+proj=aeqd +lat_0=36.77565800 +lon_0=4.20944423 +datum=WGS84 +units=m +no_defs",
+        "metric_projection_suitable": true,
+        "perimeter_m": 11999.8,
+        "type": "Polygon",
+        "vertex_count": 7
+      },
+      "status": "VALID",
+      "test_case": "concave_l_shape",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "id": "INC-SYN-004",
+      "index": 3,
+      "info": {
+        "area_m2": 7057279.7,
+        "bounds_lonlat": [
+          3.928765,
+          36.655775,
+          3.961672,
+          36.695648
+        ],
+        "components": 1,
+        "extent_m": 4424.8,
+        "has_concavity": false,
+        "holes": 0,
+        "metric_crs": "+proj=aeqd +lat_0=36.67571150 +lon_0=3.94521554 +datum=WGS84 +units=m +no_defs",
+        "metric_projection_suitable": true,
+        "perimeter_m": 11276.9,
+        "type": "Polygon",
+        "vertex_count": 65
+      },
+      "status": "VALID",
+      "test_case": "wind_elongated_ellipse",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "id": "INC-SYN-005",
+      "index": 4,
+      "info": {
+        "area_m2": 7020046.8,
+        "bounds_lonlat": [
+          8.408956,
+          36.728833,
+          8.442578,
+          36.751392
+        ],
+        "components": 1,
+        "extent_m": 3002.8,
+        "has_concavity": true,
+        "holes": 1,
+        "metric_crs": "+proj=aeqd +lat_0=36.74010850 +lon_0=8.42016674 +datum=WGS84 +units=m +no_defs",
+        "metric_projection_suitable": true,
+        "perimeter_m": 13799.9,
+        "type": "Polygon",
+        "vertex_count": 10
+      },
+      "status": "VALID",
+      "test_case": "polygon_with_hole",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "id": "INC-SYN-006",
+      "index": 5,
+      "info": {
+        "area_m2": 2903009.7,
+        "bounds_lonlat": [
+          8.217566,
+          36.688771,
+          8.267919,
+          36.703209
+        ],
+        "components": 2,
+        "extent_m": 4499.7,
+        "has_concavity": false,
+        "holes": 0,
+        "metric_crs": "+proj=aeqd +lat_0=36.69507850 +lon_0=8.22763700 +datum=WGS84 +units=m +no_defs",
+        "metric_projection_suitable": true,
+        "perimeter_m": 8495.5,
+        "type": "MultiPolygon",
+        "vertex_count": 66
+      },
+      "status": "VALID",
+      "test_case": "multipolygon_two_components",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "id": "INC-SYN-007",
+      "index": 6,
+      "info": {
+        "area_m2": 42799501.2,
+        "bounds_lonlat": [
+          4.196795,
+          36.594421,
+          4.297434,
+          36.6485
+        ],
+        "components": 1,
+        "extent_m": 9003.0,
+        "has_concavity": false,
+        "holes": 0,
+        "metric_crs": "+proj=aeqd +lat_0=36.63411050 +lon_0=4.24755900 +datum=WGS84 +units=m +no_defs",
+        "metric_projection_suitable": true,
+        "perimeter_m": 24932.7,
+        "type": "Polygon",
+        "vertex_count": 7
+      },
+      "status": "VALID",
+      "test_case": "large_partial_coverage",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "id": "INC-SYN-008",
+      "index": 7,
+      "info": {
+        "area_m2": 3999983.8,
+        "bounds_lonlat": [
+          4.646813,
+          36.474537,
+          4.672553,
+          36.495322
+        ],
+        "components": 1,
+        "extent_m": 2306.5,
+        "has_concavity": false,
+        "holes": 0,
+        "metric_crs": "+proj=aeqd +lat_0=36.48492950 +lon_0=4.65968404 +datum=WGS84 +units=m +no_defs",
+        "metric_projection_suitable": true,
+        "perimeter_m": 8000.0,
+        "type": "Polygon",
+        "vertex_count": 5
+      },
+      "status": "VALID",
+      "test_case": "far_from_depots",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "id": "INC-SYN-009",
+      "index": 8,
+      "info": {
+        "area_m2": 6758028.4,
+        "bounds_lonlat": [
+          1.580724,
+          36.098426,
+          1.619274,
+          36.121574
+        ],
+        "components": 1,
+        "extent_m": 3471.0,
+        "has_concavity": false,
+        "holes": 0,
+        "metric_crs": "+proj=aeqd +lat_0=36.10999850 +lon_0=1.60000009 +datum=WGS84 +units=m +no_defs",
+        "metric_projection_suitable": true,
+        "perimeter_m": 9509.5,
+        "type": "Polygon",
+        "vertex_count": 41
+      },
+      "status": "VALID",
+      "test_case": "remote_ouarsenis",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "id": "INC-SYN-010",
+      "index": 9,
+      "info": {
+        "area_m2": 5031387.3,
+        "bounds_lonlat": [
+          8.349829,
+          36.832187,
+          8.389895,
+          36.864387
+        ],
+        "components": 1,
+        "extent_m": 3573.4,
+        "has_concavity": true,
+        "holes": 0,
+        "metric_crs": "+proj=aeqd +lat_0=36.84828650 +lon_0=8.36986314 +datum=WGS84 +units=m +no_defs",
+        "metric_projection_suitable": true,
+        "perimeter_m": 23024.9,
+        "type": "Polygon",
+        "vertex_count": 25
+      },
+      "status": "VALID",
+      "test_case": "star_concave_many_vertices",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "id": "INC-SYN-011",
+      "index": 10,
+      "info": {
+        "area_m2": 74992.3,
+        "bounds_lonlat": [
+          4.089005,
+          36.737698,
+          4.092365,
+          36.739952
+        ],
+        "components": 1,
+        "extent_m": 300.1,
+        "has_concavity": false,
+        "holes": 0,
+        "metric_crs": "+proj=aeqd +lat_0=36.73882550 +lon_0=4.09068500 +datum=WGS84 +units=m +no_defs",
+        "metric_projection_suitable": true,
+        "perimeter_m": 1100.0,
+        "type": "Polygon",
+        "vertex_count": 5
+      },
+      "status": "VALID",
+      "test_case": "tiny_sub_swath",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "id": "INC-SYN-012",
+      "index": 11,
+      "info": {
+        "area_m2": 5974945.4,
+        "bounds_lonlat": [
+          8.445482,
+          36.812149,
+          8.504323,
+          36.830205
+        ],
+        "components": 2,
+        "extent_m": 5250.3,
+        "has_concavity": true,
+        "holes": 1,
+        "metric_crs": "+proj=aeqd +lat_0=36.82117750 +lon_0=8.46819427 +datum=WGS84 +units=m +no_defs",
+        "metric_projection_suitable": true,
+        "perimeter_m": 16417.2,
+        "type": "MultiPolygon",
+        "vertex_count": 14
+      },
+      "status": "VALID",
+      "test_case": "multipolygon_with_hole",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "id": "INC-SYN-013",
+      "index": 12,
+      "info": {
+        "area_m2": 5000017.2,
+        "bounds_lonlat": [
+          4.343588,
+          36.71338,
+          4.376415,
+          36.736619
+        ],
+        "components": 1,
+        "extent_m": 2932.5,
+        "has_concavity": false,
+        "holes": 0,
+        "metric_crs": "+proj=aeqd +lat_0=36.72499900 +lon_0=4.36000045 +datum=WGS84 +units=m +no_defs",
+        "metric_projection_suitable": true,
+        "perimeter_m": 9000.0,
+        "type": "Polygon",
+        "vertex_count": 5
+      },
+      "status": "VALID",
+      "test_case": "overlaps_protected_zones",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "id": "INC-SYN-014",
+      "index": 13,
+      "info": {
+        "area_m2": 799922.4,
+        "bounds_lonlat": [
+          3.984906,
+          36.76597,
+          3.994868,
+          36.801783
+        ],
+        "components": 1,
+        "extent_m": 3974.3,
+        "has_concavity": false,
+        "holes": 0,
+        "metric_crs": "+proj=aeqd +lat_0=36.78387650 +lon_0=3.98988675 +datum=WGS84 +units=m +no_defs",
+        "metric_projection_suitable": true,
+        "perimeter_m": 8400.0,
+        "type": "Polygon",
+        "vertex_count": 5
+      },
+      "status": "VALID",
+      "test_case": "thin_sliver",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "id": "INC-SYN-015",
+      "index": 14,
+      "info": {
+        "area_m2": 8503607.6,
+        "bounds_lonlat": [
+          4.141152,
+          36.806348,
+          4.174816,
+          36.833413
+        ],
+        "components": 1,
+        "extent_m": 3003.5,
+        "has_concavity": true,
+        "holes": 3,
+        "metric_crs": "+proj=aeqd +lat_0=36.82098250 +lon_0=4.15798263 +datum=WGS84 +units=m +no_defs",
+        "metric_projection_suitable": true,
+        "perimeter_m": 16782.2,
+        "type": "Polygon",
+        "vertex_count": 40
+      },
+      "status": "VALID",
+      "test_case": "polygon_with_three_holes",
+      "warnings": []
+    }
+  ],
+  "input": {
+    "file": "incident_polygons.geojson",
+    "sha256": "ffc3565cc05885d76dbede3446df087deba74250853787e4117eba3c3fa2652b"
+  },
+  "status": "VALID",
+  "summary": {
+    "features": 15,
+    "invalid": 0,
+    "valid": 15
+  },
+  "validator_version": "incident-validation-0.1.0"
+}

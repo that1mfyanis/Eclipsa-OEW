@@ -35,10 +35,10 @@ export function SettingsView() {
 
   return (
     <div className="max-w-4xl space-y-4">
-      <div className="rounded-lg border border-[#253347] bg-[#101925] p-4">
+      <div className="cosmic-glass rounded-xl p-4">
         <div className="flex items-center gap-2">
           <Settings className="h-4 w-4 text-[#38BDF8]" />
-          <h2 className="text-[14px] font-semibold text-[#F1F5F9]">
+          <h2 className="font-display text-[14px] font-medium text-[#E2E8F0]">
             Command Center & Backend Integration Settings
           </h2>
         </div>
@@ -49,11 +49,11 @@ export function SettingsView() {
       </div>
 
       {/* Backend & Data Pipeline Status */}
-      <div className="rounded-lg border border-[#253347] bg-[#101925] p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#253347] pb-2.5">
+      <div className="cosmic-glass space-y-3 rounded-xl p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#94A3B8]/13 pb-2.5">
           <div className="flex items-center gap-2">
-            <Database className="h-4 w-4 text-[#22C55E]" />
-            <h3 className="text-[13px] font-semibold text-[#F1F5F9]">
+            <Database className="h-4 w-4 text-[#38BDF8]" />
+            <h3 className="font-display text-[13px] font-medium text-[#E2E8F0]">
               FastAPI & SQLite Integration Status
             </h3>
           </div>
@@ -63,7 +63,7 @@ export function SettingsView() {
                 type="button"
                 disabled={isLoading}
                 onClick={() => void seedBackendScenario()}
-                className="inline-flex items-center gap-1.5 rounded border border-[#22C55E]/40 bg-[#22C55E]/12 px-2.5 py-1 text-[11px] font-semibold text-[#22C55E] hover:bg-[#22C55E]/20 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#7DD3FC]/30 bg-[#38BDF8]/12 px-2.5 py-1 text-[11px] font-medium text-[#38BDF8] hover:bg-[#38BDF8]/20 disabled:opacity-50"
               >
                 <UploadCloud className="h-3.5 w-3.5" />
                 Seed Northern Algeria Scenario
@@ -72,7 +72,7 @@ export function SettingsView() {
             <button
               type="button"
               onClick={() => void refreshTelemetry()}
-              className="inline-flex items-center gap-1.5 rounded border border-[#253347] bg-[#141F2D] px-2.5 py-1 text-[11px] text-[#F1F5F9] hover:border-[#38BDF8]"
+              className="cosmic-well cosmic-hover inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] text-[#E2E8F0]"
             >
               <RefreshCw className="h-3 w-3" />
               Sync Backend
@@ -81,27 +81,27 @@ export function SettingsView() {
         </div>
 
         <dl className="grid grid-cols-1 gap-2.5 text-[12px] sm:grid-cols-3">
-          <div className="rounded border border-[#253347] bg-[#0B111B] p-2.5">
-            <dt className="text-[10px] uppercase text-[#94A3B8]">
+          <div className="cosmic-well rounded-lg p-2.5">
+            <dt className="font-mono text-[10px] uppercase text-[#94A3B8]">
               Proxy Route
             </dt>
-            <dd className="mt-1 font-mono text-[#F1F5F9]">
+            <dd className="mt-1 font-mono text-[#E2E8F0]">
               {ForestGuardIntegrations.apiBaseUrl} → 127.0.0.1:8000
             </dd>
           </div>
-          <div className="rounded border border-[#253347] bg-[#0B111B] p-2.5">
-            <dt className="text-[10px] uppercase text-[#94A3B8]">
+          <div className="cosmic-well rounded-lg p-2.5">
+            <dt className="font-mono text-[10px] uppercase text-[#94A3B8]">
               Active Telemetry Mode
             </dt>
             <dd className="mt-1 font-mono text-[#38BDF8]">
               {dataSource} ({connectionStatus})
             </dd>
           </div>
-          <div className="rounded border border-[#253347] bg-[#0B111B] p-2.5">
-            <dt className="text-[10px] uppercase text-[#94A3B8]">
+          <div className="cosmic-well rounded-lg p-2.5">
+            <dt className="font-mono text-[10px] uppercase text-[#94A3B8]">
               SQLite Records
             </dt>
-            <dd className="mt-1 font-mono text-[#22C55E]">
+            <dd className="mt-1 font-mono text-[#60A5FA]">
               {backendIncidentCount} incidents • {backendZoneCount} zones
             </dd>
           </div>
@@ -109,23 +109,23 @@ export function SettingsView() {
 
         {alertMetrics && (
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5 font-mono text-[11px]">
-            <div className="rounded border border-[#253347] bg-[#0B111B] p-2">
+            <div className="cosmic-well rounded-lg p-2">
               <span className="block text-[9px] text-[#64748B]">TOTAL ALERTS</span>
-              <span className="text-[#F1F5F9]">{alertMetrics.total_alerts}</span>
+              <span className="text-[#E2E8F0]">{alertMetrics.total_alerts}</span>
             </div>
-            <div className="rounded border border-[#253347] bg-[#0B111B] p-2">
+            <div className="cosmic-well rounded-lg p-2">
               <span className="block text-[9px] text-[#64748B]">ACTIVE</span>
               <span className="text-[#F59E0B]">{alertMetrics.active_alerts}</span>
             </div>
-            <div className="rounded border border-[#253347] bg-[#0B111B] p-2">
+            <div className="cosmic-well rounded-lg p-2">
               <span className="block text-[9px] text-[#64748B]">ACKNOWLEDGED</span>
-              <span className="text-[#22C55E]">{alertMetrics.acknowledged_alerts}</span>
+              <span className="text-[#38BDF8]">{alertMetrics.acknowledged_alerts}</span>
             </div>
-            <div className="rounded border border-[#253347] bg-[#0B111B] p-2">
+            <div className="cosmic-well rounded-lg p-2">
               <span className="block text-[9px] text-[#64748B]">CRITICAL</span>
-              <span className="text-[#EF4444]">{alertMetrics.critical_alerts}</span>
+              <span className="text-[#F87171]">{alertMetrics.critical_alerts}</span>
             </div>
-            <div className="rounded border border-[#253347] bg-[#0B111B] p-2">
+            <div className="cosmic-well rounded-lg p-2">
               <span className="block text-[9px] text-[#64748B]">SUPPRESSED</span>
               <span className="text-[#94A3B8]">{alertMetrics.suppressed_count}</span>
             </div>
@@ -136,10 +136,10 @@ export function SettingsView() {
       </div>
 
       {/* Alert Thresholds */}
-      <div className="rounded-lg border border-[#253347] bg-[#101925] p-4 space-y-4">
-        <div className="flex items-center gap-2 border-b border-[#253347] pb-2.5">
-          <Sliders className="h-4 w-4 text-[#F59E0B]" />
-          <h3 className="text-[13px] font-semibold text-[#F1F5F9]">
+      <div className="cosmic-glass space-y-4 rounded-xl p-4">
+        <div className="flex items-center gap-2 border-b border-[#94A3B8]/13 pb-2.5">
+          <Sliders className="h-4 w-4 text-[#A78BFA]" />
+          <h3 className="font-display text-[13px] font-medium text-[#E2E8F0]">
             Operational Escalation Thresholds (Persisted via PATCH /api/v1/config)
           </h3>
         </div>
@@ -153,7 +153,7 @@ export function SettingsView() {
               type="number"
               value={windThreshold}
               onChange={(e) => setWindThreshold(Number(e.target.value))}
-              className="mt-1 w-full rounded border border-[#253347] bg-[#0B111B] px-2.5 py-1.5 font-mono text-[13px] text-[#F1F5F9]"
+              className="cosmic-well mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono text-[13px] text-[#E2E8F0]"
             />
           </div>
           <div>
@@ -164,7 +164,7 @@ export function SettingsView() {
               type="number"
               value={cooldownSec}
               onChange={(e) => setCooldownSec(Number(e.target.value))}
-              className="mt-1 w-full rounded border border-[#253347] bg-[#0B111B] px-2.5 py-1.5 font-mono text-[13px] text-[#F1F5F9]"
+              className="cosmic-well mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono text-[13px] text-[#E2E8F0]"
             />
           </div>
           <div>
@@ -175,14 +175,14 @@ export function SettingsView() {
               type="number"
               value={criticalScore}
               onChange={(e) => setCriticalScore(Number(e.target.value))}
-              className="mt-1 w-full rounded border border-[#253347] bg-[#0B111B] px-2.5 py-1.5 font-mono text-[13px] text-[#F1F5F9]"
+              className="cosmic-well mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono text-[13px] text-[#E2E8F0]"
             />
           </div>
         </div>
 
         <div className="flex items-center justify-between pt-2">
           {savedMsg ? (
-            <span className="text-[11px] text-[#22C55E]">{savedMsg}</span>
+            <span className="text-[11px] text-[#38BDF8]">{savedMsg}</span>
           ) : (
             <span className="text-[11px] text-[#64748B]">
               Synced with backend `/api/v1/config`
@@ -209,7 +209,7 @@ export function SettingsView() {
                 },
               })
             }
-            className="rounded-md bg-[#22C55E] px-3.5 py-1.5 text-[12px] font-semibold text-[#080D14] hover:bg-[#16A34A]"
+            className="cosmic-btn-primary rounded-lg px-3.5 py-1.5 text-[12px] font-semibold"
           >
             Save Thresholds
           </button>

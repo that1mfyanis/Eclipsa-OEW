@@ -178,7 +178,7 @@ export default function FireMapCanvas({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-lg border border-[#253347] bg-[#080D14]",
+        "cosmic-glass relative overflow-hidden rounded-xl",
         isFullscreen
           ? "fixed inset-3 z-50 h-[calc(100vh-24px)] shadow-2xl"
           : heightClass
@@ -200,7 +200,7 @@ export default function FireMapCanvas({
       )}
 
       {measureMode && (
-        <div className="pointer-events-none absolute left-1/2 top-14 z-[500] -translate-x-1/2 rounded border border-[#38BDF8]/40 bg-[#0B111B]/95 px-3 py-1 font-mono text-[11px] text-[#38BDF8] shadow-lg">
+        <div className="cosmic-glass-elevated pointer-events-none absolute left-1/2 top-14 z-[500] -translate-x-1/2 rounded-lg px-3 py-1 font-mono text-[11px] text-[#38BDF8]">
           Measure Mode Active: Click map points to calculate distance
           {measuredDistanceKm !== null &&
             ` (${measuredDistanceKm.toFixed(2)} km)`}
@@ -298,8 +298,8 @@ export default function FireMapCanvas({
       {/* Bottom Right: Legend + Live Cursor Coordinate Readout */}
       <div className="pointer-events-none absolute bottom-3 right-3 z-[500] flex flex-col items-end gap-2">
         <MapLegend />
-        <div className="pointer-events-auto flex items-center gap-3 rounded-md border border-[#253347] bg-[#0B111B]/92 px-2.5 py-1 font-mono text-[10px] text-[#CBD5E1] tabular-nums backdrop-blur-xs">
-          <span>WGS84</span>
+        <div className="cosmic-glass-elevated pointer-events-auto flex items-center gap-3 rounded-lg px-2.5 py-1 font-mono text-[10px] text-[#E2E8F0] tabular-nums">
+          <span className="text-[#38BDF8]">WGS84</span>
           <span>{formatCoord(cursorCoord[0], cursorCoord[1])}</span>
         </div>
       </div>

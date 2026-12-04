@@ -76,11 +76,11 @@ export function FireIncidentsView() {
       {createOpen && (
         <form
           onSubmit={(e) => void handleCreate(e)}
-          className="rounded-lg border border-[#38BDF8]/40 bg-[#101925] p-4"
+          className="cosmic-glass-elevated rounded-xl p-4"
         >
-          <div className="flex items-center justify-between border-b border-[#253347] pb-2.5">
+          <div className="flex items-center justify-between border-b border-[#94A3B8]/13 pb-2.5">
             <div>
-              <h3 className="text-[13px] font-semibold text-[#F1F5F9]">
+              <h3 className="font-display text-[13px] font-medium text-[#E2E8F0]">
                 Log New Wildfire Incident & Run Backend Spread + Threat Engine
               </h3>
               <p className="text-[11px] text-[#94A3B8]">
@@ -91,7 +91,7 @@ export function FireIncidentsView() {
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="rounded p-1 text-[#94A3B8] hover:text-[#F1F5F9]"
+              className="rounded-lg p-1 text-[#94A3B8] hover:text-[#E2E8F0]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -99,18 +99,18 @@ export function FireIncidentsView() {
 
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-6">
             <div>
-              <label className="block text-[10px] text-[#94A3B8]">
+              <label className="block font-mono text-[10px] uppercase text-[#94A3B8]">
                 Incident ID
               </label>
               <input
                 required
                 value={newId}
                 onChange={(e) => setNewId(e.target.value)}
-                className="mt-1 w-full rounded border border-[#253347] bg-[#0B111B] px-2 py-1 font-mono text-[12px] text-[#F1F5F9]"
+                className="cosmic-well mt-1 w-full rounded-lg px-2 py-1 font-mono text-[12px] text-[#E2E8F0]"
               />
             </div>
             <div>
-              <label className="block text-[10px] text-[#94A3B8]">
+              <label className="block font-mono text-[10px] uppercase text-[#94A3B8]">
                 Latitude (°N)
               </label>
               <input
@@ -119,11 +119,11 @@ export function FireIncidentsView() {
                 step="0.001"
                 value={newLat}
                 onChange={(e) => setNewLat(e.target.value)}
-                className="mt-1 w-full rounded border border-[#253347] bg-[#0B111B] px-2 py-1 font-mono text-[12px] text-[#F1F5F9]"
+                className="cosmic-well mt-1 w-full rounded-lg px-2 py-1 font-mono text-[12px] text-[#E2E8F0]"
               />
             </div>
             <div>
-              <label className="block text-[10px] text-[#94A3B8]">
+              <label className="block font-mono text-[10px] uppercase text-[#94A3B8]">
                 Longitude (°E)
               </label>
               <input
@@ -132,17 +132,17 @@ export function FireIncidentsView() {
                 step="0.001"
                 value={newLon}
                 onChange={(e) => setNewLon(e.target.value)}
-                className="mt-1 w-full rounded border border-[#253347] bg-[#0B111B] px-2 py-1 font-mono text-[12px] text-[#F1F5F9]"
+                className="cosmic-well mt-1 w-full rounded-lg px-2 py-1 font-mono text-[12px] text-[#E2E8F0]"
               />
             </div>
             <div>
-              <label className="block text-[10px] text-[#94A3B8]">
+              <label className="block font-mono text-[10px] uppercase text-[#94A3B8]">
                 Fuel Class
               </label>
               <select
                 value={newFuel}
                 onChange={(e) => setNewFuel(e.target.value)}
-                className="mt-1 w-full rounded border border-[#253347] bg-[#0B111B] px-2 py-1 text-[12px] text-[#F1F5F9]"
+                className="cosmic-well mt-1 w-full rounded-lg bg-[#080D1B] px-2 py-1 text-[12px] text-[#E2E8F0]"
               >
                 <option value="FOREST">FOREST</option>
                 <option value="SHRUBLAND">SHRUBLAND</option>
@@ -150,7 +150,7 @@ export function FireIncidentsView() {
               </select>
             </div>
             <div>
-              <label className="block text-[10px] text-[#94A3B8]">
+              <label className="block font-mono text-[10px] uppercase text-[#94A3B8]">
                 Wind (km/h)
               </label>
               <input
@@ -158,11 +158,11 @@ export function FireIncidentsView() {
                 type="number"
                 value={newWindSpeed}
                 onChange={(e) => setNewWindSpeed(e.target.value)}
-                className="mt-1 w-full rounded border border-[#253347] bg-[#0B111B] px-2 py-1 font-mono text-[12px] text-[#F1F5F9]"
+                className="cosmic-well mt-1 w-full rounded-lg px-2 py-1 font-mono text-[12px] text-[#E2E8F0]"
               />
             </div>
             <div>
-              <label className="block text-[10px] text-[#94A3B8]">
+              <label className="block font-mono text-[10px] uppercase text-[#94A3B8]">
                 Wind From (°)
               </label>
               <input
@@ -172,7 +172,7 @@ export function FireIncidentsView() {
                 max="359"
                 value={newWindDir}
                 onChange={(e) => setNewWindDir(e.target.value)}
-                className="mt-1 w-full rounded border border-[#253347] bg-[#0B111B] px-2 py-1 font-mono text-[12px] text-[#F1F5F9]"
+                className="cosmic-well mt-1 w-full rounded-lg px-2 py-1 font-mono text-[12px] text-[#E2E8F0]"
               />
             </div>
           </div>
@@ -181,14 +181,14 @@ export function FireIncidentsView() {
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="rounded border border-[#253347] bg-[#141F2D] px-3 py-1.5 text-[12px] text-[#94A3B8]"
+              className="cosmic-well rounded-lg px-3 py-1.5 text-[12px] text-[#94A3B8]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting || !backendReachable}
-              className="rounded bg-[#22C55E] px-3.5 py-1.5 text-[12px] font-semibold text-[#080D14] hover:bg-[#16A34A] disabled:opacity-50"
+              className="cosmic-btn-primary rounded-lg px-3.5 py-1.5 text-[12px] font-semibold disabled:opacity-50"
             >
               {submitting ? "Creating & Simulating..." : "Create & Run Model"}
             </button>
@@ -197,12 +197,12 @@ export function FireIncidentsView() {
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="flex flex-col rounded-lg border border-[#253347] bg-[#101925] lg:col-span-5">
-          <div className="border-b border-[#253347] p-3.5">
+        <div className="cosmic-glass flex flex-col rounded-xl lg:col-span-5">
+          <div className="border-b border-[#94A3B8]/13 p-3.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Flame className="h-4 w-4 text-[#EF4444]" />
-                <h2 className="text-[14px] font-semibold text-[#F1F5F9]">
+                <Flame className="h-4 w-4 text-[#F87171]" />
+                <h2 className="font-display text-[14px] font-medium text-[#E2E8F0]">
                   Incident Command Registry
                 </h2>
               </div>
@@ -214,7 +214,7 @@ export function FireIncidentsView() {
                   <button
                     type="button"
                     onClick={() => setCreateOpen((v) => !v)}
-                    className="inline-flex items-center gap-1 rounded border border-[#22C55E]/40 bg-[#22C55E]/12 px-2 py-1 text-[11px] font-semibold text-[#22C55E] hover:bg-[#22C55E]/20"
+                    className="inline-flex items-center gap-1 rounded-md border border-[#7DD3FC]/30 bg-[#38BDF8]/12 px-2 py-1 text-[11px] font-medium text-[#38BDF8] hover:bg-[#38BDF8]/20"
                   >
                     <Plus className="h-3 w-3" />
                     Log Incident
@@ -231,7 +231,7 @@ export function FireIncidentsView() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search ID, title, wilaya..."
-                  className="w-full rounded-md border border-[#253347] bg-[#0B111B] py-1.5 pl-8 pr-2.5 text-[12px] text-[#F1F5F9] placeholder-[#64748B] focus:border-[#38BDF8] focus:outline-none"
+                  className="cosmic-well w-full rounded-lg py-1.5 pl-8 pr-2.5 text-[12px] text-[#E2E8F0] placeholder-[#64748B] focus:border-[#38BDF8] focus:outline-none"
                 />
               </div>
               <select
@@ -240,7 +240,7 @@ export function FireIncidentsView() {
                 onChange={(e) =>
                   setStatusFilter(e.target.value as "ALL" | IncidentStatus)
                 }
-                className="rounded-md border border-[#253347] bg-[#0B111B] px-2.5 py-1.5 text-[11px] text-[#CBD5E1] focus:border-[#38BDF8] focus:outline-none"
+                className="cosmic-well rounded-lg bg-[#080D1B] px-2.5 py-1.5 text-[11px] text-[#CBD5E1] focus:border-[#38BDF8] focus:outline-none"
               >
                 <option value="ALL">All Statuses</option>
                 <option value="CONFIRMED">Confirmed</option>
@@ -264,7 +264,7 @@ export function FireIncidentsView() {
           </div>
         </div>
 
-        <div className="rounded-lg border border-[#253347] bg-[#101925] p-4 lg:col-span-7">
+        <div className="cosmic-glass rounded-xl p-4 lg:col-span-7">
           {activeIncident ? (
             <IncidentDetails
               incident={activeIncident}

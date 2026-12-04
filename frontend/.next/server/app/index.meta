@@ -1,0 +1,31 @@
+{
+  "status": 200,
+  "headers": {
+    "link": "</_next/static/media/2537dffe910bb2e4-s.p.28efgb-r-zxeb.woff2>; rel=preload; as=\"font\"; crossorigin=\"\"; type=\"font/woff2\", </_next/static/media/73c8302d2fdfe340-s.p.30xqm3yldpj47.woff2>; rel=preload; as=\"font\"; crossorigin=\"\"; type=\"font/woff2\", </_next/static/media/9f5be66613d9c872-s.p.27korwsf9c79u.woff2>; rel=preload; as=\"font\"; crossorigin=\"\"; type=\"font/woff2\", </_next/static/media/Gotham_Bold-s.p.2-wv-2lpg8nim.otf>; rel=preload; as=\"font\"; crossorigin=\"\"; type=\"font/otf\", </_next/static/media/Gotham_Book-s.p.16r39yxaq-epg.otf>; rel=preload; as=\"font\"; crossorigin=\"\"; type=\"font/otf\", </_next/static/media/Gotham_BookItalic-s.p.2-ohi12ch9txr.otf>; rel=preload; as=\"font\"; crossorigin=\"\"; type=\"font/otf\", </_next/static/media/Gotham_Light-s.p.1bg7_2k_8hmqt.otf>; rel=preload; as=\"font\"; crossorigin=\"\"; type=\"font/otf\", </_next/static/media/Gotham_Medium-s.p.1eqi434t-zds-.otf>; rel=preload; as=\"font\"; crossorigin=\"\"; type=\"font/otf\", </_next/static/media/a036da9e181f7bda-s.p.17c61zbdzi3u-.woff2>; rel=preload; as=\"font\"; crossorigin=\"\"; type=\"font/woff2\", </_next/static/media/ab181a5889868501-s.p.3_l0g533s-o0-.woff2>; rel=preload; as=\"font\"; crossorigin=\"\"; type=\"font/woff2\"",
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/page,_N_T_/,_N_T_/index"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/_full",
+    "/__PAGE__"
+  ],
+  "prefetchHints": {
+    "hints": 114752,
+    "slots": {
+      "children": {
+        "hints": 114848,
+        "slots": null
+      }
+    }
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/c6377dd9ce6a1c2cd100eb4344e843eb4639b9ed26f84643f77680e9eb454c4b/$/index",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/page"
+    },
+    "isFallback": false
+  }
+}

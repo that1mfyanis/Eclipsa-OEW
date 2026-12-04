@@ -1,0 +1,2 @@
+[console_scripts]
+p2p3 = p2p3.cli:main
