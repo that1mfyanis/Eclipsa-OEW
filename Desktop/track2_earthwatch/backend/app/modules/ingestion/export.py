@@ -1,10 +1,12 @@
 """Serialize the dataset and publish complete generations under a writer lock."""
 
+import csv
 import json
 import os
 import platform
 import shutil
 from contextlib import contextmanager
+from datetime import datetime
 from importlib.metadata import version
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -15,6 +17,24 @@ import pyarrow.parquet as pq
 from .contracts import DEFAULT_BBOX, FILES, SCHEMAS, VERSION
 from .normalize import iso
 from .pipeline import assemble, discover, encode, json_default, read_sources, sha
+
+
+CSV_EXPORTS = {"detections.csv", "weather.csv"}
+
+
+def csv_cell(value):
+    if isinstance(value, datetime):
+        return iso(value)
+    if isinstance(value, (dict, list, bool)):
+        return encode(value)
+    return value
+
+
+def write_csv(path, columns, records):
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(columns)
+        writer.writerows([csv_cell(row[col]) for col in columns] for row in records)
 
 
 ASSUMPTIONS = {
@@ -62,6 +82,8 @@ def write_bundle(stage, batches, report, sources, bbox, convention, as_of):
         if name in SCHEMAS:
             table = pa.Table.from_pylist(batch.records, schema=SCHEMAS[name])
             pq.write_table(table, stage / f"{name}.parquet", compression="snappy", version="2.6")
+            if f"{name}.csv" in CSV_EXPORTS:
+                write_csv(stage / f"{name}.csv", table.column_names, batch.records)
     events = batches["events"]
     with (ledger / "event_geometries_rejected.jsonl").open("w", encoding="utf-8", newline="\n") as f:
         for r in events.bad_geometries:
@@ -123,13 +145,15 @@ def check_owned(directory, inventory):
     if not (directory / "manifest.json").is_file():
         raise ValueError(f"Destination contains files without an M0 manifest: {directory}")
     prior = json.loads((directory / "manifest.json").read_text("utf-8"))
-    if prior.get("schema_version") != VERSION or set(prior.get("output_sha256", {})) != inventory:
+    prior_inventory = set(prior.get("output_sha256", {}))
+    # Existing M0 bundles predate the two companion CSV files.
+    if prior.get("schema_version") != VERSION or prior_inventory not in (inventory, inventory - CSV_EXPORTS):
         raise ValueError(f"Destination is not a recognized M0 bundle: {directory}")
     for path in contents:
         rel = path.relative_to(directory).as_posix()
-        if path.is_symlink() or rel not in inventory | {"manifest.json", "quarantine"}:
+        if path.is_symlink() or rel not in prior_inventory | {"manifest.json", "quarantine"}:
             raise ValueError(f"Unexpected path in export directory: {path}")
-        if rel in inventory and sha(path.read_bytes()) != prior["output_sha256"][rel]:
+        if rel in prior_inventory and sha(path.read_bytes()) != prior["output_sha256"][rel]:
             raise ValueError(f"Existing export has local changes: {path}")
 
 

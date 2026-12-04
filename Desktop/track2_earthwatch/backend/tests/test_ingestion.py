@@ -209,6 +209,9 @@ class BundleTests(unittest.TestCase):
             table = pq.read_table(self.dst / f"{key}.parquet")
             self.assertEqual(table.num_rows, 0)
             self.assertEqual(table.schema, schema)
+            if key in {"detections", "weather"}:
+                with (self.dst / f"{key}.csv").open(encoding="utf-8", newline="") as f:
+                    self.assertEqual(list(csv.reader(f)), [schema.names])
 
     def test_malformed_rows_and_asset_quarantine(self):
         fixture(self.src, events=[None], zones=[dict(Z, polygon=RING[:-1])],
@@ -269,6 +272,22 @@ class BundleTests(unittest.TestCase):
             self.assertEqual(table.schema, schema)
             self.assertEqual(table.num_rows, q["counts"][key]["accepted"])
             lineage[key] = [r["row"] for r in table["provenance"].to_pylist()]
+            if key in {"detections", "weather"}:
+                with (self.dst / f"{key}.csv").open(encoding="utf-8", newline="") as f:
+                    reader = csv.DictReader(f)
+                    self.assertEqual(reader.fieldnames, table.column_names)
+                    for cells, record in zip(reader, table.to_pylist(), strict=True):
+                        for field in schema:
+                            value = record[field.name]
+                            cell = cells[field.name]
+                            if value is None:
+                                self.assertEqual(cell, "")
+                            elif pa.types.is_timestamp(field.type):
+                                self.assertEqual(cell, n.iso(value))
+                            elif pa.types.is_string(field.type):
+                                self.assertEqual(cell, value)
+                            else:
+                                self.assertEqual(json.loads(cell), value)
             if key == "detections":
                 self.assertEqual(table.schema.field("acquired_at").type, pa.timestamp("us", tz="UTC"))
                 ids = table["id"].to_pylist()

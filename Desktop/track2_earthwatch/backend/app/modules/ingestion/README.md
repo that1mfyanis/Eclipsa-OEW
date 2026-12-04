@@ -36,6 +36,8 @@ Accepted timestamps span **2026-11-26 23:00:00 UTC through 2026-12-01 23:00:00 U
 
 ## Canonical data contract · m0.1
 
+The cleaned FIRMS and wind/terrain tables also export as [detections.csv](../../../../data/clean/detections.csv) and [weather.csv](../../../../data/clean/weather.csv). Each UTF-8 CSV has the same columns and row order as its Parquet counterpart. Empty cells represent nulls, timestamps use UTC ISO 8601, and nested fields such as `raw`, `provenance`, and `quality_flags` contain JSON. Booleans use lowercase `true` and `false`.
+
 All GeoJSON is two-dimensional WGS84 (EPSG:4326) in longitude, latitude order. Coordinate fields use decimal degrees. All canonical times represent UTC instants. Parquet uses timezone-aware microsecond timestamps and JSON uses ISO 8601 with a trailing `Z`. Numeric measurements use float64 in Parquet. A trailing `?` below denotes a nullable field.
 
 Each canonical row or feature carries the following metadata. GeoJSON stores it under `properties`.

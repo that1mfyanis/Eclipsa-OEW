@@ -90,6 +90,7 @@
   "mode": "DATASET",
   "output_sha256": {
     "depots.json": "b44a6b6eed17f2bada2a37b7737a62ed2d60b819d26c1d30ffc41b8da15f7558",
+    "detections.csv": "a953f0cc4073b92af177d9dd84a00955859722f3c84897056229cedb43b555a6",
     "detections.parquet": "188d220638dfde62d0ea7084628191036068b7d646cbf39730283706acc9c5c4",
     "event_geometries.geojson": "27e6aba1671d5693205ed3fac46f51026e93ac11fcc167d50debc5c911c707f8",
     "events.parquet": "84a219e533a2388cfdb885065bc3f95c5ab559190f533aff1cffec500c6eb868",
@@ -105,6 +106,7 @@
     "quarantine/weather_rejected.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "quarantine/zones_duplicates.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "quarantine/zones_rejected.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "weather.csv": "1818bb813cc75bf49313f3a43ad74e000a3674cd50fb2191cb7e69ecf72e9577",
     "weather.parquet": "9d267b73499b1c6959dd478cbbf1ac0873642e0de28a4a843d26e48522e042aa",
     "zones.geojson": "6dc0bd243c613d8f2f4e971a3a0caca1d9405796561bde7d854c73fb06e435f7"
   },
