@@ -384,3 +384,19 @@ Append-only. Newest entries at the bottom. Never delete history.
   - `--bundle yanis|data|PATH`, default `yanis` = `Desktop/track2_earthwatch/data/clean`;
   - new check: every data file is byte-identical to the manifest read from `origin/yanis` through `git show`.
 - **Result:** **38/38 PASS** on the yanis data (20/20 files match its manifest). Report: `docs/drone_checklist.md`.
+
+## 2026-12-04 — Read-only M8–M11 audit, then corrections G1, G3, G4 (approved)
+- **Audit request:** a read-only audit of the existing drone backend against M8–M11. Nothing was modified during the audit. `pytest` 268 passed; a read-only in-flight replan probe on all 15 incidents (36 replans) had no failure. Verdict: IMPLEMENTED_BUT_NOT_FULLY_VERIFIED.
+- **Approved:** "Apply G1, G3, G4". G2 (gust policy), G5 and G6 not applied.
+- **G1, critical sector kept by replanning:**
+  - `core/contracts.py` `Mission.priority_geometry` (optional, default None);
+  - `simulation/factory.py` `build_simulation(..., priority_geometry=None)`: stored on the mission, added to the mission-id key only when given (ids without a sector are unchanged); successors inherit it through `model_copy`;
+  - `api/missions.py` `create_mission` passes the request's `priority_geometry`;
+  - `scenarios/replan.py` `replan`: clips the sector to the current target, reports `priority_coverage_fraction` per option, passes the part still to fly to the M9 re-plan (only if it validates), and ranks priority coverage before total coverage (`COMPARISON_METHOD` now 7 lines). Flags `PRIORITY_SECTOR_FIRST`, `PRIORITY_GEOMETRY_OUTSIDE_TARGET`, `PRIORITY_REMAINDER_NOT_PLANNABLE`.
+  - Not changed: mission creation inside the scenarios API takes no priority geometry (as before).
+- **G3, tests only:** `test_failed_coverage_replan_is_reported_and_never_selected`, `test_reduce_remaining_coverage_when_the_budget_allows_only_part` (test_m11_scenarios).
+- **G4, bounded WebSocket queue** (`api/missions.py`): `SUBSCRIBER_QUEUE_MAX = 1024`, `_Subscriber.offer` drops and flags on overflow, the sender delivers what is queued, then sends `error SUBSCRIBER_TOO_SLOW` with `run` and `resume_since` and closes with 1013.
+- **New tests (7):** the 2 above; `test_priority_sector_is_kept_and_flown_first_after_replanning` (sector 0 % → 100 %, total coverage 67.4 % → 64.9 %), `test_priority_sector_survives_into_the_successor_mission` (test_m11_scenarios); `test_subscriber_queue_is_bounded_and_overflow_drops_instead_of_blocking`, `test_slow_websocket_client_is_closed_with_resume_point_and_nothing_is_lost` (run 7 times, all pass), `test_create_mission_stores_the_priority_sector` (test_m10_api).
+- **Finding while testing:** a sector deep inside the remaining area cannot be flown first when the budget is short, because M9 chooses among lawnmower plans (the test places the sector at the gap corner on the drone's side). Documented in `docs/modules/m11_scenarios.md`.
+- **Docs:** `docs/modules/m11_scenarios.md`, `docs/modules/m10_simulation.md`, `docs/api/openapi.json` (regenerated, 52 paths), checkpoint, TODO, `docs/drone_checklist.md` (regenerated).
+- **Verification:** `pytest -q` → **275 passed**; the OpenAPI test failed once before regeneration, as expected; `drone_checklist.py` → **38/38 PASS**. Nothing committed.

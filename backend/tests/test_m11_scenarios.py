@@ -423,3 +423,114 @@ def test_unaffected_mission_is_left_alone():
     far = [LON0 + 0.30, LAT0 - 0.05, LON0 + 0.40, LAT0 + 0.05]
     r = st.inject("S", req("SUSTAINED_WIND_CHANGE", wind_speed_ms=15.0, region_bbox=far), host)
     assert r.revision.mission_effects == [] and sim.state == S.SURVEY
+
+
+# ------------------------------------------------- replanning: failure path, reduced coverage, priority sector
+from shapely.geometry import box, shape as _shape                     # noqa: E402
+
+from app.modules.coverage.planner import CoveragePlanningError         # noqa: E402
+from app.modules.scenarios import replan as replan_mod                  # noqa: E402
+from test_m9_coverage import LM                                         # noqa: E402
+
+
+def _replan(st, sim, stt):
+    rec = st.get("S")
+    ctx = st.context(rec, rec.current.inputs, rec.current.revision.revision_id)
+    return replan(sim, stt, depot=ctx.depots["DEP-A"], weather=ctx.weather, as_of=AS_OF,
+                  fcfg=FeasibilityConfig(), scenario_id="S", revision_id="S:0", event_id="E-TEST")
+
+
+def _budget_limited_battery(st, sim):
+    """Battery % whose budget lies between an early return and the rest of the full plan
+    (so only a reduced remaining plan can use it). Derived from the model itself, not invented."""
+    res, _ = _replan(st, sim, in_flight_state(sim))
+    d = {o["kind"]: o["duration_s"] for o in res.options if o["duration_s"] is not None}
+    full = min(v for k, v in d.items() if k != "EARLY_RETURN")
+    avail = (d["EARLY_RETURN"] + full) / 2.0
+    assert d["EARLY_RETURN"] < avail < full
+    return 100.0 * (0.20 + avail / 3300.0)
+
+
+def test_failed_coverage_replan_is_reported_and_never_selected(monkeypatch):
+    st, host = mk(), Host()
+    sim = flying(st, host)
+
+    def boom(*a, **k):
+        raise CoveragePlanningError("forced failure for the test", {"reason": "FORCED"})
+    monkeypatch.setattr(replan_mod, "plan_coverage", boom)
+    res, opt = _replan(st, sim, in_flight_state(sim))
+    failed = [o for o in res.options if o["status"] == "UNAVAILABLE"]
+    assert [o["kind"] for o in failed] == ["MODIFY_REMAINING_ROUTE"]
+    assert "COVERAGE_REPLAN_FAILED" in failed[0]["reason_codes"] and failed[0]["return_feasible"] is False
+    assert res.options[-1]["status"] == "UNAVAILABLE"                 # listed after every evaluated option
+    assert res.selected_option in ("CONTINUE_CURRENT_MISSION", "EARLY_RETURN") and opt is not None
+    assert res.decision.value == "SIMULATED_GO"                        # the other options still decide
+    assert res.preserved_covered_area_m2 == pytest.approx(sim.covered_target().area)
+
+
+def test_reduce_remaining_coverage_when_the_budget_allows_only_part():
+    st, host = mk(), Host()
+    sim = flying(st, host)
+    pct = _budget_limited_battery(st, sim)
+    res, opt = _replan(st, sim, in_flight_state(sim, battery_override=pct))
+    by = {o["kind"]: o for o in res.options}
+    assert by["CONTINUE_CURRENT_MISSION"]["status"] == "SIMULATION_INFEASIBLE"
+    red = by["REDUCE_REMAINING_COVERAGE"]
+    assert red["status"] == "SIMULATION_FEASIBLE" and red["partial"] is True
+    assert by["EARLY_RETURN"]["total_coverage_fraction"] < red["total_coverage_fraction"] < 1.0
+    assert res.selected_option == "REDUCE_REMAINING_COVERAGE" and opt.kind == "REDUCE_REMAINING_COVERAGE"
+    assert red["battery_margin_s"] >= 0.0
+
+
+def test_priority_sector_is_kept_and_flown_first_after_replanning():
+    st, host = mk(), Host()
+    sim = flying(st, host)
+    pct = _budget_limited_battery(st, sim)
+    stt = in_flight_state(sim, battery_override=pct)
+    # without a sector: where does the selected reduced plan leave a gap?
+    res0, opt0 = _replan(st, sim, stt)
+    gap = sim.coverage.target.difference(opt0.covered_total)
+    gap = max(getattr(gap, "geoms", [gap]), key=lambda g: g.area)
+    # sector: the gap corner on the drone's side (west). M9 chooses among lawnmower plans, so the
+    # sector must be reachable by one of them within the reduced budget; one deep inside is not.
+    x0, y0 = gap.bounds[:2]
+    sector = box(x0 - 250, y0 - 250, x0 + 250, y0 + 250).intersection(gap)
+    prio = geo(sector)
+    f0 = opt0.covered_total.intersection(LM.to_metric(_shape(prio))).area / sector.area
+    # the same mission, now carrying that critical sector (as POST /missions stores it)
+    sim.mission = sim.mission.model_copy(update={"priority_geometry": prio})
+    res1, opt1 = _replan(st, sim, stt)
+    assert "PRIORITY_SECTOR_FIRST" in res1.quality_flags
+    assert all(o["priority_coverage_fraction"] is not None for o in res1.options if o["status"] != "UNAVAILABLE")
+    sel = next(o for o in res1.options if o["kind"] == res1.selected_option)
+    assert sel["status"] == "SIMULATION_FEASIBLE"
+    assert sel["priority_coverage_fraction"] > f0 + 0.5               # the sector is now flown
+    best = max(o["priority_coverage_fraction"] for o in res1.options if o["status"] == "SIMULATION_FEASIBLE")
+    assert sel["priority_coverage_fraction"] == pytest.approx(best)   # critical sector first
+    sel0 = next(o for o in res0.options if o["kind"] == res0.selected_option)
+    assert sel["total_coverage_fraction"] <= sel0["total_coverage_fraction"]   # traded for total coverage
+    assert any("priority" in line for line in res1.comparison_method)
+    assert all(o["priority_coverage_fraction"] is None for o in res0.options)
+
+
+def test_priority_sector_survives_into_the_successor_mission():
+    st, host = mk(), Host()
+    rec = st.get("S")
+    ctx = st.context(rec, rec.current.inputs, rec.current.revision.revision_id)
+    g = incident_geometry("INC-T", st.incidents, rec.current.inputs)
+    prio = geo(box(300, -700, 1000, 700))
+    cov = plan_coverage(g, "INC-T", ctx.depots["DEP-A"], ctx.weather, rec.current.inputs.as_of, scenario_id="S",
+                        revision_id=rec.current.revision.revision_id, priority_geometry=prio)
+    sim = build_simulation(cov, g, ctx.depots["DEP-A"], None, FeasibilityConfig(), priority_geometry=prio)
+    plain = build_simulation(cov, g, ctx.depots["DEP-A"], None, FeasibilityConfig())
+    assert sim.mission.priority_geometry == prio and plain.mission.priority_geometry is None
+    assert sim.mission.mission_id != plain.mission.mission_id          # the sector is part of the identity
+    host.m[sim.mission.mission_id] = sim
+    st.attach_mission("S", sim, FeasibilityConfig())
+    sim.command("start")
+    sim.step(400)
+    r = st.inject("S", req("WIND_VECTOR_CHANGE", wind_speed_ms=6.0, wind_from_deg=270.0), host)
+    rp = effect(r, sim.mission.mission_id)["replanning"]
+    assert "PRIORITY_SECTOR_FIRST" in rp["quality_flags"]
+    succ = host.get(rp["successor_mission_id"])
+    assert succ.mission.priority_geometry == prio

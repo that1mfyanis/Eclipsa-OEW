@@ -119,11 +119,15 @@ All other outputs are carried over unchanged, with the revision they were comput
    - `EARLY_RETURN`: straight back to the depot.
 4. **Compare.** Options are ranked lexicographically, with no weights or scores:
    1. M8 status;
-   2. total coverage (preserved + planned);
-   3. energy (when every option has it), otherwise duration;
-   4. battery margin;
-   5. weather-quality issues;
-   6. fixed option order.
+   2. priority-sector coverage (preserved + planned), only when the mission has a priority geometry (critical sector first, same rule as M9; added 2026-12-04);
+   3. total coverage (preserved + planned);
+   4. energy (when every option has it), otherwise duration;
+   5. battery margin;
+   6. weather-quality issues;
+   7. fixed option order.
+
+   **Critical sector.** `POST /missions` stores `priority_geometry` on the mission; successors inherit it. The replan clips it to the current target, reports `priority_coverage_fraction` for every option, and passes the part still to fly to the M9 re-plan. Flags: `PRIORITY_SECTOR_FIRST`, `PRIORITY_GEOMETRY_OUTSIDE_TARGET`, `PRIORITY_REMAINDER_NOT_PLANNABLE`. M9 chooses among lawnmower plans, so a sector that no lawnmower plan reaches within the remaining budget stays uncovered and is reported as such.
+   **Failed re-plan.** If M9 cannot plan the remaining area, `MODIFY_REMAINING_ROUTE` is listed last as `UNAVAILABLE` with `COVERAGE_REPLAN_FAILED`; it is never selected and the other options still decide.
 5. **Outcome:**
    - **A FEASIBLE option is selected:** a successor mission is created and started (and paused again if the parent was paused). The parent goes to REPLAN_REQUIRED.
      - The successor starts at the parent's simulated time, position, battery and energy.

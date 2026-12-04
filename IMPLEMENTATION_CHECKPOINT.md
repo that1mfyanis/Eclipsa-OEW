@@ -48,6 +48,7 @@ Stage 1 details:
 - **Real terrain obstacles (2026-12-04, user request):** real DEM (Copernicus GLO-90 through Open-Meteo, `data/external/dem_kabylie_0p02.json`), terrain-following ceiling checks in M8, keep-out detours in M9, altitude in M10, optional geofence keep-out (off by default), 8 worked examples and demo tab 3. Docs: `docs/modules/terrain_obstacles.md`.
 - **Drone operations (2026-12-04, user request: the drone role P4–P6 against the brief):** new `app/modules/drone_ops/` with return to base (`POST /missions/{id}/return-to-base`), launch windows (`POST /feasibility/launch-windows`) and multi-sortie coverage (`POST /coverage/sorties`). Docs: `docs/modules/drone_ops.md`, FINAL_REPORT §13–14. Demo tab 4 "Drone ops" drives all three. **247/247 tests pass** (two runs); M0 81/81; OpenAPI 52 paths.
 - **Drone audit (2026-12-04):** the user's `track2_earthwatch.zip` is byte-identical to `data/raw/`. 20 independent checks recompute every drone requirement from the raw files: all PASS (`docs/drone_requirements_audit.md`, `tests/test_drone_requirements_audit.py`).
+- **Audit corrections G1, G3, G4 (2026-12-04, approved by the user after the read-only M8–M11 audit):** the critical sector (`priority_geometry`) is stored on the mission and kept by M11 replanning; tests for a failed coverage re-plan and for REDUCE_REMAINING_COVERAGE; bounded WebSocket queue (slow client closed with 1013 and a resume point). **275/275 tests pass**; checklist 38/38; OpenAPI regenerated (52 paths).
 - **Current task:** none. Waiting for the user's review.
 - **Exact next task:** none required. Optional housekeeping, only with the user's OK: root README run instructions; the nested M0 e2e test path; removing the empty `backend/tools/`; committing.
 
@@ -117,6 +118,8 @@ Snapshot A (top-level `data/clean`, `data/quarantine`) is **not** the baseline. 
 - M10 timeline: constant M8 average ground speed per leg, so durations match M8 exactly. Elapsed time after k steps is exactly k·dt_s. Pause freezes the simulation clock.
 - M10 refuses to start a non-FEASIBLE mission unless `allow_non_feasible` is set. A simulated non-feasible mission ends in SIMULATED_MISSION_FAILURE when the battery-time or energy reserve is reached, or when a leg can't be flown.
 - The M10 real-time runner `speed` only paces wall time and is excluded from `config_version`.
+- M11 replanning ranks: status, priority coverage (only when the mission has a priority geometry), total coverage, energy or duration, battery margin, weather issues, option order. A mission's id includes its priority geometry only when one is given.
+- WebSocket clients have a bounded queue (1024); a slow client is closed with code 1013 and `resume_since`.
 - No confidence or uncertainty layer: there are no calibrated inputs.
 - M11 events are SYNTHETIC layers over a never-mutated baseline. Revisions are `{scenario}:{n}`, with prepare (pure) and publish (compare-and-set). Only affected (incident, depot) target outputs are recomputed.
 - Hotspots are stored but not propagated (M1–M3 missing; reported as unsupported).

@@ -74,6 +74,10 @@ Legend: `[x]` done and verified · `[ ]` pending · `[!]` blocked
 - [x] Independent drone audit against the organizer zip (20 checks, `docs/drone_requirements_audit.md`)
 - [x] CDC checklist one by one on `data/` (`backend/scripts/drone_checklist.py`): 36/37 PASS
 - [x] Priority sector flown first when the battery is short (M9 ranking; approved and done 2026-12-04); checklist 37/37
+- [x] Read-only M8–M11 audit (verdict IMPLEMENTED_BUT_NOT_FULLY_VERIFIED); corrections G1, G3, G4 applied after approval; 275/275 tests
+- [ ] G2 (decision): keep missing gust as a flag only, or make it UNKNOWN (`require_gust_check`)
+- [ ] G5 (optional): normalize the remaining area before validation in `replan` (as `sorties._plannable_ll`)
+- [ ] G6 (optional): start sortie k of `/coverage/sorties` as an M10 mission
 - [ ] User review of the additions and the demo
 - [ ] Not possible without M1–M3: confidence map, uncertainty-driven sector scanning
 
