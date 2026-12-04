@@ -1,0 +1,4 @@
+# Baseline B (M0): keep data/clean byte-identical to its manifest (no line-ending conversion)
+data/clean/** -text
+data/clean/manifest.json text eol=lf
+data/clean/quality_report.json text eol=lf

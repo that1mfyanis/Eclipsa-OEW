@@ -1,0 +1,68 @@
+# ---------------------------------------------------------------------------
+# Environment & local configuration
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# ---------------------------------------------------------------------------
+# Runtime state & generated data
+# ---------------------------------------------------------------------------
+var/
+*.sqlite
+*.sqlite3
+*.db
+*.log
+data/.clean.lock
+
+# ---------------------------------------------------------------------------
+# Node.js / Next.js
+# ---------------------------------------------------------------------------
+node_modules/
+.next/
+out/
+.turbo/
+/coverage/
+*.tsbuildinfo
+.vercel/
+
+# ---------------------------------------------------------------------------
+# Editor & OS files
+# ---------------------------------------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+
+# ---------------------------------------------------------------------------
+# Drone backend local state (restored after the merge of origin/main)
+# ---------------------------------------------------------------------------
+# local byte-identical copy of baseline B, M0 quarantine copies, saved M11 scenarios
+data/derived/
+data/quarantine/
+data/scenarios/
+# Claude Code / editor settings (machine-specific paths)
+.claude/
+# leftover of the old nested layout (moved to data/clean and p2p3/ingestion)
+/Desktop/

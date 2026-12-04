@@ -1,0 +1,155 @@
+# OEW — Implementation checkpoint
+
+_Last updated: 2026-12-04 (all stages approved; post-review additions, terrain obstacles and drone ops done, awaiting review). This file describes the actual state of the repository, not plans._
+
+## Project
+**OEW: Orbital Early Warning.** A backend-only Python wildfire decision-support prototype for Algeria. Scope follows the master backend prompt (2026-12-04), which supersedes `PROJECT_CONTEXT.md` where they conflict:
+- M0 baseline verification
+- incident polygon validation
+- M8 feasibility (P4)
+- M9 coverage and M10 simulation (P5)
+- M11 scenarios and replanning (P6)
+
+There is **no frontend**. All UAV work is offline simulation; results are never flight authorization.
+
+## Stage status
+
+| Stage | Status |
+|---|---|
+| 0. Repository inspection | DONE (read-only report delivered in chat, 2026-12-04) |
+| 0.5. M0 baseline decision | DONE. The user chose **snapshot B**, the nested `Desktop/track2_earthwatch/data/clean`. |
+| 1. M0 verification | DONE and **APPROVED** by the user (2026-12-04). See details below. |
+| 2. Incident polygon validation | DONE and **APPROVED** by the user (2026-12-04). The polygons are SYNTHETIC (generated at the user's request). |
+| 3. Shared contracts and M8 | DONE and **APPROVED** (2026-12-04), including the gust policy (flag, not block). 69/69 tests pass (`docs/modules/m8_feasibility.md`). |
+| 4. M9 | DONE and **APPROVED** (2026-12-04). 101/101 tests pass (`docs/modules/m9_coverage.md`). |
+| 5. M10 | DONE and **APPROVED** (2026-12-04). 144/144 tests pass (`docs/modules/m10_simulation.md`). |
+| 6. M11 | DONE and **APPROVED** (2026-12-04). 184/184 tests pass (`docs/modules/m11_scenarios.md`). |
+| 7. Integration | DONE and **APPROVED** (2026-12-04, final review). 192/192 tests pass; M0 verifier 81/81. Final report: `docs/FINAL_REPORT.md`. |
+
+Stage 1 details:
+- B was reproduced byte-identically (20/20 hashes) with Python 3.12.3 and its pinned packages, at the user's request.
+- The 19 missing files were restored without overwriting anything.
+- **81/81 checks PASS.** Report: `docs/stage1_m0_verification.md`.
+
+- **Last completed task:** Stage 7, integration and final verification:
+  - `backend/tests/test_e2e_integration.py` (8 tests): full chain M0 → M8 → M9 → M10 → M11 on baseline B, run twice and compared; §17 invariants (missing stays unknown, labels, status/decision consistency, invalid geometry rejected, 26 protected files unchanged, no frontend code, OpenAPI in sync);
+  - `backend/scripts/export_openapi.py` → `docs/api/openapi.json` (30 paths) and `docs/api/endpoints.md`;
+  - `docs/FINAL_REPORT.md` covering every §19 deliverable.
+
+  Verification: 192 passed (three runs), M0 verifier 81/81, `pip check` clean, raw inputs unchanged, HEAD 33c2c20, nothing committed.
+- **Post-review additions (2026-12-04, requested by the user after Stage 7 approval):**
+  - live playback speed (`POST /missions/{id}/speed`, WebSocket `set_speed`);
+  - scenario revision diff (`GET /scenarios/{id}/diff`);
+  - scenario save/load to JSON with hash-verified replay (`export`/`save`/`saved`/`load`/`import`);
+  - Open-Meteo weather snapshots (`/weather/...`, `weather_snapshot_id` on M8/M9/M10 requests; FORECAST).
+
+  22 new tests; **214/214 pass** (two runs); M0 81/81; OpenAPI 41 paths. Docs: `docs/FINAL_REPORT.md` §11, `docs/modules/weather_open_meteo.md`.
+- **Demo viewer (2026-12-04, user chose a visual page outside the backend):** `demo/` (page + `serve_demo.py` wrapper + README), `.claude/launch.json`, and `GET /api/v1/incidents`. The no-frontend scans skip only `demo/`, and a new test checks that the backend doesn't depend on it. Driven in the browser pane end to end. **216/216 tests pass** (two runs); OpenAPI 42 paths.
+- **Real terrain obstacles (2026-12-04, user request):** real DEM (Copernicus GLO-90 through Open-Meteo, `data/external/dem_kabylie_0p02.json`), terrain-following ceiling checks in M8, keep-out detours in M9, altitude in M10, optional geofence keep-out (off by default), 8 worked examples and demo tab 3. Docs: `docs/modules/terrain_obstacles.md`.
+- **Drone operations (2026-12-04, user request: the drone role P4–P6 against the brief):** new `app/modules/drone_ops/` with return to base (`POST /missions/{id}/return-to-base`), launch windows (`POST /feasibility/launch-windows`) and multi-sortie coverage (`POST /coverage/sorties`). Docs: `docs/modules/drone_ops.md`, FINAL_REPORT §13–14. Demo tab 4 "Drone ops" drives all three. **247/247 tests pass** (two runs); M0 81/81; OpenAPI 52 paths.
+- **Drone audit (2026-12-04):** the user's `track2_earthwatch.zip` is byte-identical to `data/raw/`. 20 independent checks recompute every drone requirement from the raw files: all PASS (`docs/drone_requirements_audit.md`, `tests/test_drone_requirements_audit.py`).
+- **Audit corrections G1, G3, G4 (2026-12-04, approved by the user after the read-only M8–M11 audit):** the critical sector (`priority_geometry`) is stored on the mission and kept by M11 replanning; tests for a failed coverage re-plan and for REDUCE_REMAINING_COVERAGE; bounded WebSocket queue (slow client closed with 1013 and a resume point). **275/275 tests pass**; checklist 38/38; OpenAPI regenerated (52 paths).
+- **Current task:** none. Waiting for the user's review.
+- **Exact next task:** none required. Optional housekeeping, only with the user's OK: root README run instructions; the nested M0 e2e test path; removing the empty `backend/tools/`; committing.
+
+## Selected M0 baseline (snapshot B)
+
+| Item | Value |
+|---|---|
+| Manifest | `Desktop/track2_earthwatch/data/clean/manifest.json` (SHA-256 `51f04a40…c608`), schema `m0.1`, scenario `baseline`, revision 0, as_of `2026-12-01T23:00:00Z` |
+| Artifacts | All 20 present and hash-verified. Restored by a byte-identical reproduction; both locations are gitignored. A reproduction copy is kept as evidence in `data/derived/m0_repro_b/clean`. |
+| Raw input hashes | FIRMS `9e3ebf6e…`, EONET `3e84a33d…`, weather `8ab6e97e…`, assets `12a6ae79…`. All match `data/raw/`. |
+| Timestamp policy | Naive times are UTC. Integer epochs are Unix seconds, **not shifted**. |
+| AOI | `[-9, 18, 12, 38]`, used to flag rows only |
+| Deduplication | Exact duplicates removed. First valid row wins on a repeated key; no averaging. Weather: 5,773 rows accepted, 227 duplicate keys removed. |
+| Depots | `available`, `battery_pct` and `gust_limit_kmh` are null, so M8 treats them as UNKNOWN |
+| Pinned runtime | Python 3.12.3, numpy 2.2.6, pyarrow 20.0.0, shapely 2.1.1, tzdata 2025.2 |
+| Known limitation | See below. The user accepted it; do not reopen. |
+
+**Known limitation.** All 227 weather rows that B drops have epoch timestamps (confirmed in Stage 1). Stage 0 evidence suggests the epoch values are 1 h early: with +3600 s there are 0 key collisions and 120 hourly samples per grid. Under B, some grids have hourly gaps (110–119 samples), and 621 FIRMS epoch timestamps are probably 1 h early.
+
+Snapshot A (top-level `data/clean`, `data/quarantine`) is **not** the baseline. Leave it untouched; its generating source code is gone.
+
+## Components
+
+| Component | State |
+|---|---|
+| Nested M0 code (`Desktop/track2_earthwatch/backend/app/modules/ingestion`) | Exists and is committed; not modified. It reproduced B exactly on Python 3.12.3. Its e2e test errors because the raw files moved to the top-level `data/raw/`. |
+| `Desktop/track2_earthwatch/.venv` | Python 3.12.3 with numpy 2.2.6, pyarrow 20.0.0, shapely 2.1.1, tzdata 2025.2 (B's runtime; gitignored) |
+| `backend/pyproject.toml` | Restored from the editable-install metadata, plus the approved API pins (fastapi, pydantic, uvicorn; httpx for dev). |
+| `backend/app/modules/incidents/validation.py` | Read-only incident geometry validator. It never repairs geometry and only proposes `make_valid`. VERIFIED. |
+| `backend/app/modules/incidents/synthetic.py` | Deterministic SYNTHETIC polygon generator. VERIFIED, byte-identical on rerun. |
+| `data/synthetic/incident_polygons.geojson` | 15 features, all valid. SHA-256 `ffc3565c…652b`. |
+| `backend/app/modules/baseline/verify_m0.py` | Read-only Stage 1 verifier (81 checks). VERIFIED. |
+| `backend/tests/test_incident_polygons.py` | 18 tests, passing |
+| `backend/tests/test_m0_baseline.py` | 2 tests (full verifier plus a no-write check; timestamp policy), passing |
+| `backend/app/core/` | `contracts.py` (all shared Pydantic contracts, including later-stage ones), `units.py`, `geo.py` |
+| `backend/app/modules/baseline/loader.py` | Read-only baseline B access; converts units once; depot state stays None |
+| `backend/app/modules/weather/sampler.py` | Nearest-grid weather at or before `as_of` (no future leakage), FROM→u/v, distance and age, ESTIMATED |
+| `backend/app/modules/feasibility/` | M8: `config`, `wind`, `battery` (time proxy + optional Wh), `evaluator` (final), `preliminary` (lower bound), `ranking`, `reachability`, `adverse`, `sampler_adapter`. VERIFIED. |
+| `backend/app/api/` + `backend/app/main.py` | FastAPI: health, depots, preliminary, route, reachability; error envelope; OpenAPI |
+| `backend/tests/test_m8_feasibility.py`, `test_m8_api.py`, `m8_fixtures.py` | 49 M8 tests (SYNTHETIC fixtures), passing |
+| `backend/app/modules/coverage/` | M9: `config`, `lines` (line positions, clipping, boustrophedon operations), `planner` (strips, final M8, partial truncation, ranking). VERIFIED. |
+| `backend/app/api/coverage.py` | `POST /api/v1/coverage/plan`, `POST /api/v1/coverage/compare` |
+| `backend/tests/test_m9_coverage.py`, `test_m9_api.py` | 32 M9 tests, passing |
+| `backend/app/modules/simulation/` | M10: `config`, `track` (time-pure kinematics), `engine` (state machine, telemetry, coverage, replay), `factory` (from the M9 plan). VERIFIED. |
+| `backend/app/api/missions.py` | Mission REST (create / start / pause / resume / abort / restart / require-replan / step / run / telemetry / replay / coverage) + WebSocket `/api/v1/missions/{id}/telemetry/ws`. In-memory registry. |
+| `backend/tests/test_m10_simulation.py`, `test_m10_api.py` | 43 M10 tests, passing |
+| `backend/app/modules/scenarios/` | M11: `graph`, `events`, `inputs`, `outputs`, `replan`, `store`. VERIFIED. |
+| `backend/app/api/scenarios.py` | Scenario REST (create / events / revisions / missions / replay / compare / dependency-graph / hotspots) + a MissionHost over the M10 registry |
+| `backend/tests/test_m11_scenarios.py`, `test_m11_api.py` | 40 M11 tests, passing |
+| Missing entirely | Persistence (stores are in memory); M1–M7 and M12 (out of scope) |
+
+## Technical decisions
+- New backend code lives in the top-level `backend/app/`; the user approved this on 2026-12-04. The editable install in `backend/.venv` maps `app` to that folder.
+- The nested M0 code stays in place, untouched.
+- Metric computations use a local AEQD projection centred on each geometry. Outputs are EPSG:4326 `[lon,lat]`.
+- Fixtures use a logical timestamp (`generated_at = as_of` of baseline B), following the M0 convention, for byte reproducibility.
+
+- M8 status precedence: hard violation → INFEASIBLE; else missing required input → UNKNOWN; else budget failure → INFEASIBLE; else FEASIBLE. `EXCEEDS_BUDGET_EVEN_AT_FULL_BATTERY` is hard (battery ≤ 100 %).
+- A preliminary pass is never GO: it returns UNKNOWN with `PRELIMINARY_PASS_FINAL_ROUTE_REQUIRED`.
+- Gust check is not required by default (`require_gust_check=false`): missing gust data is flagged, not blocking. Confirmed by the user with the Stage 3 approval (2026-12-04).
+- Prototype thresholds: weather age ≤ 3 h, grid distance ≤ 75 km, adverse wind ×1.5.
+- Dataset weather applied at a point is classified ESTIMATED (source doesn't say observed or forecast).
+- M9 line spacing is ≤ 360 m (450 m swath, 20 % overlap). Lines are extended by swath/2. Turns are semicircles on the chord. Coverage counts SURVEY strips only.
+- `full_coverage` holds only if uncovered area ≤ 1e-3 m²; otherwise the fraction is strictly below 1.
+- Partial truncation applies only when the failing codes are budget-only. Hard or UNKNOWN results are never truncated.
+- The M9 ranking is lexicographic: status, priority coverage (only when a priority geometry is given; changed 2026-12-04), coverage, energy (otherwise duration), turns, ID. Without a priority geometry the order is unchanged.
+- M10 timeline: constant M8 average ground speed per leg, so durations match M8 exactly. Elapsed time after k steps is exactly k·dt_s. Pause freezes the simulation clock.
+- M10 refuses to start a non-FEASIBLE mission unless `allow_non_feasible` is set. A simulated non-feasible mission ends in SIMULATED_MISSION_FAILURE when the battery-time or energy reserve is reached, or when a leg can't be flown.
+- The M10 real-time runner `speed` only paces wall time and is excluded from `config_version`.
+- M11 replanning ranks: status, priority coverage (only when the mission has a priority geometry), total coverage, energy or duration, battery margin, weather issues, option order. A mission's id includes its priority geometry only when one is given.
+- WebSocket clients have a bounded queue (1024); a slow client is closed with code 1013 and `resume_since`.
+- No confidence or uncertainty layer: there are no calibrated inputs.
+- M11 events are SYNTHETIC layers over a never-mutated baseline. Revisions are `{scenario}:{n}`, with prepare (pure) and publish (compare-and-set). Only affected (incident, depot) target outputs are recomputed.
+- Hotspots are stored but not propagated (M1–M3 missing; reported as unsupported).
+- M11 in-flight replanning compares CONTINUE / MODIFY / REDUCE / EARLY_RETURN lexicographically, with no weights. The selected option becomes a successor mission that keeps the flown coverage. If no option is feasible the outcome is NO_MODELED_RETURN_FEASIBLE and the parent goes to SIMULATED_MISSION_FAILURE.
+- Additive API changes made for M11: M8 `evaluate_route(start_point=)`, M9 `plan_coverage(start_point=, start_kind=)`, M10 `declare_failure`, `initial_covered` and `Mission.parent_mission_id`. All earlier tests are unchanged.
+
+## Environment
+- Python 3.12.3 is unpacked privately in `C:/Users/salah/.oew-runtimes/python-3.12.3` and not registered with `py`. Only the nested `.venv` uses it, for B.
+- New backend code runs on Python **3.14.2** in `backend/.venv` (the user's choice).
+- Data packages: numpy 2.4.0, pandas 2.3.3, pyarrow 26.0.1, shapely 2.2.0, pyproj 3.8.0.
+- API packages (pinned in `backend/pyproject.toml`): fastapi 0.165.1, pydantic 2.14.4, starlette 1.10.0, uvicorn[standard] 0.55.0, websockets 17.4.
+- Dev packages: pytest 9.2.0, httpx 0.29.0.
+- `pip check` is clean.
+- Known warning: Starlette's TestClient prefers `httpx2` over `httpx`. It still works.
+
+## Open issues / decisions
+1. ~~B's missing artifacts.~~ Resolved 2026-12-04 by a user-approved byte-identical reproduction.
+2. ~~Stage 2 approval.~~ Approved 2026-12-04.
+3. ~~API dependencies and Python version.~~ Resolved 2026-12-04.
+4. The nested e2e M0 test expects raw files under `Desktop/track2_earthwatch/data/raw/`. Leave it as is unless the user asks.
+5. ~~Stage 1 approval.~~ Approved 2026-12-04.
+6. ~~Stage 3 approval.~~ Approved 2026-12-04; the gust policy stays "flag, not block".
+7. ~~Stage 4 approval.~~ Approved 2026-12-04.
+8. ~~Stage 5 approval.~~ Approved 2026-12-04.
+9. ~~Stage 6 approval.~~ Approved 2026-12-04.
+
+## Post-merge state (2026-12-04)
+- Merge of origin/main into salah is staged and resolved but **not committed** (`.git/MERGE_HEAD` present).
+- Two services: P2/P3 (`p2p3`, port 8000) and the drone API (`backend/app`, port 8001); the team `frontend/` proxies both.
+- Baseline B is committed at `data/clean/`; the local byte-identical copy is `data/derived/m0_repro_b/clean`.
+10. ~~`data/clean` bytes differ from B.~~ Resolved 2026-12-04 (approved): restored from the derived copy, `data/clean/** -text` added; 275 passed, checklist 38/38.
+11. ~~Frontend scenario calls use `{kind, payload}`.~~ Resolved 2026-12-04 (approved "Fix all three"): `droneApi.ts` sends the drone API contract; alert metrics mapped and simulation timeout raised in `api.ts`. Verified by running the real frontend service code against both APIs (14/14).
+12. P3 score weights / thresholds have no specification source (teammate decision). Darija note about the route and the priority sector: unresolved requirement, nothing implemented from it.
