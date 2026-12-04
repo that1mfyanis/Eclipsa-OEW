@@ -1,14 +1,17 @@
-# Eclipsa Orbital Earth-Watch
+# Eclipsa Orbital Earth-Watch (FORESTGUARD)
 
-One installable Python project containing:
+Unified wildfire intelligence platform combining the Python M0/P2/P3 geospatial backend (`p2p3/`) with the **FORESTGUARD** Next.js Command Center interface (`frontend/`).
 
-- M0: deterministic normalization, validation, deduplication, quarantine, canonical exports, and quality manifests for the organizer datasets.
-- P2: weather/terrain retrieval, spatial weather fields, anisotropic fire propagation, protected zones, intersections, and estimated time to impact (ETI).
-- P3: persistent incident states, explainable alerts, deduplication, cooldown bypass, acknowledgement, resolution, audit history, and simulated notification delivery.
+- **M0**: Deterministic normalization, validation, deduplication, quarantine, canonical exports, and quality manifests for the organizer datasets.
+- **P2**: Weather/terrain retrieval, spatial weather fields, anisotropic fire propagation, protected zones, intersections, and estimated time to impact (ETI).
+- **P3**: Persistent incident states, explainable alerts, deduplication, cooldown bypass, acknowledgement, resolution, audit history, and simulated notification delivery.
+- **FORESTGUARD Frontend**: Interactive GIS dashboard (React Leaflet, Recharts, Tailwind CSS) proxying `/backend/*` directly to the FastAPI backend.
 
-This is not the final website and does not implement authentication, UAV operations, or P1/P4/P5/P6. Simulated fire boundaries are planning hypotheses—not verified burned areas or calibrated probabilities.
+Simulated fire boundaries are planning hypotheses—not verified burned areas or calibrated probabilities.
 
-## Quick start
+## Quick start (Unified Full-Stack)
+
+### 1. Backend setup
 
 ```bash
 python3 -m venv .venv
@@ -17,27 +20,50 @@ python3 -m venv .venv
 .venv/bin/p2p3 init-db
 .venv/bin/p2p3 validate-data
 .venv/bin/p2p3 import-data
-.venv/bin/p2p3 serve
 ```
 
-Open `http://127.0.0.1:8000/docs` for the testing interface and generated OpenAPI documentation.
+### 2. Frontend setup
 
 ```bash
-.venv/bin/pytest
+cd frontend
+npm install
+cd ..
+```
+
+### 3. Run both backend and frontend together
+
+```bash
+make dev
+```
+
+Or run them in separate terminals:
+
+```bash
+make backend   # FastAPI on http://127.0.0.1:8000 (/docs for OpenAPI)
+make frontend  # Next.js on http://127.0.0.1:3000
+```
+
+## Verification
+
+```bash
+make test   # Python backend pytest suite
+make lint   # Next.js ESLint check
+make build  # Next.js TypeScript & production build
 ```
 
 ## Repository layout
 
 ```text
-p2p3/             Application package and M0/P2/P3 services
-p2p3/ingestion/   Yanis's integrated M0 ingestion pipeline
-tests/             Unified automated test suite
-data/raw/          Immutable organizer inputs
-data/clean/        Versioned M0 quality report and manifest
-docs/              Architecture, API, alert, ingestion, and testing guides
+p2p3/             Backend application package and M0/P2/P3 services
+p2p3/ingestion/   Integrated M0 ingestion pipeline
+frontend/         FORESTGUARD Next.js Command Center UI
+tests/            Backend automated test suite
+data/raw/         Immutable organizer inputs
+data/clean/       Versioned M0 quality report and manifest
+docs/             Architecture, API, alert, ingestion, and testing guides
 ```
 
-Configuration uses `P2P3_*` environment variables documented in `.env.example`. SQLite defaults to `var/p2p3.sqlite3`. Install `.[worldcover]` to enable live ESA WorldCover COG sampling; without it, callers must provide an explicit fuel class and unknown fuel remains `UNKNOWN`.
+Configuration uses `P2P3_*` and `BACKEND_URL` environment variables documented in `.env.example`. SQLite defaults to `var/p2p3.sqlite3`. Install `.[worldcover]` to enable live ESA WorldCover COG sampling; without it, callers must provide an explicit fuel class and unknown fuel remains `UNKNOWN`.
 
 ## Documentation
 

@@ -1,0 +1,138 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+:root {
+  --bg-primary: #080d14;
+  --bg-elevated: #0b111b;
+  --panel-primary: #101925;
+  --panel-secondary: #141f2d;
+  --border-subtle: #253347;
+  --accent-primary: #22c55e;
+  --accent-secondary: #38bdf8;
+  --accent-warning: #f59e0b;
+  --accent-critical: #ef4444;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+}
+
+@theme inline {
+  --color-background: var(--bg-primary);
+  --color-foreground: var(--text-primary);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: #080d14;
+  color: #f1f5f9;
+  font-family: var(--font-geist-sans), Inter, system-ui, -apple-system, sans-serif;
+  color-scheme: dark;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars for command panels */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0b111b;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #253347;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #334661;
+}
+
+/* Leaflet tactical overrides */
+.leaflet-container {
+  background: #080d14 !important;
+  font-family: var(--font-geist-sans), Inter, system-ui, sans-serif !important;
+}
+
+.leaflet-control-attribution {
+  background: rgba(8, 13, 20, 0.85) !important;
+  color: #64748b !important;
+  font-size: 10px !important;
+  border-top: 1px solid #253347;
+  border-left: 1px solid #253347;
+  padding: 2px 6px !important;
+}
+
+.leaflet-control-attribution a {
+  color: #94a3b8 !important;
+}
+
+.leaflet-control-scale-line {
+  background: rgba(8, 13, 20, 0.88) !important;
+  border: 1px solid #253347 !important;
+  border-top: none !important;
+  color: #cbd5e1 !important;
+  font-family: var(--font-geist-mono), monospace !important;
+  font-size: 10px !important;
+  padding: 2px 6px !important;
+}
+
+.forestguard-tooltip.leaflet-tooltip {
+  background: rgba(16, 25, 37, 0.96) !important;
+  border: 1px solid #253347 !important;
+  color: #f1f5f9 !important;
+  border-radius: 6px !important;
+  padding: 6px 8px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+  font-size: 11px !important;
+}
+
+.forestguard-tooltip.leaflet-tooltip-top::before {
+  border-top-color: #253347 !important;
+}
+
+.forestguard-popup .leaflet-popup-content-wrapper {
+  background: #101925 !important;
+  color: #f1f5f9 !important;
+  border: 1px solid #253347 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55) !important;
+}
+
+.forestguard-popup .leaflet-popup-tip {
+  background: #101925 !important;
+  border: 1px solid #253347 !important;
+}
+
+.forestguard-popup .leaflet-popup-close-button {
+  color: #94a3b8 !important;
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+.incident-pulse-ring {
+  animation: pulse-ring 2.6s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
