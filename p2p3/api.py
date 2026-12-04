@@ -198,7 +198,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return service.evaluate_alerts(incident_id, snapshot)
 
     @app.post("/api/v1/testing/validate-datasets", tags=["testing"])
-    def validate_datasets(source_dir: str = "Desktop/track2_earthwatch"):
+    def validate_datasets(source_dir: str = "data/raw"):
         return DatasetImporter(service.database, source_dir).validate_all(persist_rejections=False)
 
     return app

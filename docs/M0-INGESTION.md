@@ -4,16 +4,16 @@ M0 builds a reproducible DATASET snapshot for historical replay. Detections feed
 
 ## Run
 
-Run these commands from the project root with Python 3.12 on Windows.
+Run these commands from the project root.
 
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
-.\.venv\Scripts\python.exe -m backend.app.modules.ingestion --input . --output data/clean
-.\.venv\Scripts\python.exe -m unittest discover -s backend/tests -v
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -e '.[test]'
+.venv/bin/python -m p2p3.ingestion --input data/raw --output data/clean
+.venv/bin/pytest tests/test_ingestion.py
 ```
 
-The last two commands work with the local environment created for this run. With an activated environment and the working directory set to `backend`, use `python -m app.modules.ingestion`. CLI defaults resolve to the project root and its `data/clean`, independently of the working directory. Explicit paths are relative to the caller. Dependency installation is the only step that may need network access.
+The ingestion CLI defaults to the repository's `data/raw` and `data/clean` directories, independently of the working directory. Explicit paths are relative to the caller. Dependency installation is the only step that may need network access.
 
 The reader locates each of the four named organizer files directly under `--input` or under its `data/raw`. Missing or ambiguous matches fail the run. Input files stay in place. Inputs and outputs use UTF-8. A UTF-8 BOM is accepted on input. CSV headers must match the source columns exactly in any order. A short or long data row goes to quarantine. Broken file syntax, wrong headers, non-standard JSON numbers or a missing top-level collection fail the build.
 
@@ -32,11 +32,11 @@ The numeric preliminary audit in PROJECT_CONTEXT.md matches the raw inputs. The 
 
 Of the accepted detections, 2,770 have a confidence encoding incompatible with their sensor, 785 have a value but an unknown sensor, and 602 have no confidence value. All 4,157 retain a null normalized level. The review rectangle flags 804 accepted detections. EONET contains 3,789 points and 1,211 polygons. For weather, all 227 repeated keys contain different measurement values. All 50 locations have multiple slope values. Their nearest *other grid location* lies 98.196–104.844 km away, and their latest samples are 0–3,600 s old at the snapshot time.
 
-Accepted timestamps span **2026-11-26 23:00:00 UTC through 2026-12-01 23:00:00 UTC**. The manifest binds this audit to the exact source bytes. Per-source time ranges, raw issues, accepted flags, category totals, geometry totals and per-location diagnostics are in the [quality report](../../../../data/clean/quality_report.json). Runtime versions, configuration, source hashes and output hashes are in the [manifest](../../../../data/clean/manifest.json).
+Accepted timestamps span **2026-11-26 23:00:00 UTC through 2026-12-01 23:00:00 UTC**. The manifest binds this audit to the exact source bytes. Per-source time ranges, raw issues, accepted flags, category totals, geometry totals and per-location diagnostics are in the [quality report](../data/clean/quality_report.json). Runtime versions, configuration, source hashes and output hashes are in the [manifest](../data/clean/manifest.json).
 
 ## Canonical data contract · m0.1
 
-The cleaned FIRMS and wind/terrain tables also export as [detections.csv](../../../../data/clean/detections.csv) and [weather.csv](../../../../data/clean/weather.csv). Each UTF-8 CSV has the same columns and row order as its Parquet counterpart. Empty cells represent nulls, timestamps use UTC ISO 8601, and nested fields such as `raw`, `provenance`, and `quality_flags` contain JSON. Booleans use lowercase `true` and `false`.
+The cleaned FIRMS and wind/terrain tables also export as `data/clean/detections.csv` and `data/clean/weather.csv`. Each UTF-8 CSV has the same columns and row order as its Parquet counterpart. Empty cells represent nulls, timestamps use UTC ISO 8601, and nested fields such as `raw`, `provenance`, and `quality_flags` contain JSON. Booleans use lowercase `true` and `false`.
 
 All GeoJSON is two-dimensional WGS84 (EPSG:4326) in longitude, latitude order. Coordinate fields use decimal degrees. All canonical times represent UTC instants. Parquet uses timezone-aware microsecond timestamps and JSON uses ISO 8601 with a trailing `Z`. Numeric measurements use float64 in Parquet. A trailing `?` below denotes a nullable field.
 

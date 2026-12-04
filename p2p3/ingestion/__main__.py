@@ -8,9 +8,9 @@ from .export import run
 
 
 def main():
-    root = Path(__file__).resolve().parents[4]
+    root = Path(__file__).resolve().parents[2]
     cli = argparse.ArgumentParser(description="Build the M0 organizer dataset snapshot")
-    cli.add_argument("--input", type=Path, default=root)
+    cli.add_argument("--input", type=Path, default=root / "data/raw")
     cli.add_argument("--output", type=Path, default=root / "data/clean")
     cli.add_argument("--aoi-bbox", type=float, nargs=4, default=DEFAULT_BBOX,
                      metavar=("WEST", "SOUTH", "EAST", "NORTH"))

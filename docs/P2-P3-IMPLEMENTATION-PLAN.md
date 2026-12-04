@@ -47,5 +47,5 @@ This plan was created after repository and dataset reconnaissance and before imp
 
 ## Explicitly unchanged inputs
 
-The four files under `Desktop/track2_earthwatch/` remain immutable source fixtures. Import creates normalized database records and rejection rows; it never rewrites the supplied data.
+The four files under `data/raw/` remain immutable source fixtures. Import creates normalized database records and rejection rows; it never rewrites the supplied data. Yanis's M0 implementation now lives in `p2p3/ingestion`, and its tests are part of the shared `tests/` suite.
 

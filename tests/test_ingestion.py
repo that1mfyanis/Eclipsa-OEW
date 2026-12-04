@@ -13,13 +13,13 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from shapely.geometry import shape
 
-from backend.app.modules.ingestion import normalize as n
-from backend.app.modules.ingestion.contracts import DEFAULT_BBOX, FILES, FIRMS, WEATHER, SCHEMAS
-from backend.app.modules.ingestion.export import run
-from backend.app.modules.ingestion.pipeline import clean_batch
+from p2p3.ingestion import normalize as n
+from p2p3.ingestion.contracts import DEFAULT_BBOX, FILES, FIRMS, WEATHER, SCHEMAS
+from p2p3.ingestion.export import run
+from p2p3.ingestion.pipeline import clean_batch
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 DT = "2026-11-28T12:00:00Z"
 D = dict(zip(FIRMS, ["a", "36", "4", DT, "0", "H", "Suomi-NPP", "n"], strict=True))
 W = dict(zip(WEATHER, ["g", "36", "4", DT, "10", "360", "0", "0"], strict=True))
@@ -259,9 +259,9 @@ class BundleTests(unittest.TestCase):
             return ROOT / name if (ROOT / name).is_file() else ROOT / "data/raw" / name
 
         before = {k: digest(source_path(v)) for k, v in FILES.items()}
-        cmd = [sys.executable, "-m", "app.modules.ingestion", "--input", str(ROOT),
+        cmd = [sys.executable, "-m", "p2p3.ingestion", "--input", str(ROOT / "data/raw"),
                "--output", str(self.dst)]
-        subprocess.run(cmd, cwd=ROOT / "backend", check=True, capture_output=True)
+        subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True)
         m = load(self.dst / "manifest.json")
         q = load(self.dst / "quality_report.json")
         manifest_digest = digest(self.dst / "manifest.json")
@@ -325,7 +325,7 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(m["output_sha256"], {
             p.relative_to(self.dst).as_posix(): digest(p) for p in self.dst.rglob("*")
             if p.is_file() and p.name != "manifest.json"})
-        subprocess.run(cmd, cwd=ROOT / "backend", check=True, capture_output=True)
+        subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True)
         self.assertEqual(manifest_digest, digest(self.dst / "manifest.json"))
         self.assertEqual(before, {k: digest(source_path(v)) for k, v in FILES.items()})
 

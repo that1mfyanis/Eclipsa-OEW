@@ -8,16 +8,16 @@ All fire projections are labelled `SIMULATED`. They are planning hypotheses, not
 
 ## Repository reconnaissance
 
-At reconnaissance time the repository contained only `README.md` and four source datasets under `Desktop/track2_earthwatch/`. There was no application code, package manifest, database, schema, API, GIS or mapping library, incident model, weather integration, logging configuration, or test framework to preserve.
+At the original P2/P3 reconnaissance point the repository contained only `README.md` and four source datasets. Yanis's M0 ingestion branch was subsequently merged and flattened into this project as `p2p3/ingestion`, with immutable inputs under `data/raw` and reports under `data/clean`. There was no pre-existing P2/P3 API, database, GIS service, weather integration, or alert engine to preserve.
 
 ### Supplied data
 
 | Dataset | Observed shape and conventions | Validation findings |
 |---|---|---|
-| `firms_thermal_detections_15000.csv` | 15,205 rows; point detections; latitude and longitude in separate columns | 200 duplicate detection IDs, 5 invalid/missing coordinates, 637 timestamps requiring epoch handling or rejection, and 246 missing/negative FRP values. Confidence mixes numeric and named values. |
-| `wind_and_terrain_grid_6000.csv` | 6,000 rows over 50 points; wind direction is meteorological bearing (direction **from** which wind arrives) | 236 timestamps are Unix epochs; no missing cells; ranges are plausible at a structural-validation level but are not independently verified observations. |
-| `eonet_curated_events_5000.json` | 5,000 EONET-like events; GeoJSON coordinate order `[longitude, latitude]`; 1,288 wildfire-category events | Point and polygon geometry occur; timestamps parse as UTC. Only wildfire-category events are relevant to this module. |
-| `geofences_and_uav_depots.json` | Four protected geofences and two out-of-scope UAV depots | Geofence polygon pairs are `[latitude, longitude]`, unlike GeoJSON, and must be deliberately swapped during import. No population fields are supplied. UAV data belongs to another module and is not imported. |
+| `data/raw/firms_thermal_detections_15000.csv` | 15,205 rows; point detections; latitude and longitude in separate columns | M0 reconciles duplicate IDs, invalid coordinates/timestamps, and missing/negative FRP while preserving raw values and audit flags. |
+| `data/raw/wind_and_terrain_grid_6000.csv` | 6,000 rows over 50 points; wind direction is meteorological bearing (direction **from** which wind arrives) | Unix timestamps and repeated grid/time keys are normalized by M0; measurements are not independently verified observations. |
+| `data/raw/eonet_curated_events_5000.json` | 5,000 EONET-like events; GeoJSON coordinate order `[longitude, latitude]`; 1,288 wildfire-category events | Point and polygon geometry occur; timestamps parse as UTC. Only wildfire-category events are relevant to P2/P3. |
+| `data/raw/geofences_and_uav_depots.json` | Four protected geofences and two out-of-scope UAV depots | Geofence pairs are `[latitude, longitude]` and are swapped exactly once. Population is absent. UAV data is retained by M0 but not imported by P2/P3. |
 
 Input timestamps use ISO-8601, slash-separated UTC-like text, minute precision, and Unix seconds. Import normalizes valid timestamps to UTC. Bad timestamps and coordinates are rejected with an import report. Missing values remain missing; no population, weather, fuel, or FRP value is invented.
 
@@ -30,7 +30,8 @@ Because there was no existing stack, the smallest conventional stack that meets 
 - SQLite through the standard-library `sqlite3` driver, with explicit transactions, foreign keys, WAL mode, and uniqueness constraints.
 - Shapely for validated geometry operations and pyproj for metric local projections.
 - Standard-library HTTP client for Open-Meteo and optional ESA WorldCover COG access through Rasterio when installed.
-- Pytest for automated unit, integration, persistence, and API tests.
+- PyArrow and tzdata for deterministic M0 canonical exports.
+- Pytest for the unified M0/P2/P3 unit, integration, persistence, and API tests.
 
 Business services do not depend on FastAPI and can later be embedded behind another transport.
 

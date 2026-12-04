@@ -8,7 +8,7 @@ def test_timestamp_formats_are_normalized_to_utc():
 
 
 def test_supplied_dataset_validation_and_coordinate_contract(service):
-    report = DatasetImporter(service.database, "Desktop/track2_earthwatch").validate_all()
+    report = DatasetImporter(service.database, "data/raw").validate_all()
     assert report["firms"]["rows"] == 15205
     assert report["firms"]["rejected"] == 440
     assert report["weather_grid"]["valid"] == 6000
@@ -18,7 +18,7 @@ def test_supplied_dataset_validation_and_coordinate_contract(service):
 
 
 def test_geofence_import_swaps_latitude_longitude(service):
-    importer = DatasetImporter(service.database, "Desktop/track2_earthwatch")
+    importer = DatasetImporter(service.database, "data/raw")
     result = importer.import_geofences()
     assert result["imported"] == 4
     zone = service.zones.get("GF-01")

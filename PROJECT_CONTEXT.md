@@ -57,29 +57,21 @@ M8/M9 form an iterative feasibility/planning pair: preliminary feasibility, full
 - LIVE: optional FIRMS/EONET/Open-Meteo adapters; retain last valid data and display staleness.
 - SCENARIO: fork a baseline snapshot, inject synthetic events, isolate storage and alerts from real observations. Every derived result carries scenario ID and revision.
 
-### Suggested repository layout (adapt to existing repo)
+### Repository layout
 ```
 PROJECT_CONTEXT.md
-backend/
-  app/
-    main.py
-    core/                 # config, clock, events, contracts, provenance
-    modules/
-      ingestion/ classification/ evidence/ incidents/ weather/
-      propagation/ exposure/ alerts/ feasibility/ coverage/
-      telemetry/ scenarios/ reports/
-    api/                  # routes and streaming
-    repositories/         # storage interfaces
-  tests/                  # unit, integration, fixtures
-  pyproject.toml
-frontend/                 # Next.js app, map layers, panels, typed API client
+p2p3/                     # one installable Python package
+  ingestion/              # M0 canonical normalization and exports
+  api.py                   # FastAPI transport
+  propagation.py          # P2 spread model
+  zones.py / threats.py   # P2 protected zones and ETI
+  alerts.py                # P3 alert engine
+tests/                     # unified M0/P2/P3 test suite
 data/
-  raw/                    # immutable organizer files
-  clean/                  # canonical datasets and manifest
-  quarantine/             # rejected rows and reasons
-  derived/                # reproducible outputs
-  scenarios/
-docs/                     # module READMEs, assumptions, API contracts
+  raw/                     # immutable organizer files
+  clean/                   # canonical reports; generated payloads ignored
+docs/                      # architecture, API, alert and testing guides
+pyproject.toml             # dependencies and CLI entry point
 ```
 
 ## 3. Organizer data and M0 cleaning contract (FIRST TASK)
@@ -106,7 +98,7 @@ Raw `grid_id,lat,lon,timestamp,wind_speed_kmh,wind_bearing_deg,terrain_slope_deg
 Root `protected_geofences[]` and `uav_depots[]`. Zone fields `zone_id,name,category,priority,polygon`. IMPORTANT: supplied polygon vertices are [lat,lon], convert exactly once to [lon,lat]; do not apply this swap to EONET. Four zones: GF-01 Yakouren Cedar Forest Reserve, GF-02 Azazga Hospital & Municipality, GF-03 El Kala Biosphere & Wetlands, GF-04 Ouarsenis Cedar Sanctuary. Validate closed rings and valid polygons. Depot fields `depot_id,name,lat,lon,uav_model,max_battery_min,cruise_airspeed_kmh,sensor_swath_m,max_safe_wind_kmh,mandatory_rtb_reserve_pct`. DEPOT-TIZI and DEPOT-TARF both Atlas-Recon-X1: 55 min, 65 km/h, 450 m swath, 42 km/h wind limit, 20% reserve. Availability, current battery and gust limit not provided; simulation defaults configurable and labeled (e.g. available=true, battery=100%, gust limit unknown). Do not present as real UAV specifications.
 
 ### 3.5 M0 outputs and acceptance
-Produce `detections.parquet`, `events.parquet`, `event_geometries.geojson`, `weather.parquet`, `zones.geojson`, `depots.json`, quarantine files, `quality_report.json`, `manifest.json` (source SHA256, schema version, counts, config, assumptions, time range, output hashes). Canonical schema documented with nullable fields and units. CLI e.g. `python -m app.modules.ingestion --input data/raw --output data/clean`. Deterministic sorting and repeatable results; raw files unchanged; row reconciliation per input (accepted + rejected + duplicates removed = raw count); field-level issues may overlap. Tests: mixed timestamps, invalid coords, duplicate IDs, missing FRP, confidence variants, weather duplicate keys, coordinate swap, valid GeoJSON, rerun idempotence. No model training or API fetching in M0. Commit cleaning code and report, not large derived files unless team agrees.
+Produce `detections.parquet`, `events.parquet`, `event_geometries.geojson`, `weather.parquet`, `zones.geojson`, `depots.json`, quarantine files, `quality_report.json`, `manifest.json` (source SHA256, schema version, counts, config, assumptions, time range, output hashes). Canonical schema documented with nullable fields and units. CLI: `python -m p2p3.ingestion --input data/raw --output data/clean`. Deterministic sorting and repeatable results; raw files unchanged; row reconciliation per input (accepted + rejected + duplicates removed = raw count); field-level issues may overlap. Tests: mixed timestamps, invalid coords, duplicate IDs, missing FRP, confidence variants, weather duplicate keys, coordinate swap, valid GeoJSON, rerun idempotence. No model training or API fetching in M0. Commit cleaning code and report, not large derived files unless team agrees.
 
 ## 4. Shared contracts and conventions
 All spatial output GeoJSON EPSG:4326 [lon,lat]; distance/area/buffer operations in suitable local metric CRS (UTM zone per incident, or local azimuthal equidistant). Never buffer degrees as meters. Units explicit: meters, m², seconds, km/h, MW, degrees. UTC everywhere. All outputs carry `scenario_id, revision, as_of, generated_at, provenance, quality_flags, model_version`. Distinguish acquisition time from ingestion time; no future observations in replay. Use nullable unknowns, never fake zero.
