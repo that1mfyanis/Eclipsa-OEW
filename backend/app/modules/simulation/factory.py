@@ -25,7 +25,10 @@ from .track import Track
 def build_simulation(coverage: CoverageResult, incident_geometry: dict, depot: Depot,
                      overrides: Optional[SimulationOverrides] = None,
                      feasibility_config: Optional[FeasibilityConfig] = None,
-                     config: Optional[SimulationConfig] = None) -> MissionSimulator:
+                     config: Optional[SimulationConfig] = None,
+                     priority_geometry: Optional[dict] = None) -> MissionSimulator:
+    """``priority_geometry`` is the critical sector the coverage plan was made with; it is stored on
+    the mission so M11 replanning keeps flying it first."""
     cfg = config or SimulationConfig()
     fcfg = feasibility_config or FeasibilityConfig()
     sel = coverage.selected
@@ -52,9 +55,12 @@ def build_simulation(coverage: CoverageResult, incident_geometry: dict, depot: D
         energy = EnergyModel(feas.energy.initial_wh, feas.energy.reserve_wh, dict(em.power_w))
     track = Track(route, feas, lm)
     start = cfg.start_time or route.generated_at
-    key = json.dumps({"route": route.model_dump(mode="json"), "status": feas.status.value,
-                      "battery": feas.battery.model_dump(mode="json"), "energy": energy is not None,
-                      "sim": cfg.version(), "start": start.isoformat()}, sort_keys=True).encode()
+    ident = {"route": route.model_dump(mode="json"), "status": feas.status.value,
+             "battery": feas.battery.model_dump(mode="json"), "energy": energy is not None,
+             "sim": cfg.version(), "start": start.isoformat()}
+    if priority_geometry is not None:      # only then: ids of missions without a sector are unchanged
+        ident["priority_geometry"] = priority_geometry
+    key = json.dumps(ident, sort_keys=True).encode()
     mission_id = "MSN-" + hashlib.sha256(key).hexdigest()[:16]
     mission = Mission(
         scenario_id=coverage.scenario_id, revision_id=coverage.revision_id, generated_at=coverage.generated_at,
@@ -65,7 +71,8 @@ def build_simulation(coverage: CoverageResult, incident_geometry: dict, depot: D
         model_version=MODEL_VERSION, config_version=cfg.version(),
         mission_id=mission_id, incident_id=coverage.incident_id, depot_id=depot.depot_id, route=route,
         feasibility=feas, candidate_id=sel.candidate_id, partial=sel.partial, target_area_m2=sel.target_area_m2,
-        planned_covered_area_m2=sel.covered_area_m2, simulation_config=cfg.model_dump(mode="json"))
+        planned_covered_area_m2=sel.covered_area_m2, simulation_config=cfg.model_dump(mode="json"),
+        priority_geometry=priority_geometry)
     return MissionSimulator(mission, track, lm, cov, battery, energy, cfg, start)
 
 

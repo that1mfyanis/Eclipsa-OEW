@@ -1,19 +1,21 @@
 """Run every drone functionality of the brief (questions 04 / 05 / 06, modules M8-M11) one by
 one through the public API and report PASS / FAIL with the numbers that justify it.
 
-Cleaned data (``--bundle``, default ``yanis``):
-* ``yanis``   ``Desktop/track2_earthwatch/data/clean``: the M0 snapshot of the GitHub branch
-              ``yanis`` (that branch commits its manifest; the files are checked against it)
-* ``data``    ``data/derived/m0_repro_b/clean``: byte-identical copy of the same snapshot
-Both are baseline B (manifest 51f04a40...). Other data used:
+Cleaned data (``--bundle``, default ``clean``), all baseline B (manifest 51f04a40...):
+* ``clean``    ``data/clean``: committed on ``main`` since the flattened layout (P2/P3 merge);
+               its manifest is the one of GitHub branch ``yanis``
+* ``derived``  ``data/derived/m0_repro_b/clean``: local byte-identical reproduction (alias ``data``)
+* ``yanis``    the old nested ``Desktop/track2_earthwatch/data/clean`` when it still has its
+               manifest, otherwise ``data/clean``
+The cross-checks compare the served bundle with the *other* copy of B. Snapshot A no longer
+exists locally (the merge wrote baseline B over the ignored ``data/clean``). Other data used:
 * ``data/raw/``                      organizer files (cross-check of the depot / zone values)
-* ``data/clean/``                    snapshot A (cross-check only: not readable by the app)
 * ``data/synthetic/``                SYNTHETIC incident polygons and terrain examples
 * ``data/external/``                 real DEM (terrain examples)
 
 Read-only: nothing is written under ``data/``. Simulation only, never flight authorization.
 
-    backend\\.venv\\Scripts\\python.exe backend\\scripts\\drone_checklist.py [--bundle yanis|data|PATH] [--out FILE]
+    backend\\.venv\\Scripts\\python.exe backend\\scripts\\drone_checklist.py [--bundle clean|derived|yanis|PATH] [--out FILE]
 """
 
 from __future__ import annotations
@@ -31,10 +33,22 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
-BUNDLES = {"yanis": ROOT / "Desktop" / "track2_earthwatch" / "data" / "clean",
-           "data": DATA / "derived" / "m0_repro_b" / "clean"}
+_LEGACY = ROOT / "Desktop" / "track2_earthwatch" / "data" / "clean"
+BUNDLES = {"clean": DATA / "clean",
+           "derived": DATA / "derived" / "m0_repro_b" / "clean",
+           "data": DATA / "derived" / "m0_repro_b" / "clean",          # old name of "derived"
+           "yanis": _LEGACY if (_LEGACY / "manifest.json").exists() else DATA / "clean"}
 YANIS_MANIFEST = "origin/yanis:Desktop/track2_earthwatch/data/clean/manifest.json"
-BUNDLE = BUNDLES["yanis"]      # set by --bundle in main()
+MAIN_MANIFEST = "origin/main:data/clean/manifest.json"
+BUNDLE = BUNDLES["clean"]      # set by --bundle in main()
+
+
+def other_copy() -> Path:
+    """The copy of baseline B that is not served, for cross-checks (the served one if there is no other)."""
+    for cand in (BUNDLES["derived"], BUNDLES["clean"]):
+        if cand.resolve() != BUNDLE.resolve() and (cand / "manifest.json").exists():
+            return cand
+    return BUNDLE
 sys.path.insert(0, str(ROOT / "backend"))
 
 import pyarrow.parquet as pq  # noqa: E402
@@ -127,24 +141,27 @@ def run_all():
         return h["baseline_manifest_sha256"].startswith("51f04a40"), \
             f"{BUNDLE.relative_to(ROOT).as_posix()} · manifest {h['baseline_manifest_sha256'][:8]}… · as_of {h['baseline_as_of']}"
 
-    @check("DATA", "Every data file matches the manifest of GitHub branch yanis")
+    @check("DATA", "Every data file matches the manifest of GitHub branches yanis and main")
     def _():
         r = subprocess.run(["git", "-C", str(ROOT), "show", YANIS_MANIFEST], capture_output=True)
         if r.returncode != 0:
             return False, f"cannot read {YANIS_MANIFEST} (run git fetch origin first): {r.stderr.decode()[:120]}"
+        m = subprocess.run(["git", "-C", str(ROOT), "show", MAIN_MANIFEST], capture_output=True)
+        if m.returncode != 0 or m.stdout != r.stdout:
+            return False, f"{MAIN_MANIFEST} differs from the yanis manifest or cannot be read"
         man_hash = hashlib.sha256(r.stdout).hexdigest()
         local_man = hashlib.sha256((BUNDLE / "manifest.json").read_bytes()).hexdigest()
         outs = json.loads(r.stdout)["output_sha256"]
         bad = [f for f, h in outs.items()
                if not (BUNDLE / f).exists() or hashlib.sha256((BUNDLE / f).read_bytes()).hexdigest() != h]
         return man_hash == local_man and not bad, (
-            f"manifest on origin/yanis {man_hash[:8]}… = local {local_man[:8]}…; "
+            f"manifest on origin/yanis = origin/main {man_hash[:8]}… = local {local_man[:8]}…; "
             f"{len(outs) - len(bad)}/{len(outs)} files byte-identical" + (f"; mismatch {bad}" if bad else ""))
 
-    @check("DATA", "Depot profile = data/raw = data/clean (A) = baseline B")
+    @check("DATA", "Depot profile = data/raw = served bundle = other copy of baseline B")
     def _():
         api = {d["depot_id"]: d for d in get("/depots")}
-        a = {d["depot_id"]: d for d in json.loads((DATA / "clean" / "depots.json").read_text())["depots"]}
+        a = {d["id"]: {"uav_profile": d} for d in json.loads((other_copy() / "depots.json").read_text(encoding="utf-8"))}
         bad = []
         for k, r in raw_dep.items():
             p = api[k]["profile"]
@@ -165,11 +182,11 @@ def run_all():
                          f"{r['mandatory_rtb_reserve_pct']} % reserve; availability/battery UNKNOWN") + \
             (f" · mismatch {bad}" if bad else "")
 
-    @check("DATA", "Protected zones: raw [lat,lon] swapped once (same in A and B)")
+    @check("DATA", "Protected zones: raw [lat,lon] swapped once (same in both copies of B)")
     def _():
         api = {f["properties"]["zone_id"]: shape(f["geometry"]) for f in get("/geofences")["features"]}
-        za = {f["properties"]["zone_id"]: shape(f["geometry"])
-              for f in json.loads((DATA / "clean" / "zones.geojson").read_text())["features"]}
+        za = {f["properties"]["id"]: shape(f["geometry"])
+              for f in json.loads((other_copy() / "zones.geojson").read_text(encoding="utf-8"))["features"]}
         diffs = []
         for z in raw["protected_geofences"]:
             exp = shapely.Polygon([(lon, lat) for lat, lon in z["polygon"]])
@@ -177,19 +194,19 @@ def run_all():
                              za[z["zone_id"]].symmetric_difference(exp).area))
         return max(diffs) < 1e-12, f"GF-01..04 match; Yakouren centroid lon {api['GF-01'].centroid.x:.3f}, lat {api['GF-01'].centroid.y:.3f}"
 
-    @check("DATA", "Wind used by the drone: same value in A and B at the mission time")
+    @check("DATA", "Wind used by the drone: same value in both copies of B at the mission time")
     def _():
         sel = plan()["selected"]
         seg = sel["feasibility"]["segments"][0]
         as_of = datetime.fromisoformat(get("/health")["baseline_as_of"])
-        wa = pq.read_table(DATA / "clean" / "weather.parquet",
+        wa = pq.read_table(other_copy() / "weather.parquet",
                            columns=["grid_id", "valid_at", "wind_speed_kmh", "wind_from_deg"]).to_pylist()
         rows = sorted((r for r in wa if r["grid_id"] == seg["weather_grid_id"] and r["valid_at"] <= as_of),
                       key=lambda r: r["valid_at"])
         a = rows[-1]
         ok = abs(a["wind_speed_kmh"] / 3.6 - seg["wind_speed_ms"]) < 1e-9
-        return ok, (f"{seg['weather_grid_id']} at {a['valid_at']:%Y-%m-%d %H:%M}Z: B {seg['wind_speed_ms'] * 3.6:.1f} km/h, "
-                    f"A {a['wind_speed_kmh']:.1f} km/h from {a['wind_from_deg']:.0f}°")
+        return ok, (f"{seg['weather_grid_id']} at {a['valid_at']:%Y-%m-%d %H:%M}Z: served {seg['wind_speed_ms'] * 3.6:.1f} km/h, "
+                    f"{other_copy().relative_to(ROOT).as_posix()} {a['wind_speed_kmh']:.1f} km/h from {a['wind_from_deg']:.0f}°")
 
     # ================================================================ 04 reach and return (M8)
     @check("04", "UNKNOWN when depot availability / battery are not given")
@@ -520,8 +537,8 @@ def write_md(path: Path):
     n_ok = sum(r["ok"] for r in ROWS)
     lines = ["# Drone functionality checklist (generated)", "",
              f"_Generated by `backend/scripts/drone_checklist.py` on {datetime.now():%Y-%m-%d %H:%M}. "
-             f"Cleaned data: `{BUNDLE.relative_to(ROOT).as_posix()}` (baseline B, checked against GitHub branch `yanis`); "
-             f"also `data/raw`, `data/clean` (A, cross-check), "
+             f"Cleaned data: `{BUNDLE.relative_to(ROOT).as_posix()}` (baseline B, checked against the manifest of GitHub "
+             f"branches `yanis` and `main`); cross-check copy `{other_copy().relative_to(ROOT).as_posix()}`; also `data/raw`, "
              f"`data/synthetic`, `data/external`. Simulation only._", "",
              f"**{n_ok} / {len(ROWS)} PASS**", "",
              "| # | Brief | Functionality | Result | Evidence |", "|---|---|---|---|---|"]
@@ -537,8 +554,8 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # Windows consoles default to cp1252
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / "docs" / "drone_checklist.md"))
-    ap.add_argument("--bundle", default="yanis",
-                    help="yanis (Desktop/track2_earthwatch/data/clean), data (data/derived/m0_repro_b/clean) or a path")
+    ap.add_argument("--bundle", default="clean",
+                    help="clean (data/clean), derived (data/derived/m0_repro_b/clean), yanis (old nested path) or a path")
     args = ap.parse_args()
     global BUNDLE
     BUNDLE = BUNDLES.get(args.bundle, Path(args.bundle)).resolve()

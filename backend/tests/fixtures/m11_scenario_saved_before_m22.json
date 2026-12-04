@@ -1,0 +1,222 @@
+{
+  "baseline_as_of": "2026-12-01T23:00:00+00:00",
+  "baseline_manifest_sha256": "51f04a4042aed325ac5b2297ab68318b4749648f69f479150508bf08a094c608",
+  "coverage_config": null,
+  "data_classification": "SYNTHETIC",
+  "events": [
+    {
+      "effective_at": "2026-12-01T23:00:00Z",
+      "event_id": "EVT-0001",
+      "event_type": "DEPOT_AVAILABILITY_CHANGE",
+      "payload": {
+        "available": true,
+        "depot_id": "DEPOT-TIZI"
+      },
+      "provenance": "demo-viewer"
+    },
+    {
+      "effective_at": "2026-12-01T23:00:00Z",
+      "event_id": "EVT-0002",
+      "event_type": "BATTERY_STATE_CHANGE",
+      "payload": {
+        "battery_pct": 100.0,
+        "depot_id": "DEPOT-TIZI",
+        "mission_id": null
+      },
+      "provenance": "demo-viewer"
+    },
+    {
+      "effective_at": "2026-12-01T23:00:00Z",
+      "event_id": "EVT-0003",
+      "event_type": "WIND_VECTOR_CHANGE",
+      "payload": {
+        "gust_ms": null,
+        "region_bbox": null,
+        "wind_from_deg": 90.0,
+        "wind_speed_ms": 9.0
+      },
+      "provenance": "demo-viewer"
+    }
+  ],
+  "feasibility_config": {
+    "continuity_tolerance_m": 1.0,
+    "energy_model": null,
+    "max_weather_age_s": 10800.0,
+    "max_weather_distance_m": 75000.0,
+    "require_gust_check": false,
+    "survey_overlap_fraction": 0.2,
+    "turn_samples": 12
+  },
+  "format": "oew-scenario/1",
+  "known_missions": [
+    "MSN-4c3c78eac5fcdacf",
+    "MSN-8c6aa3fb689b0dc6"
+  ],
+  "model_version": "m11-scenarios-0.1.0",
+  "not_saved": [
+    "simulation state of attached missions",
+    "telemetry",
+    "failed recalculation log"
+  ],
+  "revisions": [
+    {
+      "mission_effects": [],
+      "revision_id": "DEMO-2:0",
+      "sha256": "f5ce35f0cb6baa98d2dafe864e643230ce2ee02e0234d43033d102ddb89f5194"
+    },
+    {
+      "mission_effects": [],
+      "revision_id": "DEMO-2:1",
+      "sha256": "d8a0616fc7f950ead4e2ea37e550c8618d963df4d59ad50e4ab3bf3240b4e11a"
+    },
+    {
+      "mission_effects": [],
+      "revision_id": "DEMO-2:2",
+      "sha256": "dec0182ccc79235daaf79fbde11aace0bd043de405b4a6938bc9cb1aa960c0ca"
+    },
+    {
+      "mission_effects": [
+        {
+          "action": "REPLANNED",
+          "event_id": "EVT-0003",
+          "mission_id": "MSN-4c3c78eac5fcdacf",
+          "outcome": "CONTINUE_CURRENT_MISSION",
+          "replanning": {
+            "battery_pct": 88.0909090909091,
+            "comparison_method": [
+              "1. final M8 status of the complete remaining route: SIMULATION_FEASIBLE < UNKNOWN < SIMULATION_INFEASIBLE (a FEASIBLE option includes a feasible modeled return with the reserve kept)",
+              "2. higher total coverage fraction (preserved + planned)",
+              "3. lower synthetic energy (Wh) when every option has it, otherwise lower modeled remaining duration",
+              "4. higher remaining battery-time margin above the reserve",
+              "5. fewer weather-quality issues (stale, too far, missing, gust not evaluated)",
+              "6. option order CONTINUE < MODIFY < REDUCE < EARLY_RETURN (stable tie-break)",
+              "No weights and no risk scores are used."
+            ],
+            "config_version": "m8cfg-1d1d97717506",
+            "data_classification": "SIMULATED",
+            "decision": "SIMULATED_GO",
+            "disclaimer": "Offline software simulation only. Not flight authorization, not a safety assessment, not a command to any aircraft.",
+            "energy_remaining_wh": null,
+            "event_id": "EVT-0003",
+            "generated_at": "2026-12-01T23:00:00Z",
+            "ignored_sliver_area_m2": 0.0,
+            "mission_id": "MSN-4c3c78eac5fcdacf",
+            "model_version": "m11-scenarios-0.1.0",
+            "options": [
+              {
+                "added_covered_area_m2": 2101901.0701310122,
+                "battery_margin_s": 1471.6470676277477,
+                "decision": "SIMULATED_GO",
+                "duration_s": 775.3529323722522,
+                "energy_margin_wh": null,
+                "energy_wh": null,
+                "kind": "CONTINUE_CURRENT_MISSION",
+                "option_id": "CONTINUE_CURRENT_MISSION",
+                "priority_coverage_fraction": null,
+                "reason_codes": [
+                  "ALL_MODELED_CHECKS_PASSED"
+                ],
+                "return_feasible": true,
+                "route_id": "MSN-4c3c78eac5fcdacf:EVT-0003:CONTINUE_CURRENT_MISSION",
+                "segment_count": 6,
+                "status": "SIMULATION_FEASIBLE",
+                "total_coverage_fraction": 0.9999999999999999,
+                "total_covered_area_m2": 2999992.345717091,
+                "uncovered_area_m2": 4.656612873077393e-10,
+                "weather_issues": 1
+              },
+              {
+                "added_covered_area_m2": 2101901.0701297633,
+                "battery_margin_s": 1465.1827695921727,
+                "candidate_id": "DEPOT-TIZI:090:-",
+                "decision": "SIMULATED_GO",
+                "duration_s": 781.8172304078273,
+                "energy_margin_wh": null,
+                "energy_wh": null,
+                "kind": "MODIFY_REMAINING_ROUTE",
+                "option_id": "MODIFY_REMAINING_ROUTE",
+                "partial": false,
+                "priority_coverage_fraction": null,
+                "reason_codes": [
+                  "ALL_MODELED_CHECKS_PASSED"
+                ],
+                "return_feasible": true,
+                "route_id": "DEPOT-TIZI:090:-",
+                "segment_count": 7,
+                "status": "SIMULATION_FEASIBLE",
+                "total_coverage_fraction": 0.9999999999995833,
+                "total_covered_area_m2": 2999992.3457158417,
+                "uncovered_area_m2": 1.2498348951339722e-06,
+                "weather_issues": 1
+              },
+              {
+                "added_covered_area_m2": 0.0,
+                "battery_margin_s": 1909.6761815785876,
+                "decision": "SIMULATED_GO",
+                "duration_s": 337.3238184214124,
+                "energy_margin_wh": null,
+                "energy_wh": null,
+                "kind": "EARLY_RETURN",
+                "option_id": "EARLY_RETURN",
+                "priority_coverage_fraction": null,
+                "reason_codes": [
+                  "ALL_MODELED_CHECKS_PASSED"
+                ],
+                "return_feasible": true,
+                "route_id": "MSN-4c3c78eac5fcdacf:EVT-0003:EARLY_RETURN",
+                "segment_count": 1,
+                "status": "SIMULATION_FEASIBLE",
+                "total_coverage_fraction": 0.29936452233560845,
+                "total_covered_area_m2": 898091.2755860786,
+                "uncovered_area_m2": 2101901.070131013,
+                "weather_issues": 1
+              }
+            ],
+            "outcome": "CONTINUE_CURRENT_MISSION",
+            "parent_state_after": "REPLAN_REQUIRED",
+            "position": {
+              "lat": 36.71334568615234,
+              "lon": 4.148021577211534
+            },
+            "preserved_covered_area_m2": 898091.2755860786,
+            "provenance": {
+              "detail": {
+                "elapsed_s": 393.0,
+                "sim_time": "2026-12-01T23:06:33+00:00"
+              },
+              "inputs": [
+                "MSN-4c3c78eac5fcdacf",
+                "DEPOT-TIZI:090:-",
+                "event:EVT-0003"
+              ],
+              "source": "app.modules.scenarios.replan"
+            },
+            "quality_flags": [
+              "SIMULATION_ONLY",
+              "NOT_A_FLIGHT_COMMAND"
+            ],
+            "reason_codes": [
+              "SELECTED:CONTINUE_CURRENT_MISSION"
+            ],
+            "remaining_survey_area_m2": 2101901.0701310122,
+            "revision_id": "DEMO-2:3",
+            "scenario_id": "DEMO-2",
+            "selected_option": "CONTINUE_CURRENT_MISSION",
+            "successor_mission_id": "MSN-8c6aa3fb689b0dc6"
+          },
+          "state_before": "SURVEY"
+        }
+      ],
+      "revision_id": "DEMO-2:3",
+      "sha256": "ecc2bc5a0edc04feb16313addc381708e578044b0e644630b38835dea179c086"
+    }
+  ],
+  "scenario_id": "DEMO-2",
+  "seed": 0,
+  "targets": [
+    {
+      "depot_id": "DEPOT-TIZI",
+      "incident_id": "INC-SYN-001"
+    }
+  ]
+}

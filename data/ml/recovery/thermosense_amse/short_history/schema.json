@@ -1,0 +1,29 @@
+{
+    "expert": "short_history",
+    "features": [
+        "frp_mw",
+        "sensor",
+        "confidence_level",
+        "daynight",
+        "sc_active_0_24h",
+        "sc_active_24_48h",
+        "sc_active_48_72h",
+        "sc_active_bins_72h",
+        "sc_persistence_fraction",
+        "land_cover",
+        "tree_fraction_9",
+        "crop_fraction_9"
+    ],
+    "categorical_features": [
+        "sensor",
+        "confidence_level",
+        "daynight",
+        "land_cover"
+    ],
+    "label_mapping": {
+        "Stationary thermal source": 0,
+        "Presumed vegetation fire": 1
+    },
+    "episode_hours": 96,
+    "neighborhood_radius_m": 1000
+}

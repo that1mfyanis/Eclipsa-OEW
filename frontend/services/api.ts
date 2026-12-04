@@ -70,6 +70,16 @@ export interface AlertMetricsSummary {
   suppressed_count: number;
 }
 
+/** GET /api/v1/alerts/metrics as the P3 alert engine returns it (p2p3/alerts.py, metrics()). */
+interface RawBackendAlertMetrics {
+  total_generated_alerts: number;
+  total_suppressed_repetitions: number;
+  total_escalation_bypasses: number;
+  total_acknowledged_alerts: number;
+  total_unresolved_critical_alerts: number;
+  average_time_to_acknowledgement_seconds: number | null;
+}
+
 export interface TelemetryBundle {
   connectionStatus: ConnectionStatus;
   dataSource: "BACKEND_API" | "SIMULATED_DEMO";
@@ -193,6 +203,10 @@ async function fetchJsonWithTimeout<T>(
     clearTimeout(timer);
   }
 }
+
+// POST /api/v1/simulations runs the spread model for every scenario before it answers:
+// 6–22 s per incident on a laptop (measured 2026-12-04), so the 8 s default would abort it.
+const SIMULATION_TIMEOUT_MS = 60_000;
 
 /** Convert GeoJSON Polygon/MultiPolygon [lon, lat] ring to Leaflet [lat, lon][] */
 function geoJsonToLatLonRing(geometry: {
@@ -479,19 +493,37 @@ function buildScenarioForecastsFromProjections(
 }
 
 /**
+ * Settings-view counters from the P3 metrics. "Active" is counted from the alert list
+ * (every alert, lifecycle ACTIVE); "Critical" is the P3 count of unresolved CRITICAL alerts.
+ */
+function toAlertMetricsSummary(
+  raw: RawBackendAlertMetrics,
+  alerts: RawBackendAlert[]
+): AlertMetricsSummary {
+  return {
+    total_alerts: raw.total_generated_alerts,
+    active_alerts: alerts.filter((a) => a.lifecycle === "ACTIVE").length,
+    acknowledged_alerts: raw.total_acknowledged_alerts,
+    critical_alerts: raw.total_unresolved_critical_alerts,
+    suppressed_count: raw.total_suppressed_repetitions,
+  };
+}
+
+/**
  * Primary telemetry loader connected to the Eclipsa P2/P3 FastAPI backend.
  */
 export async function loadCommandTelemetry(): Promise<TelemetryBundle> {
   try {
     const health = await fetchJsonWithTimeout<{ status: string }>("/health");
-    const [rawIncidents, rawZones, rawAlerts, rawConfig, alertMetrics] =
+    const [rawIncidents, rawZones, rawAlerts, rawConfig, rawMetrics] =
       await Promise.all([
         fetchJsonWithTimeout<RawBackendIncident[]>("/api/v1/incidents"),
         fetchJsonWithTimeout<RawBackendZone[]>("/api/v1/zones"),
         fetchJsonWithTimeout<RawBackendAlert[]>("/api/v1/alerts"),
         fetchJsonWithTimeout<BackendConfig>("/api/v1/config"),
-        fetchJsonWithTimeout<AlertMetricsSummary>("/api/v1/alerts/metrics"),
+        fetchJsonWithTimeout<RawBackendAlertMetrics>("/api/v1/alerts/metrics"),
       ]);
+    const alertMetrics = toAlertMetricsSummary(rawMetrics, rawAlerts);
 
     const weatherByLocation: Record<string, WeatherCondition> = {
       ...MOCK_WEATHER_BY_LOCATION,
@@ -828,7 +860,7 @@ export const ForestGuardIntegrations = {
             scenarios: ["OPTIMISTIC", "BASELINE", "PESSIMISTIC"],
             hypothetical_base_ros_m_min: inc.spreadRateMMin,
           }),
-        });
+        }, SIMULATION_TIMEOUT_MS);
         simulationsRun++;
       } catch {
         // ignore
@@ -926,7 +958,7 @@ export const ForestGuardIntegrations = {
         dryness_index: 0.8,
         scenarios: ["OPTIMISTIC", "BASELINE", "PESSIMISTIC"],
       }),
-    });
+    }, SIMULATION_TIMEOUT_MS);
 
     await fetchJsonWithTimeout(
       `/api/v1/threats/${encodeURIComponent(input.id)}/assess`,
@@ -994,7 +1026,7 @@ export const ForestGuardIntegrations = {
         scenarios,
         hypothetical_base_ros_m_min: incident.spreadRateMMin,
       }),
-    });
+    }, SIMULATION_TIMEOUT_MS);
 
     await fetchJsonWithTimeout(
       `/api/v1/threats/${encodeURIComponent(incident.id)}/assess`,

@@ -7,7 +7,7 @@ event is rejected with its validation report and no revision is created.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Optional
+from typing import Annotated, Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
@@ -104,6 +104,67 @@ class IncidentFootprintChange(_P):
     geometry: dict[str, Any]
 
 
+# --------------------------------------------------------------------------- M22 (medical response) inputs
+_SEGMENT_ID = r"^[A-Za-z0-9_.:/#\-]{1,128}$"
+
+
+class RoadClosure(_P):
+    segment_ids: list[Annotated[str, Field(pattern=_SEGMENT_ID)]] = Field(min_length=1, max_length=200)
+    closure_kind: Literal["CLOSED", "DAMAGED"] = "CLOSED"
+    confirmed: bool = Field(default=True, description="false = an unverified report (inspection required)")
+    reason: Optional[str] = Field(default=None, max_length=200)
+
+
+class RoadReopening(_P):
+    segment_ids: list[Annotated[str, Field(pattern=_SEGMENT_ID)]] = Field(min_length=1, max_length=200)
+
+
+class HospitalOperationalStatusChange(_P):
+    hospital_id: str = Field(min_length=1, max_length=96)
+    operational_status: Literal["OPERATIONAL", "LIMITED", "CLOSED"]
+    verified: bool = True
+
+
+class HospitalCapacityStatusChange(_P):
+    hospital_id: str = Field(min_length=1, max_length=96)
+    capacity_status: Literal["AVAILABLE", "LIMITED", "FULL"]
+    verified: bool = True
+
+
+class RoutingProviderStatusChange(_P):
+    provider: Literal["LOCAL_GRAPH", "OSRM"]
+    status: Literal["AVAILABLE", "DEGRADED", "UNAVAILABLE"]
+
+
+class ForecastStepIn(_P):
+    horizon_minutes: int = Field(gt=0, le=1440)
+    geometry: dict[str, Any]
+    envelope_geometry: Optional[dict[str, Any]] = None
+
+
+class FireForecastRevision(_P):
+    incident_id: str
+    basis_time: Optional[datetime] = None          # default: the event's effective_at
+    steps: list[ForecastStepIn] = Field(min_length=1, max_length=48)
+
+    @model_validator(mode="after")
+    def _order(self):
+        h = [s.horizon_minutes for s in self.steps]
+        if h != sorted(set(h)):
+            raise ValueError("steps must have strictly increasing horizon_minutes")
+        return self
+
+
+class FireSpreadRateChange(_P):
+    incident_id: str
+    hypothetical_base_ros_m_min: float = Field(gt=0, le=100)
+
+
+MEDICAL_EVENT_TYPES = ("ROAD_CLOSURE", "ROAD_REOPENING", "HOSPITAL_OPERATIONAL_STATUS_CHANGE",
+                       "HOSPITAL_CAPACITY_STATUS_CHANGE", "ROUTING_PROVIDER_STATUS_CHANGE", "FIRE_FORECAST_REVISION",
+                       "FIRE_SPREAD_RATE_CHANGE")
+
+
 PAYLOADS: dict[str, type[_P]] = {
     "NEW_HOTSPOT": NewHotspot,
     "WIND_VECTOR_CHANGE": WindVectorChange,
@@ -114,6 +175,13 @@ PAYLOADS: dict[str, type[_P]] = {
     "DEPOT_WIND_LIMIT_CHANGE": DepotWindLimitChange,
     "BATTERY_STATE_CHANGE": BatteryStateChange,
     "INCIDENT_FOOTPRINT_CHANGE": IncidentFootprintChange,
+    "ROAD_CLOSURE": RoadClosure,
+    "ROAD_REOPENING": RoadReopening,
+    "HOSPITAL_OPERATIONAL_STATUS_CHANGE": HospitalOperationalStatusChange,
+    "HOSPITAL_CAPACITY_STATUS_CHANGE": HospitalCapacityStatusChange,
+    "ROUTING_PROVIDER_STATUS_CHANGE": RoutingProviderStatusChange,
+    "FIRE_FORECAST_REVISION": FireForecastRevision,
+    "FIRE_SPREAD_RATE_CHANGE": FireSpreadRateChange,
 }
 
 
@@ -133,8 +201,12 @@ def _region_entities(p) -> list[str]:
 
 
 def validate(req: EventRequest, *, inputs: ScenarioInputs, baseline_as_of: datetime, last_effective_at: datetime,
-             depot_ids: set[str], incident_ids: set[str], mission_ids: set[str], event_ids: set[str]) -> dict:
-    """Return {status, errors, warnings, payload (model or None), effective_at, affected_entities}."""
+             depot_ids: set[str], incident_ids: set[str], mission_ids: set[str], event_ids: set[str],
+             medical: Optional[dict[str, set[str]]] = None) -> dict:
+    """Return {status, errors, warnings, payload (model or None), effective_at, affected_entities}.
+
+    ``medical`` holds the ids known to an attached M22 consumer (road_segment_ids, hospital_ids,
+    incident_ids); without it, M22 event types are rejected (nothing could consume them)."""
     errors: list[str] = []
     warnings: list[str] = []
     payload = None
@@ -185,17 +257,60 @@ def validate(req: EventRequest, *, inputs: ScenarioInputs, baseline_as_of: datet
                     errors.append(f"UNKNOWN_MISSION:{p.mission_id}")
         elif isinstance(p, IncidentFootprintChange):
             affected = [f"incident:{p.incident_id}"]
-            if p.incident_id not in incident_ids:
+            if p.incident_id not in incident_ids and p.incident_id not in (medical or {}).get("incident_ids", set()):
                 errors.append(f"UNKNOWN_INCIDENT:{p.incident_id}")
             g = validate_geometry(p.geometry)
             if g["status"] != "VALID":
                 errors += [f"INCIDENT_GEOMETRY_INVALID:{x}" for x in g["errors"]] or ["INCIDENT_GEOMETRY_INVALID"]
+        elif req.event_type in MEDICAL_EVENT_TYPES:
+            affected = _validate_medical(p, medical, inputs, incident_ids, eff, errors, warnings)
         else:   # depot events
             affected = [f"depot:{p.depot_id}"]
             if p.depot_id not in depot_ids:
                 errors.append(f"UNKNOWN_DEPOT:{p.depot_id}")
     return {"status": "VALID" if not errors else "INVALID", "errors": errors, "warnings": warnings,
             "payload": payload, "effective_at": eff, "affected_entities": affected}
+
+
+def _geometry_errors(geom: dict, what: str) -> list[str]:
+    g = validate_geometry(geom)
+    if g["status"] == "VALID":
+        return []
+    return [f"{what}_GEOMETRY_INVALID:{x}" for x in g["errors"]] or [f"{what}_GEOMETRY_INVALID"]
+
+
+def _validate_medical(p, medical: Optional[dict[str, set[str]]], inputs: ScenarioInputs, incident_ids: set[str],
+                      eff: datetime, errors: list[str], warnings: list[str]) -> list[str]:
+    if medical is None:
+        errors.append("MEDICAL_RESPONSE_MODULE_NOT_ATTACHED")
+        return []
+    if isinstance(p, (RoadClosure, RoadReopening)):
+        known = medical.get("road_segment_ids", set())
+        errors += [f"UNKNOWN_ROAD_SEGMENT:{s}" for s in p.segment_ids if s not in known]
+        if len(set(p.segment_ids)) != len(p.segment_ids):
+            errors.append("DUPLICATE_SEGMENT_ID")
+        if isinstance(p, RoadReopening):
+            warnings += [f"SEGMENT_NOT_CLOSED_IN_SCENARIO:{s}" for s in p.segment_ids if s not in inputs.road_closures]
+        return [f"road:{s}" for s in p.segment_ids]
+    if isinstance(p, (HospitalOperationalStatusChange, HospitalCapacityStatusChange)):
+        if p.hospital_id not in medical.get("hospital_ids", set()):
+            errors.append(f"UNKNOWN_HOSPITAL:{p.hospital_id}")
+        return [f"hospital:{p.hospital_id}"]
+    if isinstance(p, RoutingProviderStatusChange):
+        return [f"routing:{p.provider}"]
+    if p.incident_id not in incident_ids and p.incident_id not in medical.get("incident_ids", set()):
+        errors.append(f"UNKNOWN_INCIDENT:{p.incident_id}")
+    if isinstance(p, FireForecastRevision):
+        basis = p.basis_time or eff
+        if basis.tzinfo is None:
+            errors.append("BASIS_TIME_NOT_TIMEZONE_AWARE")
+        elif eff.tzinfo is not None and basis > eff:
+            errors.append("FORECAST_BASIS_TIME_AFTER_EFFECTIVE_AT")
+        for st in p.steps:
+            errors += [f"{e}:h{st.horizon_minutes}" for e in _geometry_errors(st.geometry, "PREDICTED")]
+            if st.envelope_geometry is not None:
+                errors += [f"{e}:h{st.horizon_minutes}" for e in _geometry_errors(st.envelope_geometry, "ENVELOPE")]
+    return [f"incident:{p.incident_id}"]
 
 
 def apply(inputs: ScenarioInputs, event_id: str, event_type: str, payload: _P, effective_at: datetime) -> ScenarioInputs:
@@ -233,4 +348,30 @@ def apply(inputs: ScenarioInputs, event_id: str, event_type: str, payload: _P, e
             new.mission_battery[p.mission_id] = {"battery_pct": p.battery_pct, "event_id": event_id}
     elif isinstance(p, IncidentFootprintChange):
         new.incident_geometries[p.incident_id] = {"geometry": p.geometry, "event_id": event_id}
+    elif isinstance(p, RoadClosure):
+        for sid in p.segment_ids:
+            new.road_closures[sid] = {"status": p.closure_kind, "confirmed": p.confirmed, "reason": p.reason,
+                                      "event_id": event_id, "effective_at": effective_at.isoformat()}
+    elif isinstance(p, RoadReopening):
+        for sid in p.segment_ids:
+            new.road_closures.pop(sid, None)
+    elif isinstance(p, HospitalOperationalStatusChange):
+        cur = dict(new.hospital_status.get(p.hospital_id, {}))
+        cur["operational_status"] = {"value": p.operational_status, "verified": p.verified, "event_id": event_id,
+                                     "effective_at": effective_at.isoformat()}
+        new.hospital_status[p.hospital_id] = cur
+    elif isinstance(p, HospitalCapacityStatusChange):
+        cur = dict(new.hospital_status.get(p.hospital_id, {}))
+        cur["capacity_status"] = {"value": p.capacity_status, "verified": p.verified, "event_id": event_id,
+                                  "effective_at": effective_at.isoformat()}
+        new.hospital_status[p.hospital_id] = cur
+    elif isinstance(p, RoutingProviderStatusChange):
+        new.routing_status[p.provider] = {"status": p.status, "event_id": event_id,
+                                          "effective_at": effective_at.isoformat()}
+    elif isinstance(p, FireForecastRevision):
+        new.fire_forecasts[p.incident_id] = {**p.model_dump(mode="json"), "event_id": event_id,
+                                             "basis_time": (p.basis_time or effective_at).isoformat()}
+    elif isinstance(p, FireSpreadRateChange):
+        new.spread_overrides[p.incident_id] = {"hypothetical_base_ros_m_min": p.hypothetical_base_ros_m_min,
+                                               "event_id": event_id}
     return new

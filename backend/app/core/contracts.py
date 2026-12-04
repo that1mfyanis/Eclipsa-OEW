@@ -373,6 +373,9 @@ class Mission(Traceable):
     planned_covered_area_m2: Optional[float] = None
     simulation_config: dict[str, Any] = Field(default_factory=dict)
     parent_mission_id: Optional[str] = None        # M11 successor of an in-flight replanning
+    # critical sector given to M9 (lon/lat GeoJSON, validated there); kept so M11 replanning still
+    # flies it first. None = no priority sector (the mission id is then unchanged).
+    priority_geometry: Optional[dict[str, Any]] = None
     disclaimer: str = SIMULATION_DISCLAIMER
 
 

@@ -5,6 +5,7 @@ Unified wildfire intelligence platform combining the Python M0/P2/P3 geospatial 
 - **M0**: Deterministic normalization, validation, deduplication, quarantine, canonical exports, and quality manifests for the organizer datasets.
 - **P2**: Weather/terrain retrieval, spatial weather fields, anisotropic fire propagation, protected zones, intersections, and estimated time to impact (ETI).
 - **P3**: Persistent incident states, explainable alerts, deduplication, cooldown bypass, acknowledgement, resolution, audit history, and simulated notification delivery.
+- **Drone simulation (P4–P6, M8–M11)**: `backend/app/`, a second FastAPI service: simulated UAV feasibility (SIMULATION_FEASIBLE / SIMULATION_INFEASIBLE / UNKNOWN), lawnmower coverage, deterministic flight simulation with WebSocket telemetry, synthetic scenario injection and replanning. Offline software simulation only, never a flight authorization.
 - **FORESTGUARD Frontend**: Interactive GIS dashboard (React Leaflet, Recharts, Tailwind CSS) proxying `/backend/*` directly to the FastAPI backend.
 - **Mobile camera streaming**: QR-paired, token-protected WebRTC video from a phone into the existing drone camera viewport.
 
@@ -47,7 +48,8 @@ make frontend  # Next.js on http://127.0.0.1:3000
 ## Verification
 
 ```bash
-make test   # Python backend pytest suite
+make test        # P2/P3 + M0 pytest suite (tests/)
+make test-drone  # drone backend pytest suite (backend/tests/)
 make lint   # Next.js ESLint check
 make build  # Next.js TypeScript & production build
 ```
@@ -57,6 +59,8 @@ make build  # Next.js TypeScript & production build
 ```text
 p2p3/             Backend application package and M0/P2/P3 services
 p2p3/ingestion/   Integrated M0 ingestion pipeline
+backend/          Drone simulation service (P4–P6): app/, tests/, scripts/ (make drone, port 8001)
+demo/             Standalone drone demo viewer (python demo/serve_demo.py)
 frontend/         FORESTGUARD Next.js Command Center UI
 tests/            Backend automated test suite
 data/raw/         Immutable organizer inputs

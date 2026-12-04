@@ -34,6 +34,7 @@ from app.core.contracts import (
 from app.modules.coverage.planner import CoveragePlanningError, plan_coverage
 from app.modules.feasibility.config import FeasibilityConfig
 from app.modules.feasibility.evaluator import evaluate_route
+from app.modules.incidents.validation import validate_geometry
 from app.modules.simulation.engine import ACTIVE, MissionSimulator
 
 from . import MODEL_VERSION
@@ -41,11 +42,13 @@ from . import MODEL_VERSION
 COMPARISON_METHOD = [
     "1. final M8 status of the complete remaining route: SIMULATION_FEASIBLE < UNKNOWN < SIMULATION_INFEASIBLE "
     "(a FEASIBLE option includes a feasible modeled return with the reserve kept)",
-    "2. higher total coverage fraction (preserved + planned)",
-    "3. lower synthetic energy (Wh) when every option has it, otherwise lower modeled remaining duration",
-    "4. higher remaining battery-time margin above the reserve",
-    "5. fewer weather-quality issues (stale, too far, missing, gust not evaluated)",
-    "6. option order CONTINUE < MODIFY < REDUCE < EARLY_RETURN (stable tie-break)",
+    "2. higher priority-sector coverage fraction (preserved + planned), only when the mission has a priority "
+    "geometry (critical sector first, same rule as M9)",
+    "3. higher total coverage fraction (preserved + planned)",
+    "4. lower synthetic energy (Wh) when every option has it, otherwise lower modeled remaining duration",
+    "5. higher remaining battery-time margin above the reserve",
+    "6. fewer weather-quality issues (stale, too far, missing, gust not evaluated)",
+    "7. option order CONTINUE < MODIFY < REDUCE < EARLY_RETURN (stable tie-break)",
     "No weights and no risk scores are used.",
 ]
 ORDER = {"CONTINUE_CURRENT_MISSION": 0, "MODIFY_REMAINING_ROUTE": 1, "REDUCE_REMAINING_COVERAGE": 2,
@@ -143,12 +146,21 @@ def replan(sim: MissionSimulator, st: InFlightState, *, depot: Depot, weather, a
     kept = [g for g in parts if g.area >= min_part_area_m2]
     sliver = sum(g.area for g in parts if g.area < min_part_area_m2)
     remaining_kept = shapely.union_all(kept) if kept else Polygon()
+    # critical sector of the mission (M9 priority geometry), clipped to the current target
+    priority, pflags = None, []
+    if m.priority_geometry is not None:
+        priority = shapely.intersection(sim.lm.to_metric(shape(m.priority_geometry)), target)
+        if priority.is_empty or priority.area <= 0.0:
+            priority = None
+            pflags.append("PRIORITY_GEOMETRY_OUTSIDE_TARGET")
+        else:
+            pflags.append("PRIORITY_SECTOR_FIRST")
     base = dict(scenario_id=scenario_id, revision_id=revision_id, generated_at=as_of,
                 provenance=Provenance(source="app.modules.scenarios.replan",
                                       inputs=[m.mission_id, m.route.route_id, f"event:{event_id}"],
                                       detail={"sim_time": st.sim_time.isoformat(), "elapsed_s": st.elapsed_s}),
                 data_classification=DataClassification.SIMULATED,
-                quality_flags=["SIMULATION_ONLY", "NOT_A_FLIGHT_COMMAND"] + st.flags,
+                quality_flags=["SIMULATION_ONLY", "NOT_A_FLIGHT_COMMAND"] + st.flags + pflags,
                 model_version=MODEL_VERSION, config_version=fcfg.version(), mission_id=m.mission_id,
                 event_id=event_id, comparison_method=COMPARISON_METHOD,
                 preserved_covered_area_m2=preserved.area, remaining_survey_area_m2=remaining.area,
@@ -189,7 +201,9 @@ def replan(sim: MissionSimulator, st: InFlightState, *, depot: Depot, weather, a
                    "return_feasible": bool(f and f.status == FeasibilityStatus.SIMULATION_FEASIBLE),
                    "total_covered_area_m2": cov, "total_coverage_fraction": min(1.0, cov / ta) if ta else None,
                    "added_covered_area_m2": max(0.0, cov - preserved.area), "uncovered_area_m2": max(0.0, ta - cov),
-                   "priority_coverage_fraction": None, "duration_s": d,
+                   "priority_coverage_fraction": (min(1.0, shapely.intersection(covered_total, priority).area
+                                                      / priority.area) if priority is not None else None),
+                   "duration_s": d,
                    "energy_wh": f.energy.total_wh if f and f.energy.available else None,
                    "battery_margin_s": f.battery.margin_s if f else None,
                    "energy_margin_wh": f.energy.margin_wh if f and f.energy.available else None,
@@ -216,8 +230,18 @@ def replan(sim: MissionSimulator, st: InFlightState, *, depot: Depot, weather, a
         geo = json.loads(json.dumps(mapping(sim.lm.to_lonlat(remaining_kept))))
         ccfg = sim.coverage.buffer.model_copy(update={"partial_planning": True, "include_candidate_routes": False})
         kind_start = "OUTBOUND" if st.phase == MissionState.OUTBOUND else "TRANSIT"
+        # the part of the critical sector still to fly, passed to M9 only if it is a valid polygon
+        prio_geo = None
+        if priority is not None:
+            rest = shapely.intersection(priority, remaining_kept)
+            if not rest.is_empty and rest.area >= min_part_area_m2:
+                cand = json.loads(json.dumps(mapping(sim.lm.to_lonlat(rest).buffer(0))))
+                if validate_geometry(cand)["status"] == "VALID":
+                    prio_geo = cand
+                else:
+                    base["quality_flags"] = base["quality_flags"] + ["PRIORITY_REMAINDER_NOT_PLANNABLE"]
         try:
-            cov = plan_coverage(geo, m.incident_id, depot, weather, as_of, ccfg, fc, ov, None, scenario_id,
+            cov = plan_coverage(geo, m.incident_id, depot, weather, as_of, ccfg, fc, ov, prio_geo, scenario_id,
                                 revision_id, start_point=start, start_kind=kind_start)
             s = cov.selected
             kind = "REDUCE_REMAINING_COVERAGE" if s.partial else "MODIFY_REMAINING_ROUTE"
@@ -243,7 +267,8 @@ def replan(sim: MissionSimulator, st: InFlightState, *, depot: Depot, weather, a
         s = o.summary
         cost = s["energy_wh"] if use_energy else s["duration_s"]
         margin = s["battery_margin_s"]
-        return (_RANK[o.feasibility.status], -(s["total_coverage_fraction"] or 0.0),
+        return (_RANK[o.feasibility.status], -(s["priority_coverage_fraction"] or 0.0),
+                -(s["total_coverage_fraction"] or 0.0),
                 cost if cost is not None else math.inf, -(margin if margin is not None else -math.inf),
                 s["weather_issues"], ORDER[o.kind])
 

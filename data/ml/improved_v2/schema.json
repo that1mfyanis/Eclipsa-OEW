@@ -1,0 +1,51 @@
+{
+  "model_version": "thermosense_catboost_v2",
+  "threshold": 0.19121096440822394,
+  "guard_history": true,
+  "features": [
+    "frp_mw",
+    "sensor",
+    "confidence_level",
+    "daynight",
+    "hours_since_nearby_detection",
+    "detections_6h",
+    "acquisition_times_6h",
+    "satellites_6h",
+    "continuity_hours",
+    "new_cells",
+    "new_cell_fraction",
+    "previous_point_count",
+    "current_point_count",
+    "centroid_shift_m",
+    "area_change_m2",
+    "frp_change_mw",
+    "comparison_gap_h",
+    "hot_days_7d",
+    "hot_days_30d",
+    "last_hot_days_ago",
+    "stationary_baseline_days",
+    "envelope_radius_m",
+    "centroid_distance_m",
+    "frp_baseline_mw",
+    "frp_robust_z",
+    "centroid_departure_m",
+    "land_cover",
+    "tree_fraction_9",
+    "crop_fraction_9",
+    "previous_land_cover",
+    "humidity_pct",
+    "humidity_change_24h_pp"
+  ],
+  "categorical_features": [
+    "sensor",
+    "confidence_level",
+    "daynight",
+    "land_cover",
+    "previous_land_cover"
+  ],
+  "label_mapping": {
+    "Stationary thermal source": 0,
+    "Presumed vegetation fire": 1
+  },
+  "model_sha256": "f129f989a3e0910c2cbdc1283c7815a902d63a07c8ff55ba3edaa936d71f5be6"
+}

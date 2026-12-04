@@ -1,0 +1,33 @@
+{
+    "experts": [
+        "short_history",
+        "geographical",
+        "thermal"
+    ],
+    "gate_features": [
+        "log_frp",
+        "sensor",
+        "confidence_level",
+        "daynight",
+        "land_cover",
+        "has_land_cover",
+        "has_humidity",
+        "geo_completeness",
+        "short_context_age",
+        "completed_windows",
+        "has_short_history",
+        "raw_completeness",
+        "expert"
+    ],
+    "categorical_features": [
+        "sensor",
+        "confidence_level",
+        "daynight",
+        "land_cover",
+        "expert"
+    ],
+    "k": 2,
+    "temperature": 0.2,
+    "minimum_completed_windows": 1,
+    "experimental": true
+}

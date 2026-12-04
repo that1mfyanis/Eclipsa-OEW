@@ -1,0 +1,13 @@
+{
+    "stationary_radius_max_m": 500,
+    "stationary_displacement_max_m": 250,
+    "stationary_persistence_min": 0.95,
+    "stationary_min_active_days": 3,
+    "minimum_persistence_availability": 0.5,
+    "extensive_radius_min_m": 1500,
+    "fire_candidate_fraction_min": 0.5,
+    "snapshot_time": "2026-11-30T23:59:56+00:00",
+    "classification_method": "heuristic_evidence_fusion",
+    "domain_shift_warning": true,
+    "incident_ground_truth_verified": false
+}

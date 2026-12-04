@@ -1,0 +1,699 @@
+{
+ "notebook": {
+  "path": "C:\\Users\\yanis\\Desktop\\track2_earthwatch\\recovery\\thermosense\\training_recovery.ipynb",
+  "sha256": "ee494c4aa6cc82470bf82cb60f64298637f20cc67a658f7025fb0739b3403437"
+ },
+ "completed_cells": [
+  72,
+  73,
+  74,
+  75,
+  76,
+  77,
+  78,
+  80,
+  81,
+  82,
+  83,
+  84,
+  85,
+  86,
+  87,
+  88,
+  89,
+  90,
+  91,
+  93,
+  94,
+  95,
+  96,
+  97,
+  98,
+  99,
+  100,
+  101,
+  102,
+  103,
+  104,
+  105,
+  106,
+  107,
+  108,
+  109,
+  110,
+  111,
+  112,
+  113,
+  114,
+  115,
+  116,
+  117,
+  118,
+  119,
+  120,
+  121,
+  122,
+  123,
+  124,
+  125,
+  127,
+  128,
+  129,
+  130,
+  132,
+  133,
+  134,
+  135,
+  137,
+  138,
+  139,
+  140,
+  141,
+  144,
+  145,
+  146
+ ],
+ "skipped_cells": {
+  "79": "duplicate plot",
+  "92": "dependencies installed separately",
+  "126": "dependencies installed separately",
+  "131": "obsolete before EONET fusion",
+  "136": "obsolete geometry function before topology correction",
+  "142": "obsolete demo missing perf_counter",
+  "143": "obsolete demo clusters before scoring"
+ },
+ "files": {
+  "checkpoints/fits/CatBoostClassifier-05686901e5d173444df95f4f16541fd9.joblib": {
+   "bytes": 188196,
+   "sha256": "71ea2d3350a7011191ab591f23fa8e3d051c21dec3f57d7e72960907af9910b3"
+  },
+  "checkpoints/fits/CatBoostClassifier-0bcf92cd1f41dfe7d7254ce596787c5d.joblib": {
+   "bytes": 98975,
+   "sha256": "874be649d7ae4d2529e2edbf4a9e49e8c5d93394a69a6690196b9ad7b2190088"
+  },
+  "checkpoints/fits/CatBoostClassifier-12fae20c984191ea3bb8eb1d5544b9f8.joblib": {
+   "bytes": 148269,
+   "sha256": "718b7e8feaebb90515c69eee10e1a0e9e7394f7a3ecb7a35ce71d2eaf064e512"
+  },
+  "checkpoints/fits/CatBoostClassifier-1a72a83935353cc04189729faeee287d.joblib": {
+   "bytes": 165727,
+   "sha256": "6c6b969a6608a2c7329e95ffc5ea839c183e38376cd96285d7c5f89ba326c3b3"
+  },
+  "checkpoints/fits/CatBoostClassifier-1bc81cae0050be3d38261abe65767cd5.joblib": {
+   "bytes": 1352287,
+   "sha256": "000cd0405fea1ccdfbfe4c39d0befd6627634c2fa0147ca47ecf17b1666e635e"
+  },
+  "checkpoints/fits/CatBoostClassifier-2b4f7cc9594e0faa70d03e56c9410d4b.joblib": {
+   "bytes": 354849,
+   "sha256": "b2b0a900daa60d699a4c0dcac7adf6b180e8150fcd64b1051438d2f7ee6b47b5"
+  },
+  "checkpoints/fits/CatBoostClassifier-2fdb57607346e50c35c1d99b6d75462f.joblib": {
+   "bytes": 2052729,
+   "sha256": "942b3540514c42384b8562ab225cb60da9710e474fa1e8b850a13ff01605fcb9"
+  },
+  "checkpoints/fits/CatBoostClassifier-2ff5599b7e3d97b07211ddecdb59f839.joblib": {
+   "bytes": 202104,
+   "sha256": "17fdc1cd412c63616ff6488dbb274e9fbbe6c9d44b666c2072c423747e6e865b"
+  },
+  "checkpoints/fits/CatBoostClassifier-30bdc7392dd5e08078d5bc5f51d51e20.joblib": {
+   "bytes": 148735,
+   "sha256": "721fcb7dba4fcbecf05f7c00fa8a180ceb7ae648fac0b2a76b44a5e9112ebe4f"
+  },
+  "checkpoints/fits/CatBoostClassifier-341009557a92eac1466eec8def476158.joblib": {
+   "bytes": 1235343,
+   "sha256": "7e047e930ae7c30304f2e7a09931fa20f74b8b4c2e2e1f73dd964eb4eaf315d4"
+  },
+  "checkpoints/fits/CatBoostClassifier-36b2b74a8372bba9d655eec07ea476da.joblib": {
+   "bytes": 146590,
+   "sha256": "25bdbbb219818cf8576ba2118438246ce962184b7ceec3892e8ed6845b221c9e"
+  },
+  "checkpoints/fits/CatBoostClassifier-36d91a6e86fb2d1344b36db60cfbb6ba.joblib": {
+   "bytes": 98342,
+   "sha256": "9bd77fa31c7a10b0b97c1ceaef8ec4ace27c99e7c0a3928b421c174052a0399d"
+  },
+  "checkpoints/fits/CatBoostClassifier-4099b76be47485d8ef78179c045f0df4.joblib": {
+   "bytes": 203646,
+   "sha256": "55f7c6c17bf0d456a9478d5d8f5a9cef62b1a7d182423d49281a4e83a8156e9f"
+  },
+  "checkpoints/fits/CatBoostClassifier-44f37785e2ef76beb18129ecb36c4944.joblib": {
+   "bytes": 407188,
+   "sha256": "417194b3c8ccabcc4f3c5bbf6babac944b58c459bfa3d1ff25dd18795102280d"
+  },
+  "checkpoints/fits/CatBoostClassifier-4f08b3fb424d336d9cfe76073836dbdf.joblib": {
+   "bytes": 141861,
+   "sha256": "9bc9c3270a262a5419ac5ddbac38577c2478b00a3eaa2e357b096e392fcf68ea"
+  },
+  "checkpoints/fits/CatBoostClassifier-5161cfdc28688398e3983af503aba7b3.joblib": {
+   "bytes": 1816438,
+   "sha256": "2150f5a79ab90e17f9bca337b3c905568ef1c7d8da3d885b7553c5d86ccc84fb"
+  },
+  "checkpoints/fits/CatBoostClassifier-593165dc749298e10878209dda8af74c.joblib": {
+   "bytes": 175757,
+   "sha256": "3570181083819dd6ebba65bd901ae978e9993c42d778ce0366ffb4814ecc044f"
+  },
+  "checkpoints/fits/CatBoostClassifier-5d9537bb5dabf63b2090c89cc0852401.joblib": {
+   "bytes": 170635,
+   "sha256": "b8b67c083cd2d4f7bade877511e5e39cf781a61b29b4ae2178a0765e653ee141"
+  },
+  "checkpoints/fits/CatBoostClassifier-66df5df00809373a31855f7af91725a2.joblib": {
+   "bytes": 186881,
+   "sha256": "df47a3bd91560da87e20722640c55513765c086ab16fa47a7ceacec9bba3ec07"
+  },
+  "checkpoints/fits/CatBoostClassifier-6a55988a63a524f7b3aaee3a4d3cf509.joblib": {
+   "bytes": 79747,
+   "sha256": "cad6eb7a28e3ee5f3cc6056bcccaf61b16a5ae2fe45f4a13236ce81641e34805"
+  },
+  "checkpoints/fits/CatBoostClassifier-6b234ada012bb39fd40039cb0aa7a739.joblib": {
+   "bytes": 85485,
+   "sha256": "ced9ee25993b624c3d137b0ac59578147a99fbfa01d8f0ce6be7fa56c643d3c6"
+  },
+  "checkpoints/fits/CatBoostClassifier-7c36c2fbd629e5e6003227536fc93f03.joblib": {
+   "bytes": 189800,
+   "sha256": "7b6bd6e0094b8f25ea1cce1d760ad2a07b66b5107b9dcde7210d1c3e689f44f3"
+  },
+  "checkpoints/fits/CatBoostClassifier-8fb5425c84764871df4a79a1cb6f7a55.joblib": {
+   "bytes": 199201,
+   "sha256": "700fb0482b8ca9962daa371e28b0d1329ee6c459d325330639eb1842aa07730a"
+  },
+  "checkpoints/fits/CatBoostClassifier-97a91bd8c845a2e5a4e60bb7d714200a.joblib": {
+   "bytes": 293855,
+   "sha256": "be1f28a4a6122c281ddb1f09ed272e18db187725fdc4acf764614355447bc7ac"
+  },
+  "checkpoints/fits/CatBoostClassifier-a94f48cf2906e5366f56513e3a2c310f.joblib": {
+   "bytes": 384747,
+   "sha256": "0b48a375032fdaac738cc14dc03d99fa15577ff883ae9d347e53e117afb75308"
+  },
+  "checkpoints/fits/CatBoostClassifier-af56e115add84f426ee959fb33b3d374.joblib": {
+   "bytes": 86260,
+   "sha256": "9feac496bbab0a30e26b43af99ea00a97020677fdc7ab8b2d35023611a180b35"
+  },
+  "checkpoints/fits/CatBoostClassifier-b15c1c296170cfa060c938ce6bb7960b.joblib": {
+   "bytes": 196964,
+   "sha256": "6d4ecfee9c4022e82be417051642378caef6895e755fe9c827002bd4a88c9248"
+  },
+  "checkpoints/fits/CatBoostClassifier-b2d043de62eaebde66e1b5c10f5a9f29.joblib": {
+   "bytes": 312123,
+   "sha256": "fb92f39d222e9705c5a7740a01f9beec788a80057318c33d7fd0d63fb367e2ff"
+  },
+  "checkpoints/fits/CatBoostClassifier-c79ea4e7872a4efb077f5730cc679d19.joblib": {
+   "bytes": 184662,
+   "sha256": "171e9d049c5aa0aaa9bd1e309867fd6511bf9e58786b64d78c2ca74b4037a3a0"
+  },
+  "checkpoints/fits/CatBoostClassifier-dc63e63304c7c19d4a5f56d1c895e789.joblib": {
+   "bytes": 208350,
+   "sha256": "8bb342503884122828820285fac2f4a0fb45e9a109be3be256d5786ca97f856f"
+  },
+  "checkpoints/fits/CatBoostClassifier-dee0ddd29ca55ef51e2fe1afeb4eeddf.joblib": {
+   "bytes": 164480,
+   "sha256": "1741101b800d466002eba84b0edf0f16bc471c7517b711765349a66d392e96a9"
+  },
+  "checkpoints/fits/CatBoostClassifier-e701b004bc3bf4fec28fc1f4c4c4b4d2.joblib": {
+   "bytes": 406461,
+   "sha256": "fba7e35632ab6e9eb7ca61040b99738c8befc587004b18ae5df5ad3029d05b82"
+  },
+  "checkpoints/fits/CatBoostClassifier-f3746b667f5e5468995fbc7a05c6d439.joblib": {
+   "bytes": 836201,
+   "sha256": "3ee45e24a72e09ad1a9bb2bdcdd0d198173ac7e4da8616f11ffc8e0cbcce4cd3"
+  },
+  "checkpoints/fits/CatBoostClassifier-f387327d2423fa77fdb050df6f8cdf1c.joblib": {
+   "bytes": 83546,
+   "sha256": "340acf1f8edf9d7eeb8c6df1efa21c671b8ddbf83bdd2954e22eedbea305a509"
+  },
+  "checkpoints/fits/CatBoostClassifier-f3c28cc222e695e393aa98a221c1699d.joblib": {
+   "bytes": 759855,
+   "sha256": "887d974e82ff311a242a4d063d12895f2dd7344c1a0b039aca5e0ee16a563954"
+  },
+  "checkpoints/fits/CatBoostRegressor-0834dcdf4908f98e64ae7b91bc92159a.joblib": {
+   "bytes": 96844,
+   "sha256": "151cc4ca957c47b055ec14b03abfe9691b5231b253bd700cf913a2a411275aa2"
+  },
+  "checkpoints/fits/CatBoostRegressor-3d58912ba75966c56c1e3c4595e0ecf2.joblib": {
+   "bytes": 92474,
+   "sha256": "3bd39c164f8860f02e0f251e66b05a1714c753684352c0441ade1ddce6e32e24"
+  },
+  "checkpoints/fits/LGBMClassifier-567d8ec1074c69e32966e556d5920e2a.joblib": {
+   "bytes": 491028,
+   "sha256": "03fb5e25a0e5418e30fc2ca62c0a70226bafc1db8fd77e004d21b0879bb06d69"
+  },
+  "checkpoints/fits/LGBMClassifier-80f3cc39fd5e360a9e9e45f7d77ad53a.joblib": {
+   "bytes": 482367,
+   "sha256": "ec1bd0509206be137d6c462fc2211e7e6db8c5a0a78d42a103d44ccb15377012"
+  },
+  "checkpoints/fits/LGBMClassifier-908a65a5c60c7d6d6726cf73bdfa3874.joblib": {
+   "bytes": 490671,
+   "sha256": "2b8a8842adfd2de7c18416dd673aeb2532a242f920018875893677f6b4ad365d"
+  },
+  "checkpoints/fits/LGBMClassifier-97aceea95b3fc6d44e7a280e76f4a780.joblib": {
+   "bytes": 478470,
+   "sha256": "4c02d4b4a9a5122a42bfce3283d22492ead9990b70a11bd5e6adde79e3a7f3e7"
+  },
+  "checkpoints/fits/LGBMClassifier-cfebef60dcc596863ca8436aa87c5e87.joblib": {
+   "bytes": 487093,
+   "sha256": "9627116f7168282823cf5619e1bb962e957b6d03c10b54bff45127a6edd8c623"
+  },
+  "checkpoints/fits/Pipeline-1d1ac73f7c5035609a11ce6761284acc.joblib": {
+   "bytes": 900,
+   "sha256": "1bb29f9ed447348a31216afed4797c160391d9c5197ec0ec53ab26fd3d163b2c"
+  },
+  "checkpoints/fits/Pipeline-2b3eeecc0f0d0acaa65bacaf1ebda6af.joblib": {
+   "bytes": 900,
+   "sha256": "5d1b216f638df75628ce6a34b2d12a97e7039c704bf7fc8cfdbfde3ccb32745e"
+  },
+  "checkpoints/fits/Pipeline-d18cc96945030904b800a65584be47b5.joblib": {
+   "bytes": 896,
+   "sha256": "d4b665e2afc3bf1ea8289b4ce18262e361772317ad37d0706b4f44799d04a3bd"
+  },
+  "checkpoints/fits/XGBClassifier-09d2fb51b80ed9e4b5e313fb5e82365b.joblib": {
+   "bytes": 436927,
+   "sha256": "62fa16a52378f2e6b36c6cd4c540d82ce141a2f31b9a0f0bb07379f70d5ea586"
+  },
+  "checkpoints/fits/XGBClassifier-1b889e09b865a298b19522264aea7445.joblib": {
+   "bytes": 440230,
+   "sha256": "eb4d914c8dbf1f241de6172865565e9d0904c8835716229a05c9fdd9b4da6579"
+  },
+  "checkpoints/fits/XGBClassifier-53b904b9af8083370725a4a1c78d8242.joblib": {
+   "bytes": 434475,
+   "sha256": "7c1cf599e6f148bd30f0b1590cd291e08986e749a672be8894ce26e6c66ea350"
+  },
+  "checkpoints/fits/XGBClassifier-6b21c762bc4238e81ad5ff83ae0f996e.joblib": {
+   "bytes": 420479,
+   "sha256": "6207b3be361d9e79a433d264e1810b30a9a84998a5f140710c2a172b95c8b3fc"
+  },
+  "checkpoints/fits/XGBClassifier-b5ab7faaee190020e2cf1b5fca60cfae.joblib": {
+   "bytes": 428451,
+   "sha256": "b570f2a363745937de12e14415e18ff002af437fc984b522356fd4b21d2709e6"
+  },
+  "environment.json": {
+   "bytes": 1048,
+   "sha256": "00113fbd011f89b6448341ba52a156140627b4773757b748d4b36cb0368f14be"
+  },
+  "eonet_from_m0.json": {
+   "bytes": 2002478,
+   "sha256": "de5c44cc48f6847b35a82c1faf33759a420d27d97d0fb86637424d6c45ad48ff"
+  },
+  "execution.log": {
+   "bytes": 134567,
+   "sha256": "85b7e6599158fe05a8a3bbf073d1eb5ead525fc83a85863a846b745326bc7637"
+  },
+  "previous_amse/amse_v2_comparison.csv": {
+   "bytes": 1428,
+   "sha256": "91af753eb17b9660cf22e04ec0bada64356ad28222fd634729ea915242ab347a"
+  },
+  "previous_amse/base_fold_metrics.csv": {
+   "bytes": 3153,
+   "sha256": "684f14ac0e5dd30302dec9b7ee61cc945005d7ba5fec1d1d443ab304b343a937"
+  },
+  "previous_amse/base_model_comparison.csv": {
+   "bytes": 724,
+   "sha256": "ccf15c39753e44ec14d31fe4ac6a78234409dd0f4fa9333e34db7bc80d8fa462"
+  },
+  "previous_amse/base_oof_predictions.parquet": {
+   "bytes": 10623523,
+   "sha256": "0a165eadd89e5095f6093036f7d448c5073886f2703be1cab3f263db6cdb4ff5"
+  },
+  "previous_amse/external_comparison.csv": {
+   "bytes": 2586,
+   "sha256": "e0135aec69997a56e672d67fa72ea060a18bb03a4920c7ef73f1bb17f8bc3ed7"
+  },
+  "previous_amse/external_validation_scores.parquet": {
+   "bytes": 4197106,
+   "sha256": "f779b383ca4be0d56e889df076b783761d5efaebe4b95033d9b72934816a9d41"
+  },
+  "previous_amse/gate_internal_results.csv": {
+   "bytes": 1137,
+   "sha256": "78e3ad50af443974a5167c3d3845ca7969c2ba524290a99c4475b8c8df9d0c4f"
+  },
+  "previous_amse/gate_training.parquet": {
+   "bytes": 8373099,
+   "sha256": "b7ac37bb322b80ee45007b042aec58a16a0edf2b9ac290337c815d71f3d5f846"
+  },
+  "previous_amse/gate_training_v2.parquet": {
+   "bytes": 10540446,
+   "sha256": "14b0de977a9eb1d75fd19fe6390dc1af56d5cd53891c0dfb4126fa1ed952b17f"
+  },
+  "previous_amse/gating_model.cbm": {
+   "bytes": 111328,
+   "sha256": "362f98b5b8119425e5f55780f6bb2617aa2e649fd71407509c730cf5373abdc2"
+  },
+  "previous_amse/gating_model_v2.cbm": {
+   "bytes": 113372,
+   "sha256": "d276843339c79629f441a8a71bed39e78e8031cbde4c8961708b8d9199b8f208"
+  },
+  "previous_amse/geographical_base_models.joblib": {
+   "bytes": 1074318,
+   "sha256": "867fe4f782685bde28833f82bcfda474ec6a0503b0290a979193913e43f6c46a"
+  },
+  "previous_amse/geographical_meta.joblib": {
+   "bytes": 1441,
+   "sha256": "658694dc32137f6797d8014695b666f48d45a6a59c2407efb064f203d12a9f03"
+  },
+  "previous_amse/historical_base_models.joblib": {
+   "bytes": 1156160,
+   "sha256": "bbdfe9f11d72ff1b9a6299804fba1713e5b4c22d58026c78c8222ced7a170419"
+  },
+  "previous_amse/historical_meta.joblib": {
+   "bytes": 1441,
+   "sha256": "6e9ab6890ada6a015f2891c984695c86b25f68428068541f9030eb084df73450"
+  },
+  "previous_amse/holistic_base_models.joblib": {
+   "bytes": 1225903,
+   "sha256": "0eac4d0fbe2a53d0e2b6e153b84ca60102f8cab4e0b743e7568a4996b46e0e96"
+  },
+  "previous_amse/holistic_meta.joblib": {
+   "bytes": 1441,
+   "sha256": "c67b7a441d5b5a9441e9c24e3b355c099e3c440222d79d79ac3ea92728b95cb8"
+  },
+  "previous_amse/holistic_meta_oof.parquet": {
+   "bytes": 2606279,
+   "sha256": "ffc27190ae2d52955f102fe5f4b4dd4516e13eaa7d19586c29327812bfa08db7"
+  },
+  "previous_amse/holistic_oof.parquet": {
+   "bytes": 6397117,
+   "sha256": "095c3b8f2eb868176a5bbd2018a1aecf4a4b347c7a6fba39f4033e71565f9842"
+  },
+  "previous_amse/holistic_results.csv": {
+   "bytes": 1268,
+   "sha256": "16c2daa1cd7c5ba1dcec6e6b44755c316cd76ede46d1368bdad3eefb857a92af"
+  },
+  "previous_amse/meta_fold_results.csv": {
+   "bytes": 600,
+   "sha256": "258e961b3dc546307f07a89dfdc328e8aa8e887e3aeb70c87c71fc9aa8e7df0a"
+  },
+  "previous_amse/meta_oof_predictions.parquet": {
+   "bytes": 3035970,
+   "sha256": "767fe92904e442ed7daf28f925eaf1da55a262f69e9d0cb8f36a2ea427041110"
+  },
+  "previous_amse/routing_config_v2.json": {
+   "bytes": 867,
+   "sha256": "62b1577e62548d4d6615df0cc6c1aaa2f060ad99930990184aa4154bba937d63"
+  },
+  "previous_amse/spatial_base_models.joblib": {
+   "bytes": 1220061,
+   "sha256": "a58c4c544baf39f0c113934728daf377007ada44d38ad0b0d3880d4743f75c9c"
+  },
+  "previous_amse/spatial_meta.joblib": {
+   "bytes": 1441,
+   "sha256": "615679e9350ac0620fb55864dcd5c9ae1ccd7c9101d48f6925afff5eaf09211a"
+  },
+  "previous_amse/stack_comparison.csv": {
+   "bytes": 1994,
+   "sha256": "0145a1e6bcd4a8deb15ae3a0d7bd4409b617ef2df5959169e67fd9a2ff0c39a3"
+  },
+  "previous_amse/thermal_base_models.joblib": {
+   "bytes": 871949,
+   "sha256": "98baff7308fd0518894c5cef3642bb74135d4ba614c5f37e7edc63b6d7d73707"
+  },
+  "previous_amse/thermal_meta.joblib": {
+   "bytes": 1441,
+   "sha256": "a8b98727bffa30924a93820ddf86df5b84eadaeb64ae2fc3834406716eaf55e7"
+  },
+  "thermosense_amse/short_history/base_oof_checkpoint.parquet": {
+   "bytes": 7670997,
+   "sha256": "5b6dba5397e622b84a03e41aab1b1115cdc24debb0f827ec1355be74dc88f322"
+  },
+  "thermosense_amse/short_history/best_hyperparameters.json": {
+   "bytes": 247,
+   "sha256": "170bf6b8d5be1db934375ca6fe5733e5db16e2d553b5c61a40ec327ed937cf93"
+  },
+  "thermosense_amse/short_history/cell_figures/cell_101_1.png": {
+   "bytes": 76807,
+   "sha256": "dff0b7e616bacd5f89838f5c97f2239a1408478319d9572375409c59b6b65091"
+  },
+  "thermosense_amse/short_history/cell_figures/cell_107_1.png": {
+   "bytes": 63576,
+   "sha256": "ca3a2b4fd529eb45bb3f242b51218473fdf8c106a083e71ea7913a96cd2c6a2d"
+  },
+  "thermosense_amse/short_history/cell_figures/cell_111_1.png": {
+   "bytes": 133036,
+   "sha256": "be37f62de5c32d10105836a80fdf08da43f67a9325aa86e5c3b7100713d42cf1"
+  },
+  "thermosense_amse/short_history/cell_figures/cell_112_1.png": {
+   "bytes": 540139,
+   "sha256": "b1eb4986b694964d86a4047e19dc786cb7c5e746a221234ced2fd21fb9f5af7e"
+  },
+  "thermosense_amse/short_history/cell_figures/cell_113_1.png": {
+   "bytes": 30344,
+   "sha256": "b4918b844d4b5202ee80649279a058332b7f82a1d52d1420513855aca8d64a0f"
+  },
+  "thermosense_amse/short_history/cell_figures/cell_119_1.png": {
+   "bytes": 123842,
+   "sha256": "cfc4542870d2e31ddb04afd5346e37912db2cc74a156b400c11e2b1ef32cd739"
+  },
+  "thermosense_amse/short_history/cell_figures/cell_120_1.png": {
+   "bytes": 612254,
+   "sha256": "c971007eb269f6eb769d13363e62d6e071015f22a0d0c48e84d01994ab0bc7fe"
+  },
+  "thermosense_amse/short_history/cell_figures/cell_124_1.png": {
+   "bytes": 55023,
+   "sha256": "9e5c476afc4afbca462aff700ef79f59d73d1e35fb6865fff9008a51fe655e64"
+  },
+  "thermosense_amse/short_history/cell_figures/cell_139_1.png": {
+   "bytes": 557731,
+   "sha256": "4bb42697b2391eae2c2e4396465d2f6aee087a8049de6e37a809ea62212e21ec"
+  },
+  "thermosense_amse/short_history/cell_figures/cell_146_1.png": {
+   "bytes": 178517,
+   "sha256": "bf50ce67e8c3bb653345ad286932ce9e382707312d210389664ffe2929e252b1"
+  },
+  "thermosense_amse/short_history/cell_figures/cell_78_1.png": {
+   "bytes": 70099,
+   "sha256": "2612c7ca0f57c6ed47a099213b1213cedd98d8707ae319b8587bfd3d5152a045"
+  },
+  "thermosense_amse/short_history/cell_figures/cell_81_1.png": {
+   "bytes": 34305,
+   "sha256": "f0cd090540c920e0865bacf7f07c7888792f42a0bb841f612e56309784969d6a"
+  },
+  "thermosense_amse/short_history/cell_figures/cell_82_1.png": {
+   "bytes": 25743,
+   "sha256": "eda80ebac5da1c54aa5f639b97d3f9f17e2fea95db60c9717e1382628b59e676"
+  },
+  "thermosense_amse/short_history/cell_figures/cell_84_1.png": {
+   "bytes": 68940,
+   "sha256": "0593dcb66d074c4629e305f1b86adf8e55fcfb3d1f02d2e1dec973f2dcf62d6b"
+  },
+  "thermosense_amse/short_history/cell_figures/cell_91_1.png": {
+   "bytes": 118032,
+   "sha256": "ee5dc2b18ecf404b5a55c92fe19b5e99d681c7cc36895ed5b1d51c103729b415"
+  },
+  "thermosense_amse/short_history/cell_figures/cell_96_1.png": {
+   "bytes": 62509,
+   "sha256": "ab5cea593bb055fb41217c97f1c12dafb66ae063bba2cfb7272f8134a378498d"
+  },
+  "thermosense_amse/short_history/demonstration/demo_benchmark.csv": {
+   "bytes": 295,
+   "sha256": "e8a718c65f70714ccb6595465b618f26e0c2ca34bb24e0d6bfbb7fcf203ec15e"
+  },
+  "thermosense_amse/short_history/demonstration/demo_classified_clustered.parquet": {
+   "bytes": 108314,
+   "sha256": "12e973b5694981286a711cee2bc09f9ed658b4eef7dee247286bd0ac23c08ca7"
+  },
+  "thermosense_amse/short_history/demonstration/demo_clusters.csv": {
+   "bytes": 148,
+   "sha256": "5f2df63e3f6ad357242c5f33d347d3cb690ad2ac0ae7215a2f4e194737355f12"
+  },
+  "thermosense_amse/short_history/demonstration/demo_fire_footprints.geojson": {
+   "bytes": 117891,
+   "sha256": "ee70ff73d9e8fddc417f2da84229fafea398fd6acf651882c70343241824e4d7"
+  },
+  "thermosense_amse/short_history/demonstration/demo_footprint_summary.csv": {
+   "bytes": 434,
+   "sha256": "647d0db270d557678a6db878d65c4eb1234d248766afd5198da016a845e9aeb4"
+  },
+  "thermosense_amse/short_history/demonstration/demo_map.html": {
+   "bytes": 241308,
+   "sha256": "d854ac015f55caf8f82a6189a774ff39e3b9c57ae7795e14d48d5a2830c2b0e2"
+  },
+  "thermosense_amse/short_history/demonstration/demo_pipeline.png": {
+   "bytes": 323123,
+   "sha256": "03e2a9eb84262229a05dcb4c355fc8e490d8062af1d21ab2b2e9f79050237e83"
+  },
+  "thermosense_amse/short_history/domain_adaptation_internal_results.csv": {
+   "bytes": 593,
+   "sha256": "770992affc1ab2ae838c6a6d159ae131533c05cc47f5243c9b200a238e415bd6"
+  },
+  "thermosense_amse/short_history/domain_adaptation_predictions.parquet": {
+   "bytes": 1172000,
+   "sha256": "ed10a3d9258a9f6bfacdd969d75de76522c22e41e039f5e539280471ed048d9b"
+  },
+  "thermosense_amse/short_history/domain_adaptation_weights.parquet": {
+   "bytes": 5580649,
+   "sha256": "d080b65de18b4552c9e5a397094705d99316c5edc34279bfea0f861c95474ea6"
+  },
+  "thermosense_amse/short_history/domain_discriminator_oof.parquet": {
+   "bytes": 6387304,
+   "sha256": "be0e9aadfee6a94a9a194cd72156c5d6324e883380ce8868ca6be9a860391511"
+  },
+  "thermosense_amse/short_history/domain_feature_importance.csv": {
+   "bytes": 410,
+   "sha256": "1249ec09cd8a220aaf59f0658d1609feaa738dff58f96b6df2b4ad233981bdf7"
+  },
+  "thermosense_amse/short_history/final_selection/decision_distribution.csv": {
+   "bytes": 148,
+   "sha256": "5c32476b1dd1c1437cd995b19430fe5dc3c33f6f4cf35845e565c72276c9dd21"
+  },
+  "thermosense_amse/short_history/final_selection/deployment_config.json": {
+   "bytes": 914,
+   "sha256": "7aa22840e72ca773ea12523e02b3995a556b7c0634105968fd05dee5c417eaa4"
+  },
+  "thermosense_amse/short_history/final_selection/final_test_decisions.csv": {
+   "bytes": 150,
+   "sha256": "dbcfa976f118a938d91622655678d769b79c6139e60c7f6408bacdb51cefb97b"
+  },
+  "thermosense_amse/short_history/final_selection/final_test_metrics.csv": {
+   "bytes": 451,
+   "sha256": "e58f221798b13fcaacdc3f819d72ed22137da6a10c9712d72292707b6ca1b474"
+  },
+  "thermosense_amse/short_history/final_selection/final_test_predictions.parquet": {
+   "bytes": 2877589,
+   "sha256": "92064c321aae2b878d590bbf1fe4555781c76fb568a8129315b27ddf593f83d2"
+  },
+  "thermosense_amse/short_history/final_selection/model_selection.csv": {
+   "bytes": 1013,
+   "sha256": "d975bbe992bfc8a915107970c38fb6d86d50f8382edd9d63cd203f60cb732c5f"
+  },
+  "thermosense_amse/short_history/final_selection/model_selection_predictions.parquet": {
+   "bytes": 3448800,
+   "sha256": "6c8f333f4137a4ac226b2ebdda02d1c8cc0be1757e1648d27bc75acf95ebc1f9"
+  },
+  "thermosense_amse/short_history/final_selection/shae_optimized.cbm": {
+   "bytes": 327972,
+   "sha256": "f0dff5437c40b3f5de557aeb42544c78e27e93e591675aba4c7d87894c526b32"
+  },
+  "thermosense_amse/short_history/final_selection/shae_reference.cbm": {
+   "bytes": 405324,
+   "sha256": "751ff2ef0cec326b02d99f6a07dda60c086d44956470f15d983bfdf20b4a4245"
+  },
+  "thermosense_amse/short_history/incidents/cluster_summary.csv": {
+   "bytes": 2239,
+   "sha256": "83e5e19c7a5870dd4999b734cc54aad8c57c9e4395cea70615e0ebf96ae58980"
+  },
+  "thermosense_amse/short_history/incidents/clustered_detections.parquet": {
+   "bytes": 773918,
+   "sha256": "de301fcabafe400321a70eaaf94421a2be3f4e3ff008c7221f118050c6c27db8"
+  },
+  "thermosense_amse/short_history/incidents/eonet_config.json": {
+   "bytes": 298,
+   "sha256": "323b9dc2a6f9ae68196594dcdf2a7fea399a15aa05c0dad677d0c53b858e8394"
+  },
+  "thermosense_amse/short_history/incidents/eonet_matches.csv": {
+   "bytes": 4965,
+   "sha256": "849b8bfe435779a62c6bf23b5fabadf40396965f9cee66f6987c667aa394dc32"
+  },
+  "thermosense_amse/short_history/incidents/footprints/footprint_config.json": {
+   "bytes": 205,
+   "sha256": "5181e2e9be81e63326afbc8e2b6f0edca002552e449cc4afdbada3443d357ede"
+  },
+  "thermosense_amse/short_history/incidents/footprints/footprint_summary.csv": {
+   "bytes": 1433,
+   "sha256": "5eb30dd6731ac80ee8d2eddd7f86e9c50f869042a630e4a15724746ec3169fcc"
+  },
+  "thermosense_amse/short_history/incidents/footprints/historical_fire_footprints.geojson": {
+   "bytes": 1710745,
+   "sha256": "73e08b60988f068d0a54a25e0c124713439b111b2c62a330ab70555f87ffced1"
+  },
+  "thermosense_amse/short_history/incidents/footprints/incident_footprints.png": {
+   "bytes": 1848303,
+   "sha256": "36cfb4bf8dd9c64a715ce42eee749c73270f7aacdda1317dea78621d87fc7e6f"
+  },
+  "thermosense_amse/short_history/incidents/footprints/operational_fire_footprints.geojson": {
+   "bytes": 294193,
+   "sha256": "c60477600c4b3f1a998c86ca479a69bb660bfad33af13c569af33c636cb3c3b6"
+  },
+  "thermosense_amse/short_history/incidents/fused_incidents.csv": {
+   "bytes": 6121,
+   "sha256": "a5ac33e7ea30c3d836740fd04b7f11b3ea88456040d5b6e56093f3ee6792889e"
+  },
+  "thermosense_amse/short_history/incidents/fused_incidents.parquet": {
+   "bytes": 32508,
+   "sha256": "8114e5311ffcccf0163a428008a7df15447952de90c1170621d8a81b61d15946"
+  },
+  "thermosense_amse/short_history/incidents/incident_config.json": {
+   "bytes": 477,
+   "sha256": "62e02a0392b342122d2e73956e2e5af9b393416e9988f8e357c375a31b547340"
+  },
+  "thermosense_amse/short_history/incidents/incident_intelligence.csv": {
+   "bytes": 5286,
+   "sha256": "f5d2f20ddbe49546b9f5f8b7a66efa479c7fadc58975c28589764d1127970735"
+  },
+  "thermosense_amse/short_history/incidents/incident_intelligence.parquet": {
+   "bytes": 27359,
+   "sha256": "b733459c481a3b4671e6de373cd0272ae52d321c841821118039a3ba3f16bd29"
+  },
+  "thermosense_amse/short_history/incidents/isolated_observations.parquet": {
+   "bytes": 169812,
+   "sha256": "67f7b5d747d80592c7409b663c19bc75d8e31e4e0386c963565889da86b692bd"
+  },
+  "thermosense_amse/short_history/limited_gate/external_results.csv": {
+   "bytes": 1297,
+   "sha256": "411eadabf5082a793305710d8f7238c782563cbb21c26bf742afe6b7490d934b"
+  },
+  "thermosense_amse/short_history/limited_gate/internal_results.csv": {
+   "bytes": 1287,
+   "sha256": "4f2e0c40f4a851928a33e99af720685b2f1a5f696ec421483f4f042139dedd4d"
+  },
+  "thermosense_amse/short_history/limited_gate/limited_gate.cbm": {
+   "bytes": 217864,
+   "sha256": "97063d514d32ca0a2936442af8456c587a1dfa8933807e28751f829703ab69e3"
+  },
+  "thermosense_amse/short_history/limited_gate/routing_config.json": {
+   "bytes": 712,
+   "sha256": "67667b0f577c0d1a145ecdd8166b359ef2b1b1e3b3b8da1624c5b0ce8f939194"
+  },
+  "thermosense_amse/short_history/limited_gate_predictions.parquet": {
+   "bytes": 3677760,
+   "sha256": "bec5b9e644e1823e98ffebf2984210c4c962a831ce822b05e02129f597a8348b"
+  },
+  "thermosense_amse/short_history/limited_gate_training.parquet": {
+   "bytes": 5457758,
+   "sha256": "ea22a97d23348d4cdf37306aa21ecbbb5959347c40be2a955bbc0b6473585a7a"
+  },
+  "thermosense_amse/short_history/optimization_results.csv": {
+   "bytes": 384,
+   "sha256": "d386fbe8ae1cc0dd2e39226f5aeaf5f8645837c39cb7c6a6e76a7d08e81b02a1"
+  },
+  "thermosense_amse/short_history/optuna_trials.csv": {
+   "bytes": 2948,
+   "sha256": "2e46b6e5f3b6ef4b1a7f081ac89bbe568969a3e4e3beeb8d615d22c75979dd66"
+  },
+  "thermosense_amse/short_history/organizer_inference/classified_detections.csv": {
+   "bytes": 4169482,
+   "sha256": "f12188f7f29bb588c8b21727761ecc0173bd67287c9eec324e3ce8768a6646ba"
+  },
+  "thermosense_amse/short_history/organizer_inference/classified_detections.parquet": {
+   "bytes": 755535,
+   "sha256": "7ecd84cf6cf857a5ead8abb6cc9e95c4f805a6d1f5e8c62c527ec6737e347caf"
+  },
+  "thermosense_amse/short_history/recovery_regression.json": {
+   "bytes": 9179,
+   "sha256": "9a2a80e66f741896aef483d75e818ec8fc1ef99075cdb2def7208f99c768ced2"
+  },
+  "thermosense_amse/short_history/schema.json": {
+   "bytes": 685,
+   "sha256": "4b739a37f2edca2f824c3902c1c846d7a5a501f1601d2947f1fb13ac44e7f005"
+  },
+  "thermosense_amse/short_history/short_history_base_models.joblib": {
+   "bytes": 1117272,
+   "sha256": "0021f51d77ef045310a22c8f4f59c118abf988838e56514b29abe41014c23713"
+  },
+  "thermosense_amse/short_history/short_history_external_scores.parquet": {
+   "bytes": 3055403,
+   "sha256": "4bd521f7f70542c9499ba5bc0d9d7b6d31ec64f9fe432516b9db389af3ea486c"
+  },
+  "thermosense_amse/short_history/short_history_meta.joblib": {
+   "bytes": 1473,
+   "sha256": "76ff6fa09d32e1d10d92dd05332e50c712e3bd4c6f3a9697b37d2c11689fd34a"
+  },
+  "thermosense_amse/short_history/short_history_meta_oof.parquet": {
+   "bytes": 2482637,
+   "sha256": "0692c43ea5f18b1407d5e5e7d51918f922cc062219ba0dcb7fe3f9aec350a8de"
+  },
+  "thermosense_amse/short_history/short_history_oof.parquet": {
+   "bytes": 5601015,
+   "sha256": "b37591d7223216bb3f1b6695cef7650a7cf1cfc2c0d6f154efac8c638e28f861"
+  },
+  "thermosense_amse/short_history/short_history_results.csv": {
+   "bytes": 644,
+   "sha256": "c239b4a09fe96991e543f7f9628766bf1bd7b24590cee4fa29c4db36e9388021"
+  }
+ }
+}

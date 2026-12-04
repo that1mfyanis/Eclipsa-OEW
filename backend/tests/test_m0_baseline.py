@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from app.modules.baseline.verify_m0 import DEFAULT_BUNDLE, DEFAULT_RAW, parse_utc, verify
+from app.modules.baseline.verify_m0 import DEFAULT_BUNDLE, DEFAULT_RAW, load_m0_schemas, parse_utc, verify
 
 pytestmark = pytest.mark.skipif(not (DEFAULT_BUNDLE / "detections.parquet").exists(),
                                 reason="baseline B artifacts not present")
@@ -17,11 +17,14 @@ def _snapshot(*dirs):
 
 
 def test_baseline_b_all_checks_pass_and_nothing_is_written():
+    schemas = load_m0_schemas()        # p2p3/ingestion/contracts.py since the flattened layout
+    assert schemas is not None, "M0 contracts not found: the schema checks would be skipped"
     before = _snapshot(DEFAULT_BUNDLE, DEFAULT_RAW)
-    report = verify(DEFAULT_BUNDLE, DEFAULT_RAW)
+    report = verify(DEFAULT_BUNDLE, DEFAULT_RAW, schemas)
     after = _snapshot(DEFAULT_BUNDLE, DEFAULT_RAW)
     failed = [c for c in report["checks"] if c["status"] != "PASS"]
     assert report["status"] == "PASS", failed
+    assert sum(c["section"] == "schema" for c in report["checks"]) >= 3
     assert before == after
 
 

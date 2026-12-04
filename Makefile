@@ -31,7 +31,7 @@ test:
 	.venv/bin/pytest -q
 
 test-drone:
-	cd backend && PYTHONPATH=. ../.venv/bin/pytest -q -p no:cacheprovider -W ignore::DeprecationWarning --ignore=tests/test_e2e_integration.py
+	cd backend && PYTHONPATH=. ../.venv/bin/pytest -q -p no:cacheprovider -W ignore::DeprecationWarning
 
 lint:
 	cd frontend && npm run lint

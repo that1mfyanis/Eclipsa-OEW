@@ -41,7 +41,8 @@ def inputs_diff(a: dict, b: dict) -> list[dict]:
     out = []
     if a.get("as_of") != b.get("as_of"):
         out.append({"field": "as_of", "change": "modified", "before": a.get("as_of"), "after": b.get("as_of")})
-    for name in ("depot_patches", "incident_geometries", "mission_battery"):
+    for name in ("depot_patches", "incident_geometries", "mission_battery", "road_closures", "hospital_status",
+                 "routing_status", "fire_forecasts", "spread_overrides"):
         out += _dict_field(name, a.get(name) or {}, b.get(name) or {})
     for name in ("wind_layers", "hotspots"):
         out += _list_field(name, a.get(name) or [], b.get(name) or [])

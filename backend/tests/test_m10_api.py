@@ -176,3 +176,63 @@ def test_websocket_disconnect_unsubscribes_and_simulation_continues(client):
     assert wait_for(lambda: len(sess.subscribers) == 0)
     client.post(f"{BASE}/{mid}/start").raise_for_status()
     assert client.post(f"{BASE}/{mid}/run").json()["state"] == "COMPLETED"
+
+
+# ------------------------------------------------------------- slow WebSocket clients (bounded queue)
+def test_subscriber_queue_is_bounded_and_overflow_drops_instead_of_blocking():
+    import asyncio
+    loop = asyncio.new_event_loop()
+    try:
+        sub = missions._Subscriber(loop, asyncio.Queue(maxsize=2))
+        for i in range(5):
+            sub.offer({"type": "speed", "i": i})
+        assert sub.overflowed and sub.queue.qsize() == 2
+        assert [sub.queue.get_nowait()["i"] for _ in range(2)] == [0, 1]   # oldest kept, in order
+        sub.offer({"type": "speed", "i": 9})
+        assert sub.queue.empty()                                            # nothing more once overflowed
+    finally:
+        loop.close()
+
+
+def test_slow_websocket_client_is_closed_with_resume_point_and_nothing_is_lost(client, monkeypatch):
+    monkeypatch.setattr(missions, "SUBSCRIBER_QUEUE_MAX", 1)
+    mid = create(client)["mission"]["mission_id"]
+    sess = missions.REGISTRY[mid]
+    client.post(f"{BASE}/{mid}/start").raise_for_status()
+    client.post(f"{BASE}/{mid}/step", json={"steps": 50}).raise_for_status()
+    n = len(client.get(f"{BASE}/{mid}/telemetry").json())
+    with client.websocket_connect(f"{BASE}/{mid}/telemetry/ws") as ws:
+        assert ws.receive_json()["type"] == "hello"
+        seqs = [ws.receive_json()["data"]["sequence"] for _ in range(n)]
+        assert seqs == list(range(n))
+        assert wait_for(lambda: len(sess.subscribers) == 1)
+        sub = next(iter(sess.subscribers))
+        assert sub.queue.maxsize == 1
+
+        def burst():                       # one callback on the socket's loop: deterministic overflow
+            for k in range(3):
+                sub.offer({"type": "speed", "speed": float(k + 1)})
+        sub.loop.call_soon_threadsafe(burst)
+        assert ws.receive_json() == {"type": "speed", "speed": 1.0}      # queued message still delivered
+        err = ws.receive_json()
+        assert err["type"] == "error" and err["code"] == "SUBSCRIBER_TOO_SLOW"
+        assert err["resume_since"] == n and err["run"] == 0
+        with pytest.raises(WebSocketDisconnect) as e:
+            ws.receive_json()
+        assert e.value.code == 1013
+    assert wait_for(lambda: len(sess.subscribers) == 0)
+    # reconnect from the resume point: the history continues without a gap
+    client.post(f"{BASE}/{mid}/step", json={"steps": 30}).raise_for_status()
+    with client.websocket_connect(f"{BASE}/{mid}/telemetry/ws?since={err['resume_since']}") as ws:
+        assert ws.receive_json()["type"] == "hello"
+        assert ws.receive_json()["data"]["sequence"] == n
+
+
+def test_create_mission_stores_the_priority_sector(client):
+    inc = client.get("/api/v1/incidents").json()
+    geom = next(f for f in inc if f["incident_id"] == "INC-SYN-001")["geometry"]
+    plain = create(client)["mission"]
+    withp = create(client, priority_geometry=geom)["mission"]
+    assert plain["priority_geometry"] is None and withp["priority_geometry"] == geom
+    assert withp["mission_id"] != plain["mission_id"]
+    assert create(client)["mission"]["mission_id"] == plain["mission_id"]     # ids without a sector unchanged

@@ -1,0 +1,35 @@
+{
+    "selected_policy": "Priority Optimized",
+    "low_threshold": 0.13005080244544004,
+    "high_threshold": 0.7120314733377593,
+    "minimum_recall_target": 0.75,
+    "high_precision_target": 0.7,
+    "minimum_high_score_support": 50,
+    "fallback_priority": [
+        "short_history",
+        "geographical",
+        "thermal"
+    ],
+    "features": [
+        "frp_mw",
+        "sensor",
+        "confidence_level",
+        "daynight",
+        "sc_active_0_24h",
+        "sc_active_24_48h",
+        "sc_active_48_72h",
+        "sc_active_bins_72h",
+        "sc_persistence_fraction",
+        "land_cover",
+        "tree_fraction_9",
+        "crop_fraction_9"
+    ],
+    "categorical_features": [
+        "sensor",
+        "confidence_level",
+        "daynight",
+        "land_cover"
+    ],
+    "domain_shift_auc": 0.990328746580403,
+    "organizer_accuracy_verified": false
+}

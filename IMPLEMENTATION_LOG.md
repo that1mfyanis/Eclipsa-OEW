@@ -384,3 +384,82 @@ Append-only. Newest entries at the bottom. Never delete history.
   - `--bundle yanis|data|PATH`, default `yanis` = `Desktop/track2_earthwatch/data/clean`;
   - new check: every data file is byte-identical to the manifest read from `origin/yanis` through `git show`.
 - **Result:** **38/38 PASS** on the yanis data (20/20 files match its manifest). Report: `docs/drone_checklist.md`.
+
+## 2026-12-04 — Read-only M8–M11 audit, then corrections G1, G3, G4 (approved)
+- **Audit request:** a read-only audit of the existing drone backend against M8–M11. Nothing was modified during the audit. `pytest` 268 passed; a read-only in-flight replan probe on all 15 incidents (36 replans) had no failure. Verdict: IMPLEMENTED_BUT_NOT_FULLY_VERIFIED.
+- **Approved:** "Apply G1, G3, G4". G2 (gust policy), G5 and G6 not applied.
+- **G1, critical sector kept by replanning:**
+  - `core/contracts.py` `Mission.priority_geometry` (optional, default None);
+  - `simulation/factory.py` `build_simulation(..., priority_geometry=None)`: stored on the mission, added to the mission-id key only when given (ids without a sector are unchanged); successors inherit it through `model_copy`;
+  - `api/missions.py` `create_mission` passes the request's `priority_geometry`;
+  - `scenarios/replan.py` `replan`: clips the sector to the current target, reports `priority_coverage_fraction` per option, passes the part still to fly to the M9 re-plan (only if it validates), and ranks priority coverage before total coverage (`COMPARISON_METHOD` now 7 lines). Flags `PRIORITY_SECTOR_FIRST`, `PRIORITY_GEOMETRY_OUTSIDE_TARGET`, `PRIORITY_REMAINDER_NOT_PLANNABLE`.
+  - Not changed: mission creation inside the scenarios API takes no priority geometry (as before).
+- **G3, tests only:** `test_failed_coverage_replan_is_reported_and_never_selected`, `test_reduce_remaining_coverage_when_the_budget_allows_only_part` (test_m11_scenarios).
+- **G4, bounded WebSocket queue** (`api/missions.py`): `SUBSCRIBER_QUEUE_MAX = 1024`, `_Subscriber.offer` drops and flags on overflow, the sender delivers what is queued, then sends `error SUBSCRIBER_TOO_SLOW` with `run` and `resume_since` and closes with 1013.
+- **New tests (7):** the 2 above; `test_priority_sector_is_kept_and_flown_first_after_replanning` (sector 0 % → 100 %, total coverage 67.4 % → 64.9 %), `test_priority_sector_survives_into_the_successor_mission` (test_m11_scenarios); `test_subscriber_queue_is_bounded_and_overflow_drops_instead_of_blocking`, `test_slow_websocket_client_is_closed_with_resume_point_and_nothing_is_lost` (run 7 times, all pass), `test_create_mission_stores_the_priority_sector` (test_m10_api).
+- **Finding while testing:** a sector deep inside the remaining area cannot be flown first when the budget is short, because M9 chooses among lawnmower plans (the test places the sector at the gap corner on the drone's side). Documented in `docs/modules/m11_scenarios.md`.
+- **Docs:** `docs/modules/m11_scenarios.md`, `docs/modules/m10_simulation.md`, `docs/api/openapi.json` (regenerated, 52 paths), checkpoint, TODO, `docs/drone_checklist.md` (regenerated).
+- **Verification:** `pytest -q` → **275 passed**; the OpenAPI test failed once before regeneration, as expected; `drone_checklist.py` → **38/38 PASS**. Nothing committed.
+
+## 2026-12-04 — Post-merge review of origin/main into salah (merge in progress, not committed)
+- **Request:** post-merge code review, integration and safe cleanup. No new `git merge`; no reset, clean, checkout or history rewrite.
+- **Merge state:** origin/main (`eb2f3125`) merged into salah (`c1d0622`). All conflicts were already resolved; no conflict markers; the merge is a clean union (no file differs from both parents).
+- **Corrections (working tree only):**
+  - `PROJECT_CONTEXT.md` restored byte-identical from HEAD (main had deleted it; `OWE.md` is only the brief).
+  - `.gitignore`: re-added drone local state (`data/derived/`, `data/quarantine/`, `data/scenarios/`, `.claude/`, `/Desktop/`).
+  - `verify_m0.py`: M0 schemas loaded from `p2p3/ingestion/contracts.py` (fallback: legacy Desktop copy); warning when absent. `test_m0_baseline.py` now asserts the schema checks really run.
+  - `drone_checklist.py`: default bundle `data/clean` (B now committed on main); compares the manifests of `origin/yanis` and `origin/main`; depot / zone / wind checks read B-format files from the other copy of B.
+  - `test_e2e_integration.py`, `test_m8_feasibility.py`: the team `frontend/` (Next.js) is excluded from the "no frontend in the drone backend" checks; the demo-viewer assertion is narrowed to paths/imports.
+  - `Makefile`: `test-drone` no longer skips `test_e2e_integration.py`. `README.md`: drone service, `make test-drone`, `backend/`, `demo/`, drone docs.
+  - New P3 test `tests/test_alert_metrics_exact.py` (exact suppression / generation / acknowledgement counts and audit order).
+- **Findings not fixed (need a decision):**
+  - `data/clean` on disk is not byte-identical to B: 5 text files have CRLF (autocrlf; index content equals B) and 3 parquet files were rewritten by pyarrow 26 (same rows and schema). Proposed fix: restore bytes from `data/derived/m0_repro_b/clean` and add `data/clean/** -text` to `.gitattributes`.
+  - `frontend/services/droneApi.ts` scenario calls send `{kind, payload}`; the drone API expects `event_type` (DEPOT_AVAILABILITY_CHANGE, BATTERY_STATE_CHANGE, WIND_VECTOR_CHANGE with `wind_speed_ms`). Replay: 422, 422, 404. Every other drone call works.
+  - P3 score weights (`ScoreWeights`) and thresholds are teammate-chosen; no specification source. Darija note on the route/priority sector recorded as an unresolved requirement.
+  - Parallel weather / terrain / geo / API code in `p2p3` and `backend/app` kept: two services with different purposes (ports 8000 / 8001). Nothing deleted.
+- **Verification:** drone suite **274 passed, 1 failed** (`test_m0_baseline`: the data byte mismatches above); P2/P3 suite **32 passed, 1 skipped**; checklist **37/38** on `data/clean`, **38/38** on `data/derived/m0_repro_b/clean`. Nothing committed.
+
+## 2026-12-04 — data/clean restored to exact baseline B (approved: "Yes, restore B")
+- Copied 9 files from `data/derived/m0_repro_b/clean` (the byte-identical B reproduction) into `data/clean`: depots.json, event_geometries.geojson, zones.geojson, 3 quarantine jsonl (line endings only), and detections / events / weather.parquet.
+- The 3 parquet files committed on origin/main were written by pyarrow 26 and did not match their own manifest; the merge now stages the B bytes. The text files' git content was already B (only the working copy had CRLF).
+- `.gitattributes`: `data/clean/** -text` added before the existing manifest / quality_report rules, so checkouts keep B's bytes.
+- No M0 rerun; `data/raw` untouched. All 20 files on disk and staged equal B.
+- **Verification:** drone suite **275 passed**; P2/P3 suite **32 passed, 1 skipped**; `verify_m0.py` **81 PASS**; checklist **38/38** on `data/clean`. Merge still not committed.
+
+## 2026-12-04 — Frontend ↔ P2/P3 API replay (read-only check, no code change)
+- Replayed every request `frontend/services/api.ts` builds (seed, dashboard load, new incident per fuel option, snapshots, acknowledge / resolve, thresholds PATCH) against `p2p3.api.create_app` in process, on a temporary SQLite database, with the real frontend seed data (`frontend/data/mockAlgeriaData.ts`) and external URLs pointed at a dead local port.
+- All requests accepted (201 / 200); response fields match the frontend types for incidents, zones, alerts, config, projections and threats.
+- **Mismatch:** `/api/v1/alerts/metrics` returns `total_generated_alerts`, `total_suppressed_repetitions`, … ; the Settings view reads `total_alerts`, `active_alerts`, `acknowledged_alerts`, `critical_alerts`, `suppressed_count` (passed through unmapped) → those numbers stay empty.
+- **Timeout:** the frontend aborts every call after 8 s (`fetchJsonWithTimeout`); `POST /api/v1/simulations` took 5.9–22.3 s here (3 of 7 runs over 8 s).
+- Offline, the live weather / terrain endpoints return 500 (unhandled `WeatherUnavailable`); with internet they call Open-Meteo (not verified live; the live test is skipped without `RUN_REAL_API_TESTS=1`).
+
+## 2026-12-04 — Frontend integration fixes (approved: "Fix all three"; frontend service files only, no backend change)
+- `frontend/services/droneApi.ts` `createScenarioAndInjectWind`: events now use the drone API contract (`event_type` DEPOT_AVAILABILITY_CHANGE, BATTERY_STATE_CHANGE, WIND_VECTOR_CHANGE; `provenance` cockpit_operator_input, `data_classification` SYNTHETIC). Wind is sent as `wind_speed_ms` = km/h ÷ 3.6 and `wind_from_deg` normalized to [0, 360). The unused `DroneScenarioDiff` type now matches the real diff response.
+- `frontend/services/api.ts`: `RawBackendAlertMetrics` (the P3 names) and `toAlertMetricsSummary`: total ← total_generated_alerts, active ← alerts with lifecycle ACTIVE, acknowledged ← total_acknowledged_alerts, critical ← total_unresolved_critical_alerts, suppressed ← total_suppressed_repetitions. The Settings view is unchanged.
+- `frontend/services/api.ts`: `SIMULATION_TIMEOUT_MS = 60_000` for the three `POST /api/v1/simulations` calls (other calls keep 8 s).
+- **Verification** (no dependency installed): the real `api.ts` / `droneApi.ts` run with Node 22 `--experimental-strip-types` (a resolve hook maps `@/` and stubs `clsx` / `tailwind-merge`) against the P2/P3 API (port 8100, temporary database, external URLs disabled) and the drone API (port 8101). Original code: 6 FAIL (seed 3/4 simulations, Settings counters, wind events rejected). Fixed code: **14/14 PASS** (4/4 simulations, a 13.1 s run included; counters equal the backend's; two wind changes give revisions cockpit-live:3 and :4 with 8.33 m/s and 15 m/s from 0°).
+- Not verified: TypeScript type-check and the UI (no `node_modules`), the Next.js rewrite proxy's own time limit. Nothing committed.
+
+## 2026-12-04 — demo/static/app.js header restored (approved: "Restore the lines")
+- The two header comment lines of `demo/static/app.js` (the viewer talks only to the backend's public API; everything shown is offline simulation) had been deleted in the working copy at 17:03, not by this session. Put back from the staged version, byte for byte, with the file's CRLF line endings; the rest of the file was not touched.
+- **Verification:** `git status` and `git diff` no longer list the file (the working copy equals the staged version). Nothing committed.
+
+## 2026-12-04 — M22 predictive medical response access (master implementation prompt; backend only)
+- **Request:** implement M22 in the drone backend: estimate whether hospitals, staging points and road routes may stay accessible while a simulated ambulance travels, reusing the existing P2 fire-spread engine and M11 scenarios. Advisory, offline simulation only: no dispatch endpoint, no frontend, no real ambulance command.
+- **Phase 0 findings:** P2 `PropagationEngine` (`p2p3/propagation.py`) and its run / projection tables are reused unchanged (loaded by file location, own SQLite file); P3's exposure-timing method is mirrored for roads, hospitals and staging points; the repository had no hospital, road or routing component, so new providers and a SYNTHETIC demo world were added. Design and as-built notes: `docs/M22-MEDICAL-RESPONSE.md`.
+- **New code:**
+  - `backend/app/modules/medical/` (17 modules): config, contracts, p2_bridge, forecast, roads, road_fire_exposure_analyzer, hospitals, discovery, fire_access_point_generator, routing (local graph + OSRM adapter), route_validation, ranking, assessment, store, service, scenario_link, synthetic.
+  - `backend/app/api/medical_response.py`: 11 operations (assessments, revisions, routes, road exposure, replan, replay, forecasts, datasets, incident hospitals). No dispatch endpoint.
+  - `backend/app/modules/scenarios/extensions.py`: per-store consumer hooks (only the API's scenario store gets the M22 consumer).
+  - `backend/scripts/m22_demo.py`: SYNTHETIC jury demo, scenarios A / B / C, 13 checks, `--out DIR` for the JSON revisions.
+- **Changed existing code (additive):**
+  - `app/main.py`: registers the M22 router.
+  - `scenarios/events.py`: 7 SYNTHETIC event types (ROAD_CLOSURE, ROAD_REOPENING, HOSPITAL_OPERATIONAL_STATUS_CHANGE, HOSPITAL_CAPACITY_STATUS_CHANGE, ROUTING_PROVIDER_STATUS_CHANGE, FIRE_FORECAST_REVISION, FIRE_SPREAD_RATE_CHANGE), validated against the ids M22 knows.
+  - `scenarios/inputs.py`: 5 M22 layers; `hash_dump` leaves them out of revision hashes while empty, so scenarios saved before M22 keep their hashes.
+  - `scenarios/graph.py`: M22 node and its inputs; WIND and INCIDENT_FOOTPRINT reach M22 through `EXTENSION_CONSUMERS`, kept out of `EDGES` so existing hashes do not change. `scenarios/diff.py`: M22 layers in revision diffs.
+  - `scenarios/store.py`: consumers are notified after a live injection (never replay or import); a consumer failure is reported and never undoes the published revision. `api/scenarios.py`: the API store attaches the registered hooks; `InjectResponse` gains the optional `consumers` field.
+  - `docs/api/openapi.json`, `docs/api/endpoints.md` regenerated: 52 → 62 paths, 55 → 66 operations, 68 → 98 schemas; the only change to an existing schema is the optional `InjectResponse.consumers`.
+- **Tests (81 new):** test_m22_forecast (10), test_m22_roads_exposure (10), test_m22_hospitals (7), test_m22_routing (19), test_m22_staging_ranking (17), test_m22_api (18), with `tests/m22_fixtures.py`. `tests/fixtures/m11_scenario_saved_before_m22.json` is a copy of a pre-M22 SYNTHETIC scenario export and proves such files still import with matching hashes. OSRM is mocked; P2 runs go to a temporary database.
+- **Fixed while testing:** route times rounded up to whole seconds (arrival = last segment exit); request validators raise `PydanticCustomError` (a plain `ValueError` made the shared 422 handler fail with a 500; the shared handler was not changed); endpoints that cannot be snapped to a road are UNKNOWN, not BLOCKED; transport status is assessed per pickup point.
+- **Lint / type checks:** Type checks and linting could not be run: no Python type checker or linter is installed (none was installed, per the no-new-dependency rule). Instead, a standard-library check compiled all 39 new and modified Python files and listed unused imports: 5 in M22 files were removed (tests rerun afterwards); 1 that existed before M22 (`keys` in `scenarios/store.py`) was left unchanged.
+- **Verification:** drone suite `356 passed, 1 warning in 61.95s (0:01:01)` (275 existing + 81 M22); P2/P3 suite `32 passed, 1 skipped, 1 warning, 5 subtests passed in 67.40s (0:01:07)` (the skip is the live external-API test); `m22_demo.py` **13/13 checks**, exit 0. No dependency installed, no dataset or M0 output modified, `data/raw` untouched. Nothing committed.
