@@ -25,6 +25,7 @@ import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -39,7 +40,12 @@ import {
   PLACE_FIRE_ECOLOGY,
   type ZoneThreatEstimate,
 } from "@/lib/fireSpreadModel";
+import type { UILang } from "@/lib/i18n";
 import { cn, compassDirection, formatFlightDuration } from "@/lib/utils";
+
+function tr(lang: UILang, fr: string, en: string, ar: string) {
+  return lang === "en" ? en : lang === "ar" ? ar : fr;
+}
 
 interface PlaceDashboardItem {
   id: "TIZI" | "KALA";
@@ -93,6 +99,7 @@ export interface SignalHistoryEntry {
 }
 
 export interface CockpitIntelDesktopProps {
+  lang: UILang;
   onBackToMap: () => void;
   selectedIncidentCode: string;
   onSelectIncidentAndShowMap: (code: string) => void;
@@ -124,6 +131,7 @@ export interface CockpitIntelDesktopProps {
 }
 
 export function CockpitIntelDesktop({
+  lang,
   onSelectIncidentAndShowMap,
   onApplyPlacePresetToMap,
   placeNotifications,
@@ -156,9 +164,9 @@ export function CockpitIntelDesktop({
     const tiziPlace: PlaceDashboardItem = {
       id: "TIZI",
       name: "Tizi Ouzou",
-      subtitle: "Djurdjura • Massif Kabylie & Yakouren",
+      subtitle: tr(lang, "Djurdjura • Massif de Kabylie et Yakouren", "Djurdjura • Kabylie Massif and Yakouren", "جرجرة • جبال القبائل وياكوران"),
       image: "/images/places/tizi-ouzou.jpg",
-      badge: "ACTIF",
+      badge: tr(lang, "ACTIF", "ACTIVE", "نشط"),
       tone: "critical",
       coords: [36.715, 4.155],
       tempC: temperatureC,
@@ -169,7 +177,7 @@ export function CockpitIntelDesktop({
       precipMm: 0.0,
       pressureHpa: 1014,
       fwi: fwiScore,
-      speciesLabel: tiziEco.speciesLabel,
+      speciesLabel: tr(lang, tiziEco.speciesLabel, "Cork oak, Algerian oak and Atlas cedar", "بلوط الفلين والبلوط الجزائري وأرز الأطلس"),
       fuelLabel: "Futaie dense & sous-bois méditerranéen",
       lfmcPct: tiziEco.lfmcPct,
       canopyCoverPct: tiziEco.canopyCoverPct,
@@ -195,9 +203,9 @@ export function CockpitIntelDesktop({
     const kalaPlace: PlaceDashboardItem = {
       id: "KALA",
       name: "El Kala",
-      subtitle: "Parc National & Lac Tonga • El Tarf",
+      subtitle: tr(lang, "Parc national d’El Kala et lac Tonga • El Tarf", "El Kala National Park and Lake Tonga • El Tarf", "الحظيرة الوطنية للقالة وبحيرة طونغا • الطارف"),
       image: "/images/places/el-kala.jpg",
-      badge: "SURVEILLÉE",
+      badge: tr(lang, "SURVEILLÉE", "MONITORED", "تحت المراقبة"),
       tone: "warning",
       coords: kalaIncident?.centroid ?? [36.818, 8.436],
       tempC: kalaWeather.temperatureC,
@@ -208,7 +216,7 @@ export function CockpitIntelDesktop({
       precipMm: kalaWeather.precipitationMm,
       pressureHpa: kalaWeather.pressureHpa,
       fwi: Math.round(kalaWeather.fireWeatherIndex),
-      speciesLabel: kalaEco.speciesLabel,
+      speciesLabel: tr(lang, kalaEco.speciesLabel, "Coastal cork oak, maritime pine and shrubland", "بلوط الفلين الساحلي والصنوبر البحري والأحراش"),
       fuelLabel: "Subéraie côtière, pinède & zone humide",
       lfmcPct: kalaEco.lfmcPct,
       canopyCoverPct: kalaEco.canopyCoverPct,
@@ -236,6 +244,7 @@ export function CockpitIntelDesktop({
     downwindRosMMin,
     slopeDeg,
     hotspotsCount,
+    lang,
   ]);
 
   const activePlace =
@@ -259,11 +268,11 @@ export function CockpitIntelDesktop({
   }, [activePlace.detectionIncidentId]);
 
   return (
-    <div className="flex flex-1 flex-col gap-3 p-3.5 lg:px-5">
+    <div className="flex h-full min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3.5 lg:overflow-hidden lg:px-5">
       {/* Main Split: Vertical Places List with Photos (Left) + Detailed Infos (Right) */}
-      <div className="flex flex-1 flex-col gap-3 lg:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 lg:overflow-hidden lg:flex-row">
         {/* LEFT COLUMN: Vertical Places Selector (Tizi Ouzou & El Kala) */}
-        <aside className="flex w-full shrink-0 flex-col gap-3 lg:w-[296px]">
+        <aside className="flex w-full shrink-0 flex-col gap-3 lg:h-full lg:min-h-0 lg:w-[296px] lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
           {places.map((pl) => {
             const isSelected = pl.id === activePlace.id;
             return (
@@ -310,12 +319,13 @@ export function CockpitIntelDesktop({
                     {pl.speciesLabel}
                   </div>
                   <div className="flex w-full items-center justify-between font-light">
-                    <span>
-                      {pl.tempC.toFixed(0)}°C • {pl.windKmh} km/h • LFMC {pl.lfmcPct}%
-                    </span>
+                    <span>{pl.tempC.toFixed(0)}°C • {pl.windKmh} km/h</span>
                     <span className="font-semibold text-[#F6D583]">
-                      FWI {pl.fwi}
+                      {tr(lang, "Danger feu", "Fire danger", "خطر الحريق")} {pl.fwi}
                     </span>
+                  </div>
+                  <div className="truncate text-[9px] text-white/75">
+                    {pl.lfmcPct}% {tr(lang, "d’humidité du combustible vivant", "live fuel moisture content", "رطوبة الوقود النباتي الحي")}
                   </div>
                 </div>
               </button>
@@ -324,7 +334,7 @@ export function CockpitIntelDesktop({
         </aside>
 
         {/* RIGHT PANEL: Detailed Infos, Weather, 12h Chart, Threats & Detections */}
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-3 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
           {/* Place Header + 4 Weather Cards */}
           <div className="astro-glass flex flex-col gap-3 rounded-xl p-4">
             <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#E5B84B]/18 pb-3">
@@ -348,7 +358,7 @@ export function CockpitIntelDesktop({
                     onClick={() => onApplyPlacePresetToMap(activePlace.id)}
                     className="astro-btn-gold shrink-0 rounded-lg px-3 py-1 font-mono text-[10px] font-semibold"
                   >
-                    Appliquer sur la carte
+                    {tr(lang, "Appliquer ces données à la carte", "Apply these data to the map", "تطبيق هذه البيانات على الخريطة")}
                   </button>
                 )}
                 {activePlace.incidentId && (
@@ -359,7 +369,7 @@ export function CockpitIntelDesktop({
                     }
                     className="astro-well astro-hover shrink-0 rounded-lg px-3 py-1 font-mono text-[10px] font-medium text-[#F6D583]"
                   >
-                    Voir sur carte
+                    {tr(lang, "Localiser sur la carte", "Locate on the map", "تحديد الموقع على الخريطة")}
                   </button>
                 )}
               </div>
@@ -369,7 +379,7 @@ export function CockpitIntelDesktop({
               <div className="astro-well rounded-xl p-3">
                 <span className="flex items-center gap-1.5 text-[10px] font-light uppercase text-white">
                   <Thermometer className="h-3.5 w-3.5 text-[#FB923C]" />
-                  Température
+                  {tr(lang, "Température de l’air", "Air temperature", "درجة حرارة الهواء")}
                 </span>
                 <span className="mt-1 block text-[18px] font-semibold text-white">
                   {activePlace.tempC.toFixed(1)}°C
@@ -379,7 +389,7 @@ export function CockpitIntelDesktop({
               <div className="astro-well rounded-xl p-3">
                 <span className="flex items-center gap-1.5 text-[10px] font-light uppercase text-white">
                   <Droplets className="h-3.5 w-3.5 text-[#38BDF8]" />
-                  Humidité
+                  {tr(lang, "Humidité relative", "Relative humidity", "الرطوبة النسبية")}
                 </span>
                 <span
                   className={cn(
@@ -396,21 +406,20 @@ export function CockpitIntelDesktop({
               <div className="astro-well rounded-xl p-3">
                 <span className="flex items-center gap-1.5 text-[10px] font-light uppercase text-white">
                   <Wind className="h-3.5 w-3.5 text-[#F6D583]" />
-                  Vent / Rafales
+                  {tr(lang, "Vent et rafales", "Wind speed and gusts", "سرعة الرياح والهبات")}
                 </span>
                 <span className="mt-1 block text-[16px] font-semibold text-[#F6D583]">
                   {activePlace.windKmh} / {activePlace.gustKmh} km/h
                 </span>
                 <span className="text-[10px] font-light text-white">
-                  {compassDirection(activePlace.windFromDeg)} (
-                  {activePlace.windFromDeg}°)
+                  {lang === "fr" ? compassDirection(activePlace.windFromDeg) : tr(lang, "", ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][Math.round(activePlace.windFromDeg / 45) % 8], ["شمال", "شمال شرقي", "شرق", "جنوب شرقي", "جنوب", "جنوب غربي", "غرب", "شمال غربي"][Math.round(activePlace.windFromDeg / 45) % 8])} ({activePlace.windFromDeg}°)
                 </span>
               </div>
 
               <div className="astro-well rounded-xl p-3">
                 <span className="flex items-center gap-1.5 text-[10px] font-light uppercase text-white">
                   <Activity className="h-3.5 w-3.5 text-[#F59E0B]" />
-                  Indice feu
+                  {tr(lang, "Indice météorologique de danger d’incendie", "Fire Weather Index", "مؤشر طقس حرائق الغابات")}
                 </span>
                 <span
                   className={cn(
@@ -422,63 +431,63 @@ export function CockpitIntelDesktop({
                 </span>
                 <span className="text-[10px] font-light text-white">
                   {activePlace.fwi >= 45
-                    ? "Extrême"
+                    ? tr(lang, "Danger extrême", "Extreme danger", "خطر شديد جداً")
                     : activePlace.fwi >= 30
-                      ? "Élevé"
-                      : "Modéré"}
+                      ? tr(lang, "Danger élevé", "High danger", "خطر مرتفع")
+                      : tr(lang, "Danger modéré", "Moderate danger", "خطر متوسط")}
                 </span>
               </div>
             </div>
 
             {/* Tree Quality & Fire Spread Ecological Criteria */}
-            <div className="astro-well rounded-xl p-3.5">
-              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Trees className="h-4 w-4 text-[#4ADE80]" />
-                  <span className="font-display text-[12px] font-semibold text-white">
-                    Qualité des arbres &amp; Critères de propagation
+            <div className="astro-well rounded-xl p-4">
+              <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <Trees className="h-5 w-5 text-[#4ADE80]" />
+                  <span className="font-display text-[18px] font-semibold text-white">
+                    {tr(lang, "Santé des arbres et facteurs de propagation du feu", "Tree health and wildfire spread factors", "صحة الأشجار وعوامل انتشار الحريق")}
                   </span>
                 </div>
-                <span className="font-mono text-[10px] font-medium text-[#4ADE80]">
+                <span className="max-w-xl text-right font-mono text-[16px] font-semibold leading-snug text-[#4ADE80]">
                   {activePlace.speciesLabel}
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 font-mono text-[10px] tabular-nums sm:grid-cols-3 lg:grid-cols-6">
-                <div className="rounded-lg border border-white/10 bg-[#050814]/55 px-2.5 py-1.5">
-                  <div className="font-light text-white">Hum. foliaire</div>
-                  <div className="mt-0.5 font-semibold text-[#4ADE80]">
-                    {activePlace.lfmcPct}% LFMC
+              <div className="grid grid-cols-2 gap-2.5 font-mono tabular-nums sm:grid-cols-3 lg:grid-cols-6">
+                <div className="rounded-lg border border-white/10 bg-[#050814]/55 px-3 py-2.5">
+                  <div className="text-[12px] font-medium text-white">{tr(lang, "Humidité du feuillage vivant", "Live foliage moisture", "رطوبة الأوراق الحية")}</div>
+                  <div className="mt-1 text-[16px] font-semibold text-[#4ADE80]">
+                    {activePlace.lfmcPct}% {tr(lang, "d’humidité du combustible vivant", "live fuel moisture content", "رطوبة الوقود النباتي الحي")}
                   </div>
                 </div>
-                <div className="rounded-lg border border-white/10 bg-[#050814]/55 px-2.5 py-1.5">
-                  <div className="font-light text-white">Canopée</div>
-                  <div className="mt-0.5 font-semibold text-[#F6D583]">
+                <div className="rounded-lg border border-white/10 bg-[#050814]/55 px-3 py-2.5">
+                  <div className="text-[12px] font-medium text-white">{tr(lang, "Couverture de la canopée", "Tree canopy cover", "تغطية تيجان الأشجار")}</div>
+                  <div className="mt-1 text-[16px] font-semibold text-[#F6D583]">
                     {activePlace.canopyCoverPct}%
                   </div>
                 </div>
-                <div className="rounded-lg border border-white/10 bg-[#050814]/55 px-2.5 py-1.5">
-                  <div className="font-light text-white">Combustible</div>
-                  <div className="mt-0.5 font-semibold text-[#FB923C]">
-                    {activePlace.fuelLoadTHa.toFixed(1)} t/ha
+                <div className="rounded-lg border border-white/10 bg-[#050814]/55 px-3 py-2.5">
+                  <div className="text-[12px] font-medium text-white">{tr(lang, "Charge de combustible végétal", "Vegetation fuel load", "كمية الوقود النباتي")}</div>
+                  <div className="mt-1 text-[16px] font-semibold text-[#FB923C]">
+                    {activePlace.fuelLoadTHa.toFixed(1)} {tr(lang, "tonnes par hectare", "tonnes per hectare", "طن لكل هكتار")}
                   </div>
                 </div>
-                <div className="rounded-lg border border-white/10 bg-[#050814]/55 px-2.5 py-1.5">
-                  <div className="font-light text-white">Litière / Sol</div>
-                  <div className="mt-0.5 font-semibold text-white">
-                    {activePlace.litterDepthCm} cm
+                <div className="rounded-lg border border-white/10 bg-[#050814]/55 px-3 py-2.5">
+                  <div className="text-[12px] font-medium text-white">{tr(lang, "Profondeur de la litière au sol", "Ground litter depth", "عمق الفرشة النباتية")}</div>
+                  <div className="mt-1 text-[16px] font-semibold text-white">
+                    {activePlace.litterDepthCm} {tr(lang, "centimètres", "centimetres", "سنتيمتر")}
                   </div>
                 </div>
-                <div className="rounded-lg border border-white/10 bg-[#050814]/55 px-2.5 py-1.5">
-                  <div className="font-light text-white">Sécheresse</div>
-                  <div className="mt-0.5 font-semibold text-[#FCA5A5]">
+                <div className="rounded-lg border border-white/10 bg-[#050814]/55 px-3 py-2.5">
+                  <div className="text-[12px] font-medium text-white">{tr(lang, "Indice de sécheresse", "Drought index", "مؤشر الجفاف")}</div>
+                  <div className="mt-1 text-[16px] font-semibold text-[#FCA5A5]">
                     {Math.round(activePlace.drynessIndex * 100)}%
                   </div>
                 </div>
-                <div className="rounded-lg border border-white/10 bg-[#050814]/55 px-2.5 py-1.5">
-                  <div className="font-light text-white">Pente / ROS</div>
-                  <div className="mt-0.5 font-semibold text-[#38BDF8]">
-                    {activePlace.slopeDeg}° • {activePlace.rosMMin.toFixed(1)} m/m
+                <div className="rounded-lg border border-white/10 bg-[#050814]/55 px-3 py-2.5">
+                  <div className="text-[12px] font-medium text-white">{tr(lang, "Pente et vitesse de propagation", "Slope and fire spread rate", "الانحدار وسرعة انتشار الحريق")}</div>
+                  <div className="mt-1 text-[16px] font-semibold text-[#38BDF8]">
+                    {activePlace.slopeDeg}° • {activePlace.rosMMin.toFixed(1)} {tr(lang, "mètres par minute", "metres per minute", "متر في الدقيقة")}
                   </div>
                 </div>
               </div>
@@ -487,65 +496,152 @@ export function CockpitIntelDesktop({
 
           {/* 12h Weather Trajectory */}
           <div className="astro-glass rounded-xl p-4">
-            <div className="mb-2 flex items-center justify-between">
+            <div className="mb-3 flex items-center gap-2">
               <div className="flex items-center gap-2">
                 <CloudSun className="h-4 w-4 text-[#F6D583]" />
                 <h3 className="font-display text-[13px] font-medium text-white">
-                  Prévision Vent &amp; Humidité (12h) — {activePlace.name}
+                  {tr(lang, "Météo sur 12 heures", "12-hour weather forecast", "توقعات الطقس خلال 12 ساعة")} — {activePlace.name}
                 </h3>
               </div>
-              <span className="font-mono text-[10px] text-[#38BDF8]">
-                Seuil critique: Vent &gt; 35 km/h | HR &lt; 25%
-              </span>
             </div>
-            <div className="h-[180px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart
-                  data={weatherSeries}
-                  margin={{ top: 8, right: 10, left: -16, bottom: 0 }}
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+              {[
+                {
+                  key: "temperatureC",
+                  label: tr(lang, "Température", "Temperature", "درجة الحرارة"),
+                  name: tr(lang, "Température (°C)", "Temperature (°C)", "درجة الحرارة (°م)"),
+                  unit: "°C",
+                  color: "#FB923C",
+                  Icon: Thermometer,
+                  value: activePlace.tempC.toFixed(1),
+                  criticalY: null,
+                },
+                {
+                  key: "windSpeedKmh",
+                  label: tr(lang, "Vent", "Wind", "الرياح"),
+                  name: tr(lang, "Vent (km/h)", "Wind (km/h)", "الرياح (كم/س)"),
+                  unit: "km/h",
+                  color: "#F6D583",
+                  Icon: Wind,
+                  value: Math.round(activePlace.windKmh).toString(),
+                  criticalY: 35,
+                },
+                {
+                  key: "relativeHumidityPct",
+                  label: tr(lang, "Humidité", "Humidity", "الرطوبة"),
+                  name: tr(lang, "Humidité (%)", "Humidity (%)", "الرطوبة (%)"),
+                  unit: "%",
+                  color: "#38BDF8",
+                  Icon: Droplets,
+                  value: Math.round(activePlace.humidityPct).toString(),
+                  criticalY: 25,
+                },
+              ].map(
+                ({ key, label, name, unit, color, Icon, value, criticalY }) => (
+                <section
+                  key={key}
+                  aria-label={`Prévision ${label.toLowerCase()} sur 12 heures`}
+                  className="rounded-xl border border-white/10 bg-[#050814]/55 p-3"
                 >
-                  <CartesianGrid
-                    stroke="rgba(148,163,184,0.12)"
-                    strokeDasharray="3 3"
-                    vertical={false}
-                  />
-                  <XAxis
-                    dataKey="timeLabel"
-                    tick={{ fill: "#FFFFFF", fontSize: 10, fontWeight: 300 }}
-                    axisLine={{ stroke: "rgba(229,184,75,0.2)" }}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tick={{ fill: "#FFFFFF", fontSize: 10, fontWeight: 300 }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "rgba(7, 11, 24, 0.94)",
-                      borderColor: "rgba(229, 184, 75, 0.35)",
-                      borderRadius: "8px",
-                      fontSize: "11px",
-                    }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="windSpeedKmh"
-                    name="Vent (km/h)"
-                    stroke="#F6D583"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="relativeHumidityPct"
-                    name="Humidité (%)"
-                    stroke="#38BDF8"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="grid h-8 w-8 place-items-center rounded-lg border"
+                        style={{
+                          color,
+                          borderColor: `${color}45`,
+                          backgroundColor: `${color}12`,
+                        }}
+                      >
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <div>
+                        <div className="font-display text-[12px] font-medium text-white">
+                          {label}
+                        </div>
+                        <div className="font-mono text-[9px] text-white/55">
+                          {tr(lang, "Prévision 12 h", "12-hour forecast", "توقع 12 ساعة")}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="font-mono text-[15px] font-semibold" style={{ color }}>
+                      {value}
+                      <span className="ml-1 text-[10px] font-medium text-white/65">
+                        {unit}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="h-[150px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart
+                        data={weatherSeries}
+                        margin={{ top: 10, right: 10, left: 4, bottom: 0 }}
+                      >
+                        <CartesianGrid
+                          stroke="rgba(148,163,184,0.12)"
+                          strokeDasharray="3 3"
+                          vertical={false}
+                        />
+                        <XAxis
+                          dataKey="timeLabel"
+                          tick={{ fill: "#CBD5E1", fontSize: 10, fontWeight: 500 }}
+                          axisLine={{ stroke: "rgba(148,163,184,0.18)" }}
+                          tickLine={false}
+                          minTickGap={12}
+                        />
+                        <YAxis
+                          tick={{ fill: "#F8FAFC", fontSize: 12, fontWeight: 600 }}
+                          axisLine={false}
+                          tickLine={false}
+                          tickMargin={7}
+                          width={46}
+                          domain={["dataMin - 2", "dataMax + 2"]}
+                        />
+                        {criticalY !== null && (
+                          <ReferenceLine
+                            y={criticalY}
+                            stroke="#EF4444"
+                            strokeWidth={1.5}
+                            strokeDasharray="5 4"
+                            ifOverflow="extendDomain"
+                            label={{
+                              value: tr(lang, "Critique", "Critical", "حرج"),
+                              position: "insideTopRight",
+                              fill: "#FCA5A5",
+                              fontSize: 10,
+                              fontWeight: 600,
+                            }}
+                          />
+                        )}
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: "rgba(7, 11, 24, 0.96)",
+                            borderColor: `${color}65`,
+                            borderRadius: "8px",
+                            fontSize: "12px",
+                          }}
+                          itemStyle={{ color }}
+                          formatter={(tooltipValue) => [
+                            `${tooltipValue} ${unit}`,
+                            label,
+                          ]}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey={key}
+                          name={name}
+                          stroke={color}
+                          strokeWidth={2.5}
+                          dot={false}
+                          activeDot={{ r: 4, fill: color, stroke: "#050814", strokeWidth: 2 }}
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                </section>
+                )
+              )}
             </div>
           </div>
 
@@ -554,7 +650,7 @@ export function CockpitIntelDesktop({
             <div className="astro-glass rounded-xl p-4">
               <div className="mb-2.5 flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[#F6D583]">
                 <ShieldAlert className="h-3.5 w-3.5 text-[#EF4444]" />
-                <span>Zones Protégées</span>
+                <span>{tr(lang, "Zones protégées", "Protected zones", "المناطق المحمية")}</span>
               </div>
               <div className="space-y-2 font-mono text-[11px] tabular-nums">
                 {(
@@ -590,7 +686,11 @@ export function CockpitIntelDesktop({
                           {item.name}
                         </span>
                         <span className={item.colorClass}>
-                          {item.threat.criticality} • {item.threat.label}
+                          {item.threat.criticality === "CRITIQUE"
+                            ? tr(lang, "CRITIQUE", "CRITICAL", "حرج")
+                            : item.threat.criticality === "MENACÉE"
+                              ? tr(lang, "MENACÉE", "THREATENED", "مهددة")
+                              : tr(lang, "SURVEILLÉE", "MONITORED", "تحت المراقبة")} • {item.threat.label}
                         </span>
                       </div>
                       {inDanger && (
@@ -598,7 +698,7 @@ export function CockpitIntelDesktop({
                           <span className="inline-flex items-center gap-1 font-medium text-[#4ADE80]">
                             <CheckCircle2 className="h-3 w-3 shrink-0" />
                             <span>
-                              Notifié{notif ? ` ×${notif.count}` : ""}
+                              {tr(lang, "Notifié", "Notified", "تم الإبلاغ")}{notif ? ` ×${notif.count}` : ""}
                               {notif?.lastSentAt
                                 ? ` • ${notif.lastSentAt}`
                                 : ""}
@@ -613,7 +713,7 @@ export function CockpitIntelDesktop({
                               className="inline-flex items-center gap-1 rounded-md bg-[#EF4444] px-2 py-0.5 text-[9px] font-bold text-white transition hover:bg-[#DC2626] active:scale-95"
                             >
                               <BellRing className="h-2.5 w-2.5" />
-                              <span>Signaler encore</span>
+                              <span>{tr(lang, "Signaler encore", "Send alert again", "إرسال التنبيه مجدداً")}</span>
                             </button>
                           )}
                         </div>
@@ -629,7 +729,7 @@ export function CockpitIntelDesktop({
               <div className="mb-2.5 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[#F6D583]">
                   <Crosshair className="h-3.5 w-3.5 text-[#E5B84B]" />
-                  <span>Drone Reconnaissance</span>
+                  <span>{tr(lang, "Reconnaissance par drone", "Drone reconnaissance", "استطلاع بالطائرة المسيرة")}</span>
                 </div>
                 <span
                   className={cn(
@@ -665,7 +765,7 @@ export function CockpitIntelDesktop({
                         {batteryPct}%
                       </div>
                       <div className="text-[9px] font-light text-white">
-                        Batterie
+                        {tr(lang, "Batterie", "Battery", "البطارية")}
                       </div>
                     </div>
                   </div>
@@ -676,7 +776,7 @@ export function CockpitIntelDesktop({
                         {droneSpeedKmh} km/h
                       </div>
                       <div className="text-[9px] font-light text-white">
-                        Alt {droneAltM} m
+                        {tr(lang, "Altitude", "Altitude", "الارتفاع")} {droneAltM} m
                       </div>
                     </div>
                   </div>
@@ -687,7 +787,7 @@ export function CockpitIntelDesktop({
                         {droneCoveragePct}%
                       </div>
                       <div className="text-[9px] font-light text-white">
-                        Couverture
+                        {tr(lang, "Couverture", "Coverage", "التغطية")}
                       </div>
                     </div>
                   </div>
@@ -698,7 +798,7 @@ export function CockpitIntelDesktop({
                         {droneScannedHa !== null ? `${droneScannedHa} ha` : "—"}
                       </div>
                       <div className="text-[9px] font-light text-white">
-                        Scannée
+                        {tr(lang, "Surface analysée", "Area scanned", "المساحة الممسوحة")}
                       </div>
                     </div>
                   </div>
@@ -710,7 +810,7 @@ export function CockpitIntelDesktop({
                           {formatFlightDuration(flightElapsedSec)}
                         </div>
                         <div className="text-[9px] font-light text-white">
-                          Temps de vol
+                          {tr(lang, "Temps de vol", "Flight time", "مدة الطيران")}
                         </div>
                       </div>
                     </div>
@@ -729,7 +829,7 @@ export function CockpitIntelDesktop({
               <div className="mb-2.5 flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-[#F6D583]">
                 <span className="flex items-center gap-1.5">
                   <Satellite className="h-3.5 w-3.5" />
-                  Détections Satellites
+                  {tr(lang, "Détections satellitaires", "Satellite detections", "الرصد بالأقمار الصناعية")}
                 </span>
                 <AlertTriangle className="h-3.5 w-3.5 text-[#F59E0B]" />
               </div>
@@ -755,7 +855,7 @@ export function CockpitIntelDesktop({
               <div className="mb-2.5 flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider text-[#F6D583]">
                 <span className="flex items-center gap-1.5">
                   <Clock className="h-3.5 w-3.5 text-[#4ADE80]" />
-                  <span>Historique signaux</span>
+                  <span>{tr(lang, "Historique des alertes", "Alert history", "سجل التنبيهات")}</span>
                 </span>
                 {onResendPlaceAlert && (
                   <button
@@ -768,7 +868,7 @@ export function CockpitIntelDesktop({
                     className="inline-flex items-center gap-1 rounded-md bg-[#EF4444] px-2 py-0.5 text-[9px] font-bold normal-case tracking-normal text-white transition hover:bg-[#DC2626] active:scale-95"
                   >
                     <BellRing className="h-2.5 w-2.5" />
-                    <span>Signaler</span>
+                    <span>{tr(lang, "Signaler", "Send alert", "إرسال تنبيه")}</span>
                   </button>
                 )}
               </div>
@@ -793,7 +893,9 @@ export function CockpitIntelDesktop({
                                 : "text-[#FCA5A5]"
                             )}
                           >
-                            {entry.triggerType === "AUTO" ? "AUTO" : "RELANCE"}
+                            {entry.triggerType === "AUTO"
+                              ? tr(lang, "AUTOMATIQUE", "AUTOMATIC", "تلقائي")
+                              : tr(lang, "RELANCE", "RESENT", "إعادة إرسال")}
                           </span>
                           <span>• ×{entry.attempt}</span>
                         </div>

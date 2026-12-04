@@ -6,6 +6,7 @@ import {
   Battery,
   Clock,
   Crosshair,
+  FileDown,
   Gauge,
   LocateFixed,
   PanelRightClose,
@@ -15,7 +16,7 @@ import {
   RotateCcw,
   Scan,
 } from "lucide-react";
-import type { CockpitCopy } from "@/lib/i18n";
+import type { CockpitCopy, UILang } from "@/lib/i18n";
 import { cn, formatFlightDuration } from "@/lib/utils";
 import type { DroneTelemetrySnapshot } from "@/services/droneApi";
 import type { LatLon } from "@/types/wildfire";
@@ -29,7 +30,9 @@ type MissionPhase =
   | "COMPLETED";
 
 interface DroneMissionSidebarProps {
+  lang: UILang;
   copy: CockpitCopy;
+  onExport: () => void;
   open: boolean;
   onToggleOpen: () => void;
   missionId: string | null;
@@ -50,7 +53,9 @@ interface DroneMissionSidebarProps {
 }
 
 export function DroneMissionSidebar({
+  lang,
   copy,
+  onExport,
   open,
   onToggleOpen,
   missionId,
@@ -69,6 +74,8 @@ export function DroneMissionSidebar({
   flightElapsedSec,
   totalFlightSec,
 }: DroneMissionSidebarProps) {
+  const dt = (fr: string, en: string, ar: string) =>
+    lang === "en" ? en : lang === "ar" ? ar : fr;
   const speedKmh = telemetry ? Math.round(telemetry.speed_ms * 3.6) : 65;
   const altM = telemetry?.altitude_amsl_m
     ? Math.round(telemetry.altitude_amsl_m)
@@ -81,8 +88,8 @@ export function DroneMissionSidebar({
         <button
           type="button"
           onClick={onToggleOpen}
-          title="Afficher le panneau drone"
-          aria-label="Afficher le panneau drone"
+          title={dt("Afficher le panneau drone", "Show drone panel", "إظهار لوحة الطائرة المسيرة")}
+          aria-label={dt("Afficher le panneau drone", "Show drone panel", "إظهار لوحة الطائرة المسيرة")}
           className="astro-well astro-hover flex h-8 w-8 items-center justify-center rounded-lg text-[#F6D583]"
         >
           <PanelRightOpen className="h-4 w-4" />
@@ -128,6 +135,16 @@ export function DroneMissionSidebar({
         <div className="flex items-center gap-1.5">
           <button
             type="button"
+            onClick={onExport}
+            title={copy.exportPdf}
+            aria-label={copy.exportPdf}
+            className="astro-well astro-hover inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-[10px] font-medium text-[#7DD3FC]"
+          >
+            <FileDown className="h-3.5 w-3.5" />
+            PDF
+          </button>
+          <button
+            type="button"
             onClick={onReturnToBase}
             title="Return-to-Base (RTB)"
             className="astro-well astro-hover inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-[10px] text-[#F6D583]"
@@ -138,8 +155,8 @@ export function DroneMissionSidebar({
           <button
             type="button"
             onClick={onToggleOpen}
-            title="Masquer à droite"
-            aria-label="Masquer le panneau drone"
+            title={dt("Masquer le panneau drone", "Hide drone panel", "إخفاء لوحة الطائرة المسيرة")}
+            aria-label={dt("Masquer le panneau drone", "Hide drone panel", "إخفاء لوحة الطائرة المسيرة")}
             className="astro-well astro-hover flex h-7 w-7 items-center justify-center rounded-lg text-[#F6D583]"
           >
             <PanelRightClose className="h-3.5 w-3.5" />
@@ -184,7 +201,9 @@ export function DroneMissionSidebar({
               <Play className="h-3 w-3" />
             )}
             <span>
-              {missionDecision === "SIMULATED_GO" ? "GO (simulé)" : "NO GO"}
+              {missionDecision === "SIMULATED_GO"
+                ? dt("GO (simulé)", "GO (simulated)", "انطلاق (محاكاة)")
+                : dt("PAS DE DÉPART", "NO GO", "لا انطلاق")}
             </span>
           </button>
         </div>
@@ -194,13 +213,13 @@ export function DroneMissionSidebar({
       <div className="astro-well rounded-xl p-2.5">
         <div className="flex items-center justify-between font-mono text-[10px]">
           <span className="font-light uppercase tracking-wider text-white">
-            Couverture
+            {dt("Couverture", "Coverage", "التغطية")}
           </span>
           <div className="flex items-baseline gap-1.5 tabular-nums">
             <span className="text-[15px] font-semibold text-[#38BDF8]">
               {displayCoveragePct} %
             </span>
-            <span className="text-[9px] text-[#4ADE80]">Foyer</span>
+            <span className="text-[9px] text-[#4ADE80]">{dt("Foyer", "Fire area", "منطقة الحريق")}</span>
           </div>
         </div>
         <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#1E293B]">
@@ -214,8 +233,8 @@ export function DroneMissionSidebar({
       {/* Icon-Only Telemetry Grid: Battery / Speed / Position / Scanned Area */}
       <div className="grid grid-cols-2 gap-1.5 font-mono tabular-nums">
         <div
-          title="Batterie"
-          aria-label="Batterie"
+          title={dt("Batterie", "Battery", "البطارية")}
+          aria-label={dt("Batterie", "Battery", "البطارية")}
           className="astro-well flex items-center gap-2 rounded-xl px-2.5 py-2"
         >
           <div
@@ -248,8 +267,8 @@ export function DroneMissionSidebar({
         </div>
 
         <div
-          title="Vitesse"
-          aria-label="Vitesse"
+          title={dt("Vitesse", "Speed", "السرعة")}
+          aria-label={dt("Vitesse", "Speed", "السرعة")}
           className="astro-well flex items-center gap-2 rounded-xl px-2.5 py-2"
         >
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white">
@@ -266,8 +285,8 @@ export function DroneMissionSidebar({
         </div>
 
         <div
-          title="Position"
-          aria-label="Position"
+          title={dt("Position", "Position", "الموقع")}
+          aria-label={dt("Position", "Position", "الموقع")}
           className="astro-well flex items-center gap-2 rounded-xl px-2.5 py-2"
         >
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white">
@@ -290,8 +309,8 @@ export function DroneMissionSidebar({
         </div>
 
         <div
-          title="Zone scannée"
-          aria-label="Zone scannée"
+          title={dt("Zone analysée", "Scanned area", "المساحة الممسوحة")}
+          aria-label={dt("Zone analysée", "Scanned area", "المساحة الممسوحة")}
           className="astro-well flex items-center gap-2 rounded-xl px-2.5 py-2"
         >
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#38BDF8]/14 text-[#38BDF8]">
