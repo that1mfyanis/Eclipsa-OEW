@@ -118,6 +118,7 @@ Other rules:
 
   In every case the connection stays open.
 - **Error closes:** 4404 unknown mission, 4409 scenario or revision mismatch, 4400 invalid `since`.
+- **Slow client (added 2026-12-04):** each client has a bounded queue (`SUBSCRIBER_QUEUE_MAX` = 1024 messages). When a client falls that far behind, further messages are dropped for it (the simulation is never blocked), the queued ones are still delivered, then the server sends `error SUBSCRIBER_TOO_SLOW` with `run` and `resume_since` and closes with code **1013**. Reconnecting with `?since=<resume_since>` continues from the telemetry history with no gap.
 - **Disconnect:** the subscriber is removed and the simulation continues.
 
 ## Baseline B check (overrides available=true, battery 100 %, headless)

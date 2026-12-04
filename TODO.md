@@ -74,6 +74,10 @@ Legend: `[x]` done and verified · `[ ]` pending · `[!]` blocked
 - [x] Independent drone audit against the organizer zip (20 checks, `docs/drone_requirements_audit.md`)
 - [x] CDC checklist one by one on `data/` (`backend/scripts/drone_checklist.py`): 36/37 PASS
 - [x] Priority sector flown first when the battery is short (M9 ranking; approved and done 2026-12-04); checklist 37/37
+- [x] Read-only M8–M11 audit (verdict IMPLEMENTED_BUT_NOT_FULLY_VERIFIED); corrections G1, G3, G4 applied after approval; 275/275 tests
+- [ ] G2 (decision): keep missing gust as a flag only, or make it UNKNOWN (`require_gust_check`)
+- [ ] G5 (optional): normalize the remaining area before validation in `replan` (as `sorties._plannable_ll`)
+- [ ] G6 (optional): start sortie k of `/coverage/sorties` as an M10 mission
 - [ ] User review of the additions and the demo
 - [ ] Not possible without M1–M3: confidence map, uncertainty-driven sector scanning
 
@@ -81,3 +85,17 @@ Legend: `[x]` done and verified · `[ ]` pending · `[!]` blocked
 - [ ] Nested M0 e2e test expects raw files under `Desktop/track2_earthwatch/data/raw/`
 - [ ] Root `README.md` run instructions
 - [ ] Remove the empty `backend/tools/` directory
+
+## Post-merge review (2026-12-04)
+- [x] Review the merge of origin/main into salah; restore `PROJECT_CONTEXT.md`, drone `.gitignore` entries, M0 schema checks, checklist on `data/clean`, frontend exclusions in drone tests, exact P3 metrics test
+- [x] Decision: restore `data/clean` to exact B bytes from `data/derived/m0_repro_b/clean` and add `data/clean/** -text` to `.gitattributes`
+- [x] Frontend scenario calls now use the drone API contract (`event_type`, m/s) in `frontend/services/droneApi.ts`; no backend change
+- [ ] Specification: P3 score weights and thresholds (teammate-owned)
+- [ ] Unresolved requirement: Darija note on the route / priority sector (clarify with the team before implementing)
+- [ ] Commit the merge (Salah only as author)
+
+- [x] Integration: alert metrics mapped to the Settings counters in `frontend/services/api.ts`
+- [x] Integration: simulation calls get a 60 s timeout (`SIMULATION_TIMEOUT_MS`)
+- [ ] Not verified: the time limit of the Next.js `/backend` rewrite proxy (Next 16.5 not installed)
+- [ ] P2 (teammate): live weather / terrain return 500 instead of a clear error when Open-Meteo is unreachable
+- [ ] Not verified: frontend UI itself (no `node_modules`), live Open-Meteo calls, both servers running together

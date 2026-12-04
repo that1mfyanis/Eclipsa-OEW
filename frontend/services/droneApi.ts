@@ -115,17 +115,32 @@ export interface LaunchWindowsResponse {
   quality_flags: string[];
 }
 
+/** GET /api/v1/scenarios/{id}/diff of the drone API (M11). */
 export interface DroneScenarioDiff {
   scenario_id: string;
-  from_revision: string;
-  to_revision: string;
-  events_applied: Array<{
+  before_revision_id: string;
+  after_revision_id: string;
+  direction: "forward" | "backward";
+  events_between: Array<{
     event_id: string;
-    kind: string;
-    payload: Record<string, unknown>;
+    sequence: number;
+    event_type: string;
+    effective_at: string;
+    revision_id: string;
   }>;
-  changes: Array<Record<string, unknown>>;
+  inputs: Array<Record<string, unknown>>;
+  outputs: Array<Record<string, unknown>>;
+  summary: Record<string, number>;
+  current_revision_id: string;
+  disclaimer: string;
 }
+
+// Scenario events sent by the cockpit. The event types and payload fields are the drone
+// API's (backend/app/modules/scenarios/events.py, PAYLOADS); every event is SYNTHETIC.
+const COCKPIT_EVENT_SOURCE = {
+  provenance: "cockpit_operator_input",
+  data_classification: "SYNTHETIC",
+} as const;
 
 const DRONE_API_BASE = process.env.NEXT_PUBLIC_DRONE_API_URL ?? "/drone-api";
 const DRONE_WS_BASE =
@@ -429,12 +444,14 @@ export const DroneApi = {
           targets: [{ incident_id: params.incidentId, depot_id: params.depotId }],
           events: [
             {
-              kind: "depot_availability",
+              event_type: "DEPOT_AVAILABILITY_CHANGE",
               payload: { depot_id: params.depotId, available: true },
+              ...COCKPIT_EVENT_SOURCE,
             },
             {
-              kind: "depot_battery",
+              event_type: "BATTERY_STATE_CHANGE",
               payload: { depot_id: params.depotId, battery_pct: params.batteryPct },
+              ...COCKPIT_EVENT_SOURCE,
             },
           ],
         }),
@@ -448,11 +465,13 @@ export const DroneApi = {
       {
         method: "POST",
         body: JSON.stringify({
-          kind: "wind_override",
+          event_type: "WIND_VECTOR_CHANGE",
           payload: {
-            wind_speed_kmh: params.windSpeedKmh,
-            wind_from_deg: params.windFromDeg,
+            // The drone API takes the speed in m/s and the "from" bearing in [0, 360).
+            wind_speed_ms: params.windSpeedKmh / 3.6,
+            wind_from_deg: ((params.windFromDeg % 360) + 360) % 360,
           },
+          ...COCKPIT_EVENT_SOURCE,
         }),
       }
     );

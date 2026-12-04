@@ -57,10 +57,27 @@ router = APIRouter(prefix="/api/v1/missions", tags=["missions (simulation only)"
 
 
 # ---------------------------------------------------------------------------- sessions
+SUBSCRIBER_QUEUE_MAX = 1024   # messages waiting for one WebSocket client before it is declared too slow
+
+
 @dataclass(eq=False)
 class _Subscriber:
+    """One WebSocket client. Its queue is bounded: when a client falls ``SUBSCRIBER_QUEUE_MAX``
+    messages behind, further messages are dropped (never blocking the simulation), the queued
+    ones are still delivered, then the socket is closed with code 1013 and ``resume_since`` so
+    the client can reconnect and read the rest from the telemetry history (nothing is lost)."""
     loop: asyncio.AbstractEventLoop
     queue: asyncio.Queue
+    overflowed: bool = False
+
+    def offer(self, msg: dict):
+        """Runs on the subscriber's own event loop (scheduled with ``call_soon_threadsafe``)."""
+        if self.overflowed:
+            return
+        try:
+            self.queue.put_nowait(msg)
+        except asyncio.QueueFull:
+            self.overflowed = True
 
 
 @dataclass(eq=False)
@@ -79,7 +96,7 @@ class MissionSession:
         msg = ({"type": "telemetry", "data": payload.model_dump(mode="json")} if kind == "telemetry"
                else {"type": kind, **payload})
         for sub in list(self.subscribers):
-            sub.loop.call_soon_threadsafe(sub.queue.put_nowait, msg)
+            sub.loop.call_soon_threadsafe(sub.offer, msg)
 
     def pacing(self) -> SimulationConfig:
         cfg = self.sim.config
@@ -234,7 +251,8 @@ async def create_mission(req: CreateMissionRequest):
                             revision_id=st.baseline.revision_id)
     except CoveragePlanningError as exc:
         raise ApiError(422, "COVERAGE_PLANNING_FAILED", str(exc), exc.details)
-    sim = _sim_call(build_simulation, cov, geometry, depot, req.overrides, req.feasibility_config, req.simulation)
+    sim = _sim_call(lambda: build_simulation(cov, geometry, depot, req.overrides, req.feasibility_config,
+                                             req.simulation, priority_geometry=req.priority_geometry))
     sess = REGISTRY.get(sim.mission.mission_id)
     if sess is None:          # identical inputs -> identical mission id: return the existing session
         sess = REGISTRY[sim.mission.mission_id] = MissionSession(sim)
@@ -359,15 +377,17 @@ async def telemetry_ws(websocket: WebSocket, mission_id: str, since: int = 0,
         await websocket.close(code=4400)
         return
 
-    sub = _Subscriber(asyncio.get_running_loop(), asyncio.Queue())
+    sub = _Subscriber(asyncio.get_running_loop(), asyncio.Queue(maxsize=SUBSCRIBER_QUEUE_MAX))
     sess.subscribers.add(sub)              # subscribe before reading history: no gap, duplicates skipped
     lock = asyncio.Lock()
+    close_code = 1000
 
     async def send(msg):
         async with lock:
             await websocket.send_json(msg)
 
     async def sender():
+        nonlocal close_code
         sim = sess.sim
         await send({"type": "hello", "mission_id": mission_id, "scenario_id": m.scenario_id,
                     "revision_id": m.revision_id, "run": sim.run, "state": sim.state.value,
@@ -380,6 +400,15 @@ async def telemetry_ws(websocket: WebSocket, mission_id: str, since: int = 0,
             await send({"type": "end", "state": sim.state.value})
             return
         while True:
+            if sub.overflowed and sub.queue.empty():
+                # client too slow: everything queued was delivered; the rest stays in the history
+                close_code = 1013
+                resume = last + 1 if sess.sim.run == run else 0
+                await send({"type": "error", "code": "SUBSCRIBER_TOO_SLOW",
+                            "message": f"more than {sub.queue.maxsize} messages behind; reconnect with "
+                                       f"since={resume} to continue from the telemetry history",
+                            "run": sess.sim.run, "resume_since": resume})
+                return
             msg = await sub.queue.get()
             if msg["type"] == "restart":
                 run, last = msg["run"], -1
@@ -429,6 +458,6 @@ async def telemetry_ws(websocket: WebSocket, mission_id: str, since: int = 0,
                 await t
         if tasks[0] in done and tasks[0].exception() is None:
             with contextlib.suppress(Exception):
-                await websocket.close(code=1000)
+                await websocket.close(code=close_code)
     finally:
         sess.subscribers.discard(sub)

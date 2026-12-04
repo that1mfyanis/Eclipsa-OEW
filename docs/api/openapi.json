@@ -2069,6 +2069,18 @@
             ],
             "title": "Planned Covered Area M2"
           },
+          "priority_geometry": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority Geometry"
+          },
           "provenance": {
             "$ref": "#/components/schemas/Provenance"
           },
