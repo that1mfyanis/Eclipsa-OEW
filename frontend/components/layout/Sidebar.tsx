@@ -71,16 +71,16 @@ export function Sidebar() {
           href="/"
           className="flex items-center gap-2.5 text-left focus:outline-none"
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#7DD3FC]/25 bg-[#111C34]/75 text-[#38BDF8] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E5B84B]/40 bg-[#0D1426]/65 text-[#F6D583] shadow-[inset_0_1px_0_rgba(246,213,131,0.18),0_0_14px_rgba(229,184,75,0.12)]">
             <MapPin className="h-4 w-4" />
           </div>
           {!sidebarCollapsed && (
             <div className="min-w-0">
               <span className="font-display block text-[13px] font-semibold tracking-[0.12em] text-[#E2E8F0]">
-                FORESTGUARD
+                M7ARI9
               </span>
               <p className="truncate font-mono text-[9px] uppercase tracking-[0.14em] text-[#64748B]">
-                OBSERVATORY EOC
+                ORBITAL EARLY WARNING
               </p>
             </div>
           )}
@@ -91,14 +91,14 @@ export function Sidebar() {
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-2.5 py-3">
         <Link
           href="/cockpit"
-          className="mb-2.5 flex items-center justify-between rounded-lg border border-[#7DD3FC]/25 bg-[#101A3A]/70 px-2.5 py-2 text-[12px] font-medium text-[#38BDF8] transition-colors hover:border-[#38BDF8]/45 hover:bg-[#172554]/80"
+          className="mb-2.5 flex items-center justify-between rounded-lg border border-[#E5B84B]/25 bg-[#E5B84B]/10 px-2.5 py-2 text-[12px] font-medium text-[#F6D583] transition-colors hover:border-[#F6D583]/45 hover:bg-[#E5B84B]/15"
         >
           <span className="flex items-center gap-2">
             <Radar className="h-4 w-4 shrink-0" />
-            {!sidebarCollapsed && <span>Cockpit OEW</span>}
+            {!sidebarCollapsed && <span>Cockpit M7ARI9</span>}
           </span>
           {!sidebarCollapsed && (
-            <span className="font-mono text-[10px] text-[#7DD3FC]">LIVE</span>
+            <span className="font-mono text-[10px] text-[#F6D583]">LIVE</span>
           )}
         </Link>
 
@@ -121,18 +121,18 @@ export function Sidebar() {
               className={cn(
                 "group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors",
                 isActive
-                  ? "border border-[#7DD3FC]/20 bg-[#111C34]/75 text-[#E2E8F0]"
+                  ? "border border-[#E5B84B]/20 bg-[#E5B84B]/10 text-[#F8FAFC]"
                   : "border border-transparent text-[#94A3B8] hover:bg-[#1E2D4B]/35 hover:text-[#E2E8F0]"
               )}
             >
               {isActive && (
-                <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r bg-[#38BDF8]" />
+                <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r bg-[#E5B84B]" />
               )}
               <Icon
                 className={cn(
                   "h-4 w-4 shrink-0",
                   isActive
-                    ? "text-[#38BDF8]"
+                    ? "text-[#F6D583]"
                     : "text-[#64748B] group-hover:text-[#94A3B8]"
                 )}
               />

@@ -22,7 +22,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   } = useCommandStore();
 
   return (
-    <div className="min-h-screen text-[#E2E8F0]">
+    <div className="workspace-cockpit-theme min-h-screen text-[#E2E8F0]">
       <Sidebar />
       <div
         className={cn(
@@ -33,7 +33,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         <Topbar />
 
         {/* Subtle Truthfulness & Backend Link Banner */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#94A3B8]/13 bg-[#080D1B]/70 px-4 py-1.5 text-[11px] text-[#94A3B8] backdrop-blur-md lg:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5B84B]/15 bg-[#060A16]/60 px-4 py-1.5 text-[11px] text-[#94A3B8] backdrop-blur-xl lg:px-5">
           <div className="flex items-center gap-2">
             <span
               className={cn(
