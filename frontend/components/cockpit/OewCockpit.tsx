@@ -1168,24 +1168,6 @@ export function OewCockpit() {
                 })()}
             </div>
           </div>
-
-          {/* Alertes Pills */}
-          <div className="pb-1">
-            <h3 className="mb-2 font-mono text-[11px] uppercase tracking-wider text-[#94A3B8]">
-              {copy.rightPanel.alerts}
-            </h3>
-            <div className="flex flex-wrap gap-1.5 font-mono text-[10px] font-medium">
-              <span className="rounded-md border border-[#E5B84B]/35 bg-[#E5B84B]/15 px-2 py-0.5 text-[#F6D583]">
-                NEW
-              </span>
-              <span className="rounded-md border border-[#F59E0B]/35 bg-[#F59E0B]/12 px-2 py-0.5 text-[#FCD34D]">
-                ESCALATED
-              </span>
-              <span className="rounded-md border border-[#EF4444]/35 bg-[#EF4444]/15 px-2 py-0.5 text-[#FCA5A5]">
-                ZONE_THREATENED
-              </span>
-            </div>
-          </div>
         </aside>
         ) : (
           <div className="astro-glass flex shrink-0 items-center justify-between rounded-xl p-2 lg:order-first lg:w-11 lg:flex-col lg:py-3">
