@@ -25,7 +25,8 @@ import pyarrow.parquet as pq
 from shapely.geometry import shape
 
 ROOT = Path(__file__).resolve().parents[4]
-DEFAULT_BUNDLE = ROOT / "Desktop/track2_earthwatch/data/clean"
+_LEGACY_BUNDLE = ROOT / "Desktop/track2_earthwatch/data/clean"
+DEFAULT_BUNDLE = _LEGACY_BUNDLE if (_LEGACY_BUNDLE / "manifest.json").exists() else ROOT / "data/clean"
 DEFAULT_RAW = ROOT / "data/raw"
 EXPECTED_MANIFEST_SHA256 = "51f04a4042aed325ac5b2297ab68318b4749648f69f479150508bf08a094c608"
 EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()

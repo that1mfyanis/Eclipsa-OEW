@@ -1,0 +1,205 @@
+{
+  "features": [
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              4.35,
+              36.7
+            ],
+            [
+              4.48,
+              36.7
+            ],
+            [
+              4.48,
+              36.78
+            ],
+            [
+              4.35,
+              36.78
+            ],
+            [
+              4.35,
+              36.7
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "id": "GF-01",
+      "properties": {
+        "as_of": "2026-12-01T23:00:00Z",
+        "category": "Forest",
+        "generated_at": "2026-12-01T23:00:00Z",
+        "id": "GF-01",
+        "model_version": "m0.1",
+        "name": "Yakouren Cedar Forest Reserve",
+        "population_estimate": null,
+        "priority": "CRITICAL",
+        "provenance": {
+          "collection": "zones",
+          "file": "geofences_and_uav_depots.json",
+          "row": 1
+        },
+        "quality_flags": [],
+        "revision": 0,
+        "scenario_id": "baseline",
+        "source": "geofences_and_uav_depots.json"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              4.34,
+              36.72
+            ],
+            [
+              4.4,
+              36.72
+            ],
+            [
+              4.4,
+              36.76
+            ],
+            [
+              4.34,
+              36.76
+            ],
+            [
+              4.34,
+              36.72
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "id": "GF-02",
+      "properties": {
+        "as_of": "2026-12-01T23:00:00Z",
+        "category": "Hospital_Town",
+        "generated_at": "2026-12-01T23:00:00Z",
+        "id": "GF-02",
+        "model_version": "m0.1",
+        "name": "Azazga Hospital & Municipality",
+        "population_estimate": null,
+        "priority": "CRITICAL",
+        "provenance": {
+          "collection": "zones",
+          "file": "geofences_and_uav_depots.json",
+          "row": 2
+        },
+        "quality_flags": [],
+        "revision": 0,
+        "scenario_id": "baseline",
+        "source": "geofences_and_uav_depots.json"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              8.4,
+              36.78
+            ],
+            [
+              8.55,
+              36.78
+            ],
+            [
+              8.55,
+              36.88
+            ],
+            [
+              8.4,
+              36.88
+            ],
+            [
+              8.4,
+              36.78
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "id": "GF-03",
+      "properties": {
+        "as_of": "2026-12-01T23:00:00Z",
+        "category": "Forest",
+        "generated_at": "2026-12-01T23:00:00Z",
+        "id": "GF-03",
+        "model_version": "m0.1",
+        "name": "El Kala Biosphere & Wetlands",
+        "population_estimate": null,
+        "priority": "HIGH",
+        "provenance": {
+          "collection": "zones",
+          "file": "geofences_and_uav_depots.json",
+          "row": 3
+        },
+        "quality_flags": [],
+        "revision": 0,
+        "scenario_id": "baseline",
+        "source": "geofences_and_uav_depots.json"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              1.55,
+              36.1
+            ],
+            [
+              1.66,
+              36.1
+            ],
+            [
+              1.66,
+              36.18
+            ],
+            [
+              1.55,
+              36.18
+            ],
+            [
+              1.55,
+              36.1
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "id": "GF-04",
+      "properties": {
+        "as_of": "2026-12-01T23:00:00Z",
+        "category": "Forest",
+        "generated_at": "2026-12-01T23:00:00Z",
+        "id": "GF-04",
+        "model_version": "m0.1",
+        "name": "Ouarsenis Cedar Sanctuary",
+        "population_estimate": null,
+        "priority": "HIGH",
+        "provenance": {
+          "collection": "zones",
+          "file": "geofences_and_uav_depots.json",
+          "row": 4
+        },
+        "quality_flags": [],
+        "revision": 0,
+        "scenario_id": "baseline",
+        "source": "geofences_and_uav_depots.json"
+      },
+      "type": "Feature"
+    }
+  ],
+  "type": "FeatureCollection"
+}
