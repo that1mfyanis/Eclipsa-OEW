@@ -25,7 +25,6 @@ import {
   computeDirectionalRosMMin,
   computePolygonAreaHa,
   estimateZoneThreat,
-  formatAreaHa,
   type FireEnvConditions,
   type FuelClass,
 } from "@/lib/fireSpreadModel";
@@ -1004,37 +1003,8 @@ export function OewCockpit() {
             </div>
           </div>
 
-          {/* Menaces & Forecast Surfaces */}
+          {/* Menaces */}
           <div className="border-b border-[#E5B84B]/18 pb-3">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
-                Surfaces (+1h / +3h / +6h)
-              </span>
-              <span className="font-mono text-[10px] text-[#F6D583] tabular-nums">
-                {downwindRosMMin.toFixed(1)} m/min
-              </span>
-            </div>
-            <div className="mb-3 grid grid-cols-3 gap-1.5 font-mono text-[10px] tabular-nums">
-              <div className="astro-well rounded-lg px-2 py-1 text-center">
-                <div className="text-[9px] text-[#94A3B8]">+1h</div>
-                <div className="font-semibold text-[#38BDF8]">
-                  {formatAreaHa(spreadAreasHa.h1)}
-                </div>
-              </div>
-              <div className="astro-well rounded-lg px-2 py-1 text-center">
-                <div className="text-[9px] text-[#94A3B8]">+3h</div>
-                <div className="font-semibold text-[#22D3EE]">
-                  {formatAreaHa(spreadAreasHa.h3)}
-                </div>
-              </div>
-              <div className="astro-well rounded-lg px-2 py-1 text-center">
-                <div className="text-[9px] text-[#94A3B8]">+6h</div>
-                <div className="font-semibold text-[#F6D583]">
-                  {formatAreaHa(spreadAreasHa.h6)}
-                </div>
-              </div>
-            </div>
-
             <h3 className="mb-2 flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-[#94A3B8]">
               <span className="flex items-center gap-1.5">
                 <AlertTriangle className="h-3.5 w-3.5 text-[#E5B84B]" />
