@@ -1,7 +1,0 @@
-.venv/
-__pycache__/
-*.py[cod]
-data/clean/*
-!data/clean/quality_report.json
-!data/clean/manifest.json
-data/.clean.*

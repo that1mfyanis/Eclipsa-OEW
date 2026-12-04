@@ -210,10 +210,15 @@ def test_invalid_geometry_is_never_accepted():
     fresh()
 
 
+FRONTEND_DIR = ROOT / "frontend"     # the team's FORESTGUARD UI (M12), merged from origin/main (PR #2)
+
+
 def test_no_frontend_code_in_repository():
+    """The drone backend stays backend-only: no frontend file outside the team UI (frontend/) and the
+    demo viewer (demo/), and the backend app serves no pages."""
     found = []
     for dirpath, dirnames, filenames in os.walk(ROOT):
-        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and Path(dirpath, d) != DEMO_DIR]
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and Path(dirpath, d) not in (DEMO_DIR, FRONTEND_DIR)]
         for f in filenames:
             if Path(f).suffix.lower() in FRONTEND_EXT or f == "package.json":
                 found.append(os.path.join(dirpath, f))
@@ -228,10 +233,11 @@ def test_backend_does_not_depend_on_the_demo_viewer():
     """The demo lives in demo/ and wraps the unchanged backend; the backend never imports or serves it."""
     src = "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / "backend/app").rglob("*.py"))
     assert "serve_demo" not in src and "demo/static" not in src
+    assert "frontend/" not in src and "import frontend" not in src   # nor on the team UI
     with TestClient(app) as c:
         assert c.get("/demo/").status_code == 404          # the backend app serves no demo pages
     exts = {p.suffix.lower() for p in DEMO_DIR.rglob("*") if p.is_file()} if DEMO_DIR.exists() else set()
-    assert exts <= {".py", ".md", ".html", ".css", ".js"}
+    assert exts <= {".py", ".md", ".html", ".css", ".js", ".otf"}   # .otf: fonts added by the team (PR #2)
 
 
 def test_openapi_documents_every_route():

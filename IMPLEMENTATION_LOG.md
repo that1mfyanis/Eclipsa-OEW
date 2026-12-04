@@ -400,3 +400,46 @@ Append-only. Newest entries at the bottom. Never delete history.
 - **Finding while testing:** a sector deep inside the remaining area cannot be flown first when the budget is short, because M9 chooses among lawnmower plans (the test places the sector at the gap corner on the drone's side). Documented in `docs/modules/m11_scenarios.md`.
 - **Docs:** `docs/modules/m11_scenarios.md`, `docs/modules/m10_simulation.md`, `docs/api/openapi.json` (regenerated, 52 paths), checkpoint, TODO, `docs/drone_checklist.md` (regenerated).
 - **Verification:** `pytest -q` → **275 passed**; the OpenAPI test failed once before regeneration, as expected; `drone_checklist.py` → **38/38 PASS**. Nothing committed.
+
+## 2026-12-04 — Post-merge review of origin/main into salah (merge in progress, not committed)
+- **Request:** post-merge code review, integration and safe cleanup. No new `git merge`; no reset, clean, checkout or history rewrite.
+- **Merge state:** origin/main (`eb2f3125`) merged into salah (`c1d0622`). All conflicts were already resolved; no conflict markers; the merge is a clean union (no file differs from both parents).
+- **Corrections (working tree only):**
+  - `PROJECT_CONTEXT.md` restored byte-identical from HEAD (main had deleted it; `OWE.md` is only the brief).
+  - `.gitignore`: re-added drone local state (`data/derived/`, `data/quarantine/`, `data/scenarios/`, `.claude/`, `/Desktop/`).
+  - `verify_m0.py`: M0 schemas loaded from `p2p3/ingestion/contracts.py` (fallback: legacy Desktop copy); warning when absent. `test_m0_baseline.py` now asserts the schema checks really run.
+  - `drone_checklist.py`: default bundle `data/clean` (B now committed on main); compares the manifests of `origin/yanis` and `origin/main`; depot / zone / wind checks read B-format files from the other copy of B.
+  - `test_e2e_integration.py`, `test_m8_feasibility.py`: the team `frontend/` (Next.js) is excluded from the "no frontend in the drone backend" checks; the demo-viewer assertion is narrowed to paths/imports.
+  - `Makefile`: `test-drone` no longer skips `test_e2e_integration.py`. `README.md`: drone service, `make test-drone`, `backend/`, `demo/`, drone docs.
+  - New P3 test `tests/test_alert_metrics_exact.py` (exact suppression / generation / acknowledgement counts and audit order).
+- **Findings not fixed (need a decision):**
+  - `data/clean` on disk is not byte-identical to B: 5 text files have CRLF (autocrlf; index content equals B) and 3 parquet files were rewritten by pyarrow 26 (same rows and schema). Proposed fix: restore bytes from `data/derived/m0_repro_b/clean` and add `data/clean/** -text` to `.gitattributes`.
+  - `frontend/services/droneApi.ts` scenario calls send `{kind, payload}`; the drone API expects `event_type` (DEPOT_AVAILABILITY_CHANGE, BATTERY_STATE_CHANGE, WIND_VECTOR_CHANGE with `wind_speed_ms`). Replay: 422, 422, 404. Every other drone call works.
+  - P3 score weights (`ScoreWeights`) and thresholds are teammate-chosen; no specification source. Darija note on the route/priority sector recorded as an unresolved requirement.
+  - Parallel weather / terrain / geo / API code in `p2p3` and `backend/app` kept: two services with different purposes (ports 8000 / 8001). Nothing deleted.
+- **Verification:** drone suite **274 passed, 1 failed** (`test_m0_baseline`: the data byte mismatches above); P2/P3 suite **32 passed, 1 skipped**; checklist **37/38** on `data/clean`, **38/38** on `data/derived/m0_repro_b/clean`. Nothing committed.
+
+## 2026-12-04 — data/clean restored to exact baseline B (approved: "Yes, restore B")
+- Copied 9 files from `data/derived/m0_repro_b/clean` (the byte-identical B reproduction) into `data/clean`: depots.json, event_geometries.geojson, zones.geojson, 3 quarantine jsonl (line endings only), and detections / events / weather.parquet.
+- The 3 parquet files committed on origin/main were written by pyarrow 26 and did not match their own manifest; the merge now stages the B bytes. The text files' git content was already B (only the working copy had CRLF).
+- `.gitattributes`: `data/clean/** -text` added before the existing manifest / quality_report rules, so checkouts keep B's bytes.
+- No M0 rerun; `data/raw` untouched. All 20 files on disk and staged equal B.
+- **Verification:** drone suite **275 passed**; P2/P3 suite **32 passed, 1 skipped**; `verify_m0.py` **81 PASS**; checklist **38/38** on `data/clean`. Merge still not committed.
+
+## 2026-12-04 — Frontend ↔ P2/P3 API replay (read-only check, no code change)
+- Replayed every request `frontend/services/api.ts` builds (seed, dashboard load, new incident per fuel option, snapshots, acknowledge / resolve, thresholds PATCH) against `p2p3.api.create_app` in process, on a temporary SQLite database, with the real frontend seed data (`frontend/data/mockAlgeriaData.ts`) and external URLs pointed at a dead local port.
+- All requests accepted (201 / 200); response fields match the frontend types for incidents, zones, alerts, config, projections and threats.
+- **Mismatch:** `/api/v1/alerts/metrics` returns `total_generated_alerts`, `total_suppressed_repetitions`, … ; the Settings view reads `total_alerts`, `active_alerts`, `acknowledged_alerts`, `critical_alerts`, `suppressed_count` (passed through unmapped) → those numbers stay empty.
+- **Timeout:** the frontend aborts every call after 8 s (`fetchJsonWithTimeout`); `POST /api/v1/simulations` took 5.9–22.3 s here (3 of 7 runs over 8 s).
+- Offline, the live weather / terrain endpoints return 500 (unhandled `WeatherUnavailable`); with internet they call Open-Meteo (not verified live; the live test is skipped without `RUN_REAL_API_TESTS=1`).
+
+## 2026-12-04 — Frontend integration fixes (approved: "Fix all three"; frontend service files only, no backend change)
+- `frontend/services/droneApi.ts` `createScenarioAndInjectWind`: events now use the drone API contract (`event_type` DEPOT_AVAILABILITY_CHANGE, BATTERY_STATE_CHANGE, WIND_VECTOR_CHANGE; `provenance` cockpit_operator_input, `data_classification` SYNTHETIC). Wind is sent as `wind_speed_ms` = km/h ÷ 3.6 and `wind_from_deg` normalized to [0, 360). The unused `DroneScenarioDiff` type now matches the real diff response.
+- `frontend/services/api.ts`: `RawBackendAlertMetrics` (the P3 names) and `toAlertMetricsSummary`: total ← total_generated_alerts, active ← alerts with lifecycle ACTIVE, acknowledged ← total_acknowledged_alerts, critical ← total_unresolved_critical_alerts, suppressed ← total_suppressed_repetitions. The Settings view is unchanged.
+- `frontend/services/api.ts`: `SIMULATION_TIMEOUT_MS = 60_000` for the three `POST /api/v1/simulations` calls (other calls keep 8 s).
+- **Verification** (no dependency installed): the real `api.ts` / `droneApi.ts` run with Node 22 `--experimental-strip-types` (a resolve hook maps `@/` and stubs `clsx` / `tailwind-merge`) against the P2/P3 API (port 8100, temporary database, external URLs disabled) and the drone API (port 8101). Original code: 6 FAIL (seed 3/4 simulations, Settings counters, wind events rejected). Fixed code: **14/14 PASS** (4/4 simulations, a 13.1 s run included; counters equal the backend's; two wind changes give revisions cockpit-live:3 and :4 with 8.33 m/s and 15 m/s from 0°).
+- Not verified: TypeScript type-check and the UI (no `node_modules`), the Next.js rewrite proxy's own time limit. Nothing committed.
+
+## 2026-12-04 — demo/static/app.js header restored (approved: "Restore the lines")
+- The two header comment lines of `demo/static/app.js` (the viewer talks only to the backend's public API; everything shown is offline simulation) had been deleted in the working copy at 17:03, not by this session. Put back from the staged version, byte for byte, with the file's CRLF line endings; the rest of the file was not touched.
+- **Verification:** `git status` and `git diff` no longer list the file (the working copy equals the staged version). Nothing committed.

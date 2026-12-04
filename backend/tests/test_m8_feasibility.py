@@ -323,8 +323,9 @@ def test_baseline_depots_have_unknown_operational_state():
 def test_no_frontend_files_introduced():
     root = Path(__file__).resolve().parents[2]
     demo = root / "demo"     # standalone demo viewer approved by the user 2026-12-04, outside the backend
+    ui = root / "frontend"   # the team's FORESTGUARD UI (M12), merged from origin/main (PR #2), outside the backend
     bad = [p for ext in ("*.tsx", "*.jsx", "*.ts", "*.html", "*.css", "*.vue", "*.svelte")
            for p in root.rglob(ext)
            if not any(part in {".venv", ".git", "node_modules", "site-packages"} for part in p.parts)
-           and demo not in p.parents]
+           and demo not in p.parents and ui not in p.parents]
     assert bad == []

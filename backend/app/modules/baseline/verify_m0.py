@@ -1,7 +1,8 @@
 """Read-only Stage 1 verification of the selected M0 baseline (snapshot B, schema m0.1).
 
-Checks the bundle in ``Desktop/track2_earthwatch/data/clean`` against its own
-manifest and against the immutable raw files. Never writes into the bundle or
+Checks the bundle in ``data/clean`` (``Desktop/track2_earthwatch/data/clean`` in the
+old nested layout, still used when present) against its own manifest and against
+the immutable raw files. Never writes into the bundle or
 the raw directory; never repairs or regenerates anything.
 
 Run from ``backend/``::
@@ -25,10 +26,26 @@ import pyarrow.parquet as pq
 from shapely.geometry import shape
 
 ROOT = Path(__file__).resolve().parents[4]
-DEFAULT_BUNDLE = ROOT / "Desktop/track2_earthwatch/data/clean"
+_LEGACY_BUNDLE = ROOT / "Desktop/track2_earthwatch/data/clean"
+DEFAULT_BUNDLE = _LEGACY_BUNDLE if (_LEGACY_BUNDLE / "manifest.json").exists() else ROOT / "data/clean"
 DEFAULT_RAW = ROOT / "data/raw"
 EXPECTED_MANIFEST_SHA256 = "51f04a4042aed325ac5b2297ab68318b4749648f69f479150508bf08a094c608"
 EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
+# Arrow schemas of the M0 exporter: p2p3/ingestion since the flattened layout, the nested path before
+M0_CONTRACTS = (ROOT / "p2p3/ingestion/contracts.py",
+                ROOT / "Desktop/track2_earthwatch/backend/app/modules/ingestion/contracts.py")
+
+
+def load_m0_schemas():
+    """``SCHEMAS`` of the first M0 contracts file found, or None (the schema checks are then skipped)."""
+    import importlib.util
+    for path in M0_CONTRACTS:
+        if path.exists():
+            spec = importlib.util.spec_from_file_location("m0_contracts", path)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return mod.SCHEMAS
+    return None
 
 FIRMS_COLS = "detection_id latitude longitude acq_time frp_mw confidence satellite daynight".split()
 WEATHER_COLS = ("grid_id lat lon timestamp wind_speed_kmh wind_bearing_deg "
@@ -266,15 +283,12 @@ def main(argv=None):
     ap.add_argument("--report", type=Path, default=None)
     args = ap.parse_args(argv)
     schemas = None
-    try:  # compare against the nested M0 contracts when importable
-        import importlib.util
-        spec = importlib.util.spec_from_file_location(
-            "m0_contracts", ROOT / "Desktop/track2_earthwatch/backend/app/modules/ingestion/contracts.py")
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        schemas = mod.SCHEMAS
+    try:  # compare against the M0 exporter's Arrow schemas
+        schemas = load_m0_schemas()
     except Exception as exc:  # pragma: no cover
         print(f"contracts not importable: {exc}")
+    if schemas is None:
+        print("WARNING: M0 contracts not found; the schema checks are skipped")
     report = verify(args.bundle, args.raw, schemas)
     text = json.dumps(report, indent=2, sort_keys=True, default=str) + "\n"
     if args.report:

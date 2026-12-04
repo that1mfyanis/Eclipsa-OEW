@@ -145,3 +145,11 @@ Snapshot A (top-level `data/clean`, `data/quarantine`) is **not** the baseline. 
 7. ~~Stage 4 approval.~~ Approved 2026-12-04.
 8. ~~Stage 5 approval.~~ Approved 2026-12-04.
 9. ~~Stage 6 approval.~~ Approved 2026-12-04.
+
+## Post-merge state (2026-12-04)
+- Merge of origin/main into salah is staged and resolved but **not committed** (`.git/MERGE_HEAD` present).
+- Two services: P2/P3 (`p2p3`, port 8000) and the drone API (`backend/app`, port 8001); the team `frontend/` proxies both.
+- Baseline B is committed at `data/clean/`; the local byte-identical copy is `data/derived/m0_repro_b/clean`.
+10. ~~`data/clean` bytes differ from B.~~ Resolved 2026-12-04 (approved): restored from the derived copy, `data/clean/** -text` added; 275 passed, checklist 38/38.
+11. ~~Frontend scenario calls use `{kind, payload}`.~~ Resolved 2026-12-04 (approved "Fix all three"): `droneApi.ts` sends the drone API contract; alert metrics mapped and simulation timeout raised in `api.ts`. Verified by running the real frontend service code against both APIs (14/14).
+12. P3 score weights / thresholds have no specification source (teammate decision). Darija note about the route and the priority sector: unresolved requirement, nothing implemented from it.
