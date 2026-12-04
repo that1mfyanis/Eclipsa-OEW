@@ -13,6 +13,7 @@ __pycache__/
 *.py[cod]
 *$py.class
 .venv/
+.venv_ml/
 venv/
 env/
 .pytest_cache/
@@ -33,7 +34,7 @@ var/
 *.sqlite3
 *.db
 *.log
-data/.clean.lock
+data/.clean.*
 
 # ---------------------------------------------------------------------------
 # Node.js / Next.js
@@ -54,25 +55,21 @@ out/
 .DS_Store
 Thumbs.db
 *.swp
+.claude/
 
 # ---------------------------------------------------------------------------
-# Drone backend local state (restored after the merge of origin/main)
+# Generated datasets & local state
 # ---------------------------------------------------------------------------
-# local byte-identical copy of baseline B, M0 quarantine copies, saved M11 scenarios
 data/derived/
 data/quarantine/
 data/scenarios/
-# Claude Code / editor settings (machine-specific paths)
-.claude/
-# leftover of the old nested layout (moved to data/clean and p2p3/ingestion)
-/Desktop/
-.venv/
-.venv_ml/
-__pycache__/
-*.py[cod]
+data/external/thermal/
+
 data/clean/*
 !data/clean/quality_report.json
 !data/clean/manifest.json
-data/.clean.*
-data/external/thermal/
-data/derived/thermal/
+
+# ---------------------------------------------------------------------------
+# Legacy directory layout
+# ---------------------------------------------------------------------------
+/Desktop/
