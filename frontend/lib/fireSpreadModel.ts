@@ -222,20 +222,16 @@ export function estimateZoneThreat(
   const etiMinutes = remainingDistM / Math.max(0.1, rosTowardZone);
   const distanceKm = Number((remainingDistM / 1000).toFixed(1));
 
-  if (etiMinutes > 480) {
-    return {
-      minutes: null,
-      label: "—",
-      criticality: "SURVEILLÉE",
-      distanceKm,
-      rosMMin: rosTowardZone,
-    };
-  }
-
   const rounded = Math.max(5, Math.round(etiMinutes));
-  const hrs = Math.floor(rounded / 60);
+  const days = Math.floor(rounded / 1440);
+  const hrs = Math.floor((rounded % 1440) / 60);
   const mins = rounded % 60;
-  const label = hrs > 0 ? `${hrs} h ${String(mins).padStart(2, "0")} min` : `${mins} min`;
+  const label =
+    days > 0
+      ? `${days} j ${hrs} h`
+      : hrs > 0
+        ? `${hrs} h ${String(mins).padStart(2, "0")} min`
+        : `${mins} min`;
 
   const criticality =
     rounded <= 150 ? "CRITIQUE" : rounded <= 360 ? "MENACÉE" : "SURVEILLÉE";
