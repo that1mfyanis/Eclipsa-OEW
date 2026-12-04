@@ -22,9 +22,9 @@
   --accent-gold-soft: #f6d583;
   --border-gold: rgba(229, 184, 75, 0.22);
 
-  --text-primary: #e2e8f0;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-primary: #ffffff;
+  --text-secondary: #ffffff;
+  --text-muted: #ffffff;
 }
 
 @theme inline {
@@ -42,7 +42,7 @@
 html,
 body {
   background-color: #050711;
-  color: #e2e8f0;
+  color: #ffffff;
   font-family: var(--font-gotham), system-ui, -apple-system, sans-serif;
   color-scheme: dark;
 }
@@ -64,6 +64,76 @@ body {
 
 .font-mono {
   font-family: var(--font-gotham), system-ui, sans-serif;
+}
+
+/* M7ARI9 mission-poster landing page */
+.m7-stars {
+  background-image:
+    radial-gradient(circle at 8% 26%, rgba(255,255,255,.9) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 23% 14%, rgba(255,255,255,.72) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 52% 10%, rgba(255,151,29,.75) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 68% 18%, rgba(255,255,255,.7) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 91% 12%, rgba(255,255,255,.95) 0 1.3px, transparent 2px),
+    radial-gradient(circle at 77% 42%, rgba(255,255,255,.5) 0 .8px, transparent 1.3px),
+    radial-gradient(circle at 17% 58%, rgba(255,255,255,.55) 0 .8px, transparent 1.3px);
+  background-size: 271px 223px, 349px 277px, 431px 311px, 389px 293px, 521px 347px, 307px 251px, 463px 331px;
+  opacity: .58;
+}
+
+.m7-earth {
+  background:
+    radial-gradient(ellipse at 62% 10%, rgba(255,139,21,.24) 0 1%, transparent 5%),
+    radial-gradient(ellipse at 42% 13%, rgba(255,145,25,.2) 0 1.5%, transparent 6%),
+    radial-gradient(ellipse at 50% 36%, #132027 0 22%, #071016 53%, #02070b 73%);
+  border-top: 3px solid #ff8a00;
+  box-shadow: 0 -5px 18px rgba(255,120,0,.65), 0 -22px 65px rgba(255,117,0,.16), inset 0 22px 42px rgba(255,135,18,.08);
+}
+
+.m7-earth::after {
+  content: "";
+  position: absolute;
+  inset: 1.2% 12% auto;
+  height: 18%;
+  opacity: .38;
+  background-image: radial-gradient(ellipse, #f59e2d 0 1px, transparent 2px);
+  background-size: 15px 10px;
+  filter: blur(.35px);
+  transform: perspective(500px) rotateX(66deg);
+  transform-origin: top;
+}
+
+.m7-orbit::before {
+  content: "";
+  position: absolute;
+  inset: -22% -5% 5%;
+  border: 4px solid transparent;
+  border-top-color: #ff8a00;
+  border-left-color: #ff8a00;
+  border-radius: 50%;
+  transform: rotate(-13deg) scaleY(.42);
+  filter: drop-shadow(0 0 5px rgba(255,138,0,.28));
+}
+
+.m7-radar-sweep {
+  background: conic-gradient(from 10deg, transparent 0 76%, rgba(255,138,0,.25) 92%, transparent 100%);
+  animation: m7-radar 7s linear infinite;
+}
+
+.m7-pulse { animation: m7-pulse 2.2s ease-in-out infinite; }
+
+@keyframes m7-radar { to { transform: rotate(360deg); } }
+@keyframes m7-pulse { 50% { opacity: .55; filter: drop-shadow(0 0 9px #ff7b00); } }
+@keyframes m7-scroll-cue {
+  0% { transform: translateY(-120%); opacity: 0; }
+  35% { opacity: 1; }
+  100% { transform: translateY(210%); opacity: 0; }
+}
+.m7-scroll-cue { animation: m7-scroll-cue 1.7s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .m7-radar-sweep,
+  .m7-pulse,
+  .m7-scroll-cue { animation: none; }
 }
 
 .tabular-nums {
@@ -211,6 +281,50 @@ body {
   transform: translateY(-1px);
 }
 
+/* Workspace inherits the cockpit's astronomical glass material system. */
+.workspace-cockpit-theme .cosmic-glass {
+  background: linear-gradient(155deg, rgba(11, 17, 36, 0.52) 0%, rgba(6, 10, 22, 0.42) 100%);
+  backdrop-filter: blur(24px) saturate(135%);
+  -webkit-backdrop-filter: blur(24px) saturate(135%);
+  border: 1px solid rgba(229, 184, 75, 0.2);
+  box-shadow: inset 0 1px 0 rgba(246, 213, 131, 0.14), inset 0 -1px 0 rgba(56, 189, 248, 0.05), 0 16px 40px -12px rgba(2, 6, 23, 0.72);
+}
+
+.workspace-cockpit-theme .cosmic-glass-elevated {
+  background: linear-gradient(160deg, rgba(12, 18, 38, 0.68) 0%, rgba(6, 10, 22, 0.56) 100%);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  border: 1px solid rgba(229, 184, 75, 0.28);
+  box-shadow: inset 0 1px 0 rgba(246, 213, 131, 0.18), 0 22px 48px -14px rgba(2, 6, 23, 0.84);
+}
+
+.workspace-cockpit-theme .cosmic-well {
+  background: rgba(14, 22, 44, 0.4);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(229, 184, 75, 0.16);
+  box-shadow: inset 0 1px 0 rgba(246, 213, 131, 0.08);
+}
+
+.workspace-cockpit-theme .cosmic-nav {
+  background: rgba(6, 10, 22, 0.56);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  border-color: rgba(229, 184, 75, 0.22);
+  box-shadow: inset 0 -1px 0 rgba(246, 213, 131, 0.08);
+}
+
+.workspace-cockpit-theme .cosmic-btn-primary {
+  background: linear-gradient(135deg, #f6d583 0%, #e5b84b 55%, #ca9322 100%);
+  color: #070b18;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 8px 24px -6px rgba(229, 184, 75, 0.48);
+}
+
+.workspace-cockpit-theme .cosmic-hover:hover {
+  border-color: rgba(246, 213, 131, 0.42);
+  box-shadow: 0 10px 26px -10px rgba(229, 184, 75, 0.24);
+}
+
 .astro-map-frame {
   background: rgba(7, 11, 24, 0.34);
   backdrop-filter: blur(18px);
@@ -270,7 +384,8 @@ body {
 .leaflet-control-attribution {
   background: rgba(5, 7, 17, 0.82) !important;
   backdrop-filter: blur(12px);
-  color: #64748b !important;
+  color: #ffffff !important;
+  font-weight: 300 !important;
   font-size: 10px !important;
   border-top: 1px solid rgba(148, 163, 184, 0.13);
   border-left: 1px solid rgba(148, 163, 184, 0.13);
@@ -278,15 +393,16 @@ body {
 }
 
 .leaflet-control-attribution a {
-  color: #94a3b8 !important;
+  color: #ffffff !important;
 }
 
 .leaflet-control-scale-line {
   background: rgba(8, 13, 27, 0.84) !important;
   border: 1px solid rgba(125, 211, 252, 0.2) !important;
   border-top: none !important;
-  color: #e2e8f0 !important;
+  color: #ffffff !important;
   font-family: var(--font-gotham), system-ui, sans-serif !important;
+  font-weight: 500 !important;
   font-size: 10px !important;
   padding: 2px 6px !important;
 }
@@ -295,7 +411,7 @@ body {
   background: rgba(13, 20, 38, 0.88) !important;
   backdrop-filter: blur(18px) !important;
   border: 1px solid rgba(125, 211, 252, 0.22) !important;
-  color: #e2e8f0 !important;
+  color: #ffffff !important;
   border-radius: 8px !important;
   padding: 6px 9px !important;
   box-shadow: 0 12px 32px rgba(2, 6, 23, 0.7) !important;
@@ -309,7 +425,7 @@ body {
 .forestguard-popup .leaflet-popup-content-wrapper {
   background: rgba(13, 20, 38, 0.9) !important;
   backdrop-filter: blur(20px) !important;
-  color: #e2e8f0 !important;
+  color: #ffffff !important;
   border: 1px solid rgba(125, 211, 252, 0.2) !important;
   border-radius: 12px !important;
 }
@@ -396,6 +512,126 @@ body {
   .drone-feed-live {
     animation: drone-feed-pan 18s ease-in-out infinite;
   }
+
+  @keyframes m7-float-slow {
+    0%,
+    100% {
+      transform: translate3d(0, 0px, 0) rotate(0deg);
+    }
+    50% {
+      transform: translate3d(0, -16px, 0) rotate(1.4deg);
+    }
+  }
+
+  @keyframes m7-float-alt {
+    0%,
+    100% {
+      transform: translate3d(0, 0px, 0) rotate(0deg);
+    }
+    50% {
+      transform: translate3d(6px, -14px, 0) rotate(-1.6deg);
+    }
+  }
+
+  @keyframes m7-spin-slow {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes m7-spin-reverse {
+    to {
+      transform: rotate(-360deg);
+    }
+  }
+
+  @keyframes m7-twinkle {
+    0%,
+    100% {
+      opacity: 0.45;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.12);
+    }
+  }
+
+  @keyframes m7-shooting-star {
+    0% {
+      opacity: 0;
+      transform: translate3d(0, 0, 0) rotate(-32deg) scaleX(0.4);
+    }
+    8% {
+      opacity: 1;
+      transform: translate3d(-90px, 56px, 0) rotate(-32deg) scaleX(1);
+    }
+    28% {
+      opacity: 0;
+      transform: translate3d(-440px, 275px, 0) rotate(-32deg) scaleX(1.2);
+    }
+    100% {
+      opacity: 0;
+      transform: translate3d(-440px, 275px, 0) rotate(-32deg) scaleX(1.2);
+    }
+  }
+
+  @keyframes m7-hero-pop {
+    0% {
+      opacity: 0;
+      transform: translateY(22px) scale(0.96);
+      filter: blur(8px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      filter: blur(0);
+    }
+  }
+
+  @keyframes m7-btn-glow {
+    0%,
+    100% {
+      box-shadow: 0 0 26px rgba(56, 189, 248, 0.28);
+    }
+    50% {
+      box-shadow: 0 0 44px rgba(56, 189, 248, 0.56);
+    }
+  }
+
+  .m7-float-slow {
+    animation: m7-float-slow 6.5s ease-in-out infinite;
+  }
+
+  .m7-float-alt {
+    animation: m7-float-alt 5.8s ease-in-out infinite;
+  }
+
+  .m7-spin-slow {
+    animation: m7-spin-slow 34s linear infinite;
+  }
+
+  .m7-spin-reverse {
+    animation: m7-spin-reverse 24s linear infinite;
+  }
+
+  .m7-twinkle {
+    animation: m7-twinkle 4.5s ease-in-out infinite;
+  }
+
+  .m7-shooting-star {
+    animation: m7-shooting-star var(--shoot-dur, 7s) linear infinite;
+    animation-delay: var(--shoot-delay, 0s);
+  }
+
+  .m7-hero-pop {
+    animation: m7-hero-pop 820ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--stagger, 0) * 110ms);
+  }
+
+  .m7-btn-glow {
+    animation: m7-btn-glow 3.4s ease-in-out infinite;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -403,7 +639,15 @@ body {
   .cosmic-enter,
   .incident-pulse-ring,
   .wind-vector-glide,
-  .drone-feed-live {
+  .drone-feed-live,
+  .m7-float-slow,
+  .m7-float-alt,
+  .m7-spin-slow,
+  .m7-spin-reverse,
+  .m7-twinkle,
+  .m7-shooting-star,
+  .m7-hero-pop,
+  .m7-btn-glow {
     animation: none !important;
   }
 }

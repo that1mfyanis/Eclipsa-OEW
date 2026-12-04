@@ -9,7 +9,7 @@ import {
   Wind,
   X,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, formatFlightDuration } from "@/lib/utils";
 import type {
   DroneCoveragePlanResult,
   DroneDepot,
@@ -115,7 +115,7 @@ export function CockpitModals({
               <BatteryCharging className="h-4 w-4 text-[#F6D583]" />
             )}
             {modal === "diff" && <History className="h-4 w-4 text-[#E5B84B]" />}
-            <h3 className="font-display text-[15px] font-medium text-[#E2E8F0]">
+            <h3 className="font-display text-[15px] font-medium text-white">
               {modal === "hotspot" && "Injecter un point chaud synthétique"}
               {modal === "wind" && "Modifier les conditions de vent (Scénario M11)"}
               {modal === "depot" && "État du dépôt, batterie UAV & fenêtres de lancement"}
@@ -125,7 +125,7 @@ export function CockpitModals({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-[#94A3B8] transition-colors hover:bg-[#1E2D4B]/50 hover:text-[#E2E8F0]"
+            className="font-light rounded-lg p-1 text-white transition-colors hover:bg-[#1E2D4B]/50 hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -135,24 +135,24 @@ export function CockpitModals({
         <div className="max-h-[75vh] overflow-y-auto p-5 text-[12px]">
           {modal === "hotspot" && (
             <div className="space-y-3.5">
-              <p className="text-[#94A3B8]">
+              <p className="font-light text-white">
                 Ajoute une détection thermique synthétique (FIRMS/VIIRS) et
                 réévalue l&apos;intensité FRP ainsi que les alertes d&apos;escalade.
               </p>
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
+                  <label className="font-light block font-mono text-[10px] uppercase tracking-wider text-white">
                     FRP (MW)
                   </label>
                   <input
                     type="number"
                     value={frp}
                     onChange={(e) => setFrp(Number(e.target.value))}
-                    className="astro-well mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono text-[#E2E8F0] focus:border-[#E5B84B] focus:outline-none"
+                    className="font-medium astro-well mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono text-white focus:border-[#E5B84B] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
+                  <label className="font-light block font-mono text-[10px] uppercase tracking-wider text-white">
                     Δ Lat (°)
                   </label>
                   <input
@@ -160,11 +160,11 @@ export function CockpitModals({
                     step="0.002"
                     value={latOff}
                     onChange={(e) => setLatOff(Number(e.target.value))}
-                    className="astro-well mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono text-[#E2E8F0] focus:border-[#E5B84B] focus:outline-none"
+                    className="font-medium astro-well mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono text-white focus:border-[#E5B84B] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
+                  <label className="font-light block font-mono text-[10px] uppercase tracking-wider text-white">
                     Δ Lon (°)
                   </label>
                   <input
@@ -172,7 +172,7 @@ export function CockpitModals({
                     step="0.002"
                     value={lonOff}
                     onChange={(e) => setLonOff(Number(e.target.value))}
-                    className="astro-well mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono text-[#E2E8F0] focus:border-[#E5B84B] focus:outline-none"
+                    className="font-medium astro-well mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono text-white focus:border-[#E5B84B] focus:outline-none"
                   />
                 </div>
               </div>
@@ -180,7 +180,7 @@ export function CockpitModals({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="astro-well astro-hover rounded-lg px-3.5 py-1.5 text-[#CBD5E1] hover:text-[#E2E8F0]"
+                  className="font-normal astro-well astro-hover rounded-lg px-3.5 py-1.5 text-white hover:text-white"
                 >
                   Annuler
                 </button>
@@ -200,14 +200,14 @@ export function CockpitModals({
 
           {modal === "wind" && (
             <div className="space-y-3.5">
-              <p className="text-[#94A3B8]">
+              <p className="font-light text-white">
                 Injecte un événement météo synthétique (`wind_override`) dans le
                 moteur M8/M11, recalcule la faisabilité UAV et l&apos;axe de
                 propagation.
               </p>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
+                  <label className="font-light block font-mono text-[10px] uppercase tracking-wider text-white">
                     Vitesse du vent (km/h)
                   </label>
                   <input
@@ -216,14 +216,14 @@ export function CockpitModals({
                     max="95"
                     value={windSpd}
                     onChange={(e) => setWindSpd(Number(e.target.value))}
-                    className="astro-well mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono text-[#E2E8F0] focus:border-[#E5B84B] focus:outline-none"
+                    className="font-medium astro-well mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono text-white focus:border-[#E5B84B] focus:outline-none"
                   />
-                  <span className="mt-1 block font-mono text-[10px] text-[#64748B]">
+                  <span className="font-light mt-1 block font-mono text-[10px] text-white">
                     Limite Atlas-Recon-X1: 42 km/h (11.67 m/s)
                   </span>
                 </div>
                 <div>
-                  <label className="block font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
+                  <label className="font-light block font-mono text-[10px] uppercase tracking-wider text-white">
                     Direction FROM (°)
                   </label>
                   <input
@@ -232,9 +232,9 @@ export function CockpitModals({
                     max="359"
                     value={windDir}
                     onChange={(e) => setWindDir(Number(e.target.value))}
-                    className="astro-well mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono text-[#E2E8F0] focus:border-[#E5B84B] focus:outline-none"
+                    className="font-medium astro-well mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono text-white focus:border-[#E5B84B] focus:outline-none"
                   />
-                  <span className="mt-1 block font-mono text-[10px] text-[#64748B]">
+                  <span className="font-light mt-1 block font-mono text-[10px] text-white">
                     315° = NO • 270° = O • 90° = E
                   </span>
                 </div>
@@ -243,7 +243,7 @@ export function CockpitModals({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="astro-well astro-hover rounded-lg px-3.5 py-1.5 text-[#CBD5E1]"
+                  className="font-normal astro-well astro-hover rounded-lg px-3.5 py-1.5 text-white"
                 >
                   Annuler
                 </button>
@@ -271,13 +271,13 @@ export function CockpitModals({
             <div className="space-y-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
+                  <label className="font-light block font-mono text-[10px] uppercase tracking-wider text-white">
                     Dépôt UAV (Atlas-Recon-X1)
                   </label>
                   <select
                     value={depotId}
                     onChange={(e) => setDepotId(e.target.value)}
-                    className="astro-well mt-1 w-full rounded-lg bg-[#080D1B] px-2.5 py-1.5 font-mono text-[#E2E8F0] focus:border-[#E5B84B] focus:outline-none"
+                    className="font-medium astro-well mt-1 w-full rounded-lg bg-[#080D1B] px-2.5 py-1.5 font-mono text-white focus:border-[#E5B84B] focus:outline-none"
                   >
                     {depots.map((d) => (
                       <option key={d.depot_id} value={d.depot_id}>
@@ -289,7 +289,7 @@ export function CockpitModals({
 
                 <div className="flex items-end">
                   <label className="astro-well flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2">
-                    <span className="text-[#CBD5E1]">
+                    <span className="font-normal text-white">
                       Dépôt disponible (Override synthétique)
                     </span>
                     <input
@@ -305,7 +305,7 @@ export function CockpitModals({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <div className="flex justify-between text-[11px]">
-                    <span className="font-mono uppercase tracking-wider text-[#94A3B8]">
+                    <span className="font-light font-mono uppercase tracking-wider text-white">
                       Batterie initiale (%)
                     </span>
                     <span className="font-mono font-medium text-[#F6D583]">
@@ -320,13 +320,13 @@ export function CockpitModals({
                     onChange={(e) => setBatt(Number(e.target.value))}
                     className="mt-2 w-full accent-[#E5B84B]"
                   />
-                  <span className="block font-mono text-[10px] text-[#64748B]">
+                  <span className="font-light block font-mono text-[10px] text-white">
                     Réserve RTB obligatoire: 20%
                   </span>
                 </div>
 
                 <div>
-                  <label className="block font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
+                  <label className="font-light block font-mono text-[10px] uppercase tracking-wider text-white">
                     Limite rafale optionnelle (km/h)
                   </label>
                   <input
@@ -334,7 +334,7 @@ export function CockpitModals({
                     placeholder="Non configurée"
                     value={gustLimit}
                     onChange={(e) => setGustLimit(e.target.value)}
-                    className="astro-well mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono text-[#E2E8F0] focus:border-[#E5B84B] focus:outline-none"
+                    className="font-medium astro-well mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono text-white focus:border-[#E5B84B] focus:outline-none"
                   />
                 </div>
               </div>
@@ -342,7 +342,7 @@ export function CockpitModals({
               {coveragePlan && (
                 <div className="astro-well rounded-xl p-3 font-mono text-[11px]">
                   <div className="flex items-center justify-between">
-                    <span className="text-[#94A3B8]">Résultat M8/M9:</span>
+                    <span className="font-light text-white">Résultat M8/M9:</span>
                     <span
                       className={cn(
                         "rounded-md px-2 py-0.5 font-medium",
@@ -356,16 +356,19 @@ export function CockpitModals({
                       {coveragePlan.feasibility.decision}
                     </span>
                   </div>
-                  <div className="mt-1.5 text-[#CBD5E1] tabular-nums">
+                  <div className="font-normal mt-1.5 text-white tabular-nums">
                     Couverture: {Math.round(coveragePlan.coverage_fraction * 100)}% •
                     Marge batterie:{" "}
                     {coveragePlan.feasibility.battery_margin_pct !== undefined &&
                     coveragePlan.feasibility.battery_margin_pct !== null
                       ? `${coveragePlan.feasibility.battery_margin_pct.toFixed(1)}%`
                       : "N/A"}
+                    {coveragePlan.feasibility.durations?.total_s
+                      ? ` • Temps de vol: ${formatFlightDuration(coveragePlan.feasibility.durations.total_s)}`
+                      : ""}
                   </div>
                   {coveragePlan.feasibility.reason_codes.length > 0 && (
-                    <div className="mt-1 text-[10px] text-[#94A3B8]">
+                    <div className="font-light mt-1 text-[10px] text-white">
                       Codes: {coveragePlan.feasibility.reason_codes.join(", ")}
                     </div>
                   )}
@@ -375,7 +378,7 @@ export function CockpitModals({
               {launchWindows && (
                 <div className="astro-well rounded-xl p-3">
                   <div className="mb-2 flex items-center justify-between text-[11px]">
-                    <span className="flex items-center gap-1.5 font-medium text-[#E2E8F0]">
+                    <span className="flex items-center gap-1.5 font-medium text-white">
                       <Clock className="h-3.5 w-3.5 text-[#E5B84B]" />
                       Fenêtres de lancement (6h)
                     </span>
@@ -432,7 +435,7 @@ export function CockpitModals({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="astro-well astro-hover rounded-lg px-3.5 py-1.5 text-[#CBD5E1]"
+                    className="font-normal astro-well astro-hover rounded-lg px-3.5 py-1.5 text-white"
                   >
                     Fermer
                   </button>
@@ -466,7 +469,7 @@ export function CockpitModals({
             <div className="space-y-3.5">
               <div className="grid grid-cols-2 gap-3 font-mono text-[11px] tabular-nums">
                 <div className="astro-well rounded-xl p-3 space-y-1.5">
-                  <div className="text-[10px] font-medium uppercase tracking-wider text-[#94A3B8]">
+                  <div className="text-[10px] font-medium uppercase tracking-wider text-white">
                     Avant (Baseline rev 0)
                   </div>
                   <div>
@@ -479,7 +482,7 @@ export function CockpitModals({
                   <div>
                     Batterie retour: {baselineSnapshot.returnBatteryPct ?? "N/A"}%
                   </div>
-                  <div>ETI GF-02: {baselineSnapshot.etiLabel}</div>
+                  <div>ETI Hôpital Azazga: {baselineSnapshot.etiLabel}</div>
                 </div>
 
                 <div className="rounded-xl border border-[#E5B84B]/35 bg-[#121933]/60 p-3 space-y-1.5">
@@ -505,18 +508,18 @@ export function CockpitModals({
                   <div>
                     Batterie retour: {currentSnapshot.returnBatteryPct ?? "N/A"}%
                   </div>
-                  <div>ETI GF-02: {currentSnapshot.etiLabel}</div>
+                  <div>ETI Hôpital Azazga: {currentSnapshot.etiLabel}</div>
                 </div>
               </div>
 
               {currentSnapshot.reasonCodes.length > 0 && (
-                <div className="astro-well rounded-lg p-2.5 font-mono text-[10px] text-[#CBD5E1]">
+                <div className="font-normal astro-well rounded-lg p-2.5 font-mono text-[10px] text-white">
                   Motifs M8: {currentSnapshot.reasonCodes.join(" • ")}
                 </div>
               )}
 
               {scenarioDiffRaw && (
-                <pre className="astro-well max-h-40 overflow-auto rounded-lg p-2.5 font-mono text-[10px] text-[#94A3B8]">
+                <pre className="font-light astro-well max-h-40 overflow-auto rounded-lg p-2.5 font-mono text-[10px] text-white">
                   {JSON.stringify(scenarioDiffRaw, null, 2)}
                 </pre>
               )}
@@ -525,7 +528,7 @@ export function CockpitModals({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="astro-well astro-hover rounded-lg px-4 py-1.5 text-[#E2E8F0]"
+                  className="font-medium astro-well astro-hover rounded-lg px-4 py-1.5 text-white"
                 >
                   Fermer
                 </button>

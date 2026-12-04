@@ -2,6 +2,8 @@ import type { LatLon } from "@/types/wildfire";
 
 export type FuelClass = "FOREST" | "SHRUBLAND" | "GRASSLAND";
 
+export type TreeSpeciesId = "CORK_CEDAR" | "MARITIME_PINE" | "MAQUIS_GRASS";
+
 export interface FireEnvConditions {
   windSpeedKmh: number;
   windFromDeg: number;
@@ -11,7 +13,68 @@ export interface FireEnvConditions {
   humidityPct: number;
   drynessIndex: number;
   fuelType: FuelClass;
+  lfmcPct?: number; // Live Fuel Moisture Content (%)
+  canopyCoverPct?: number; // Crown canopy cover (%)
+  fuelLoadTHa?: number; // Fine fuel load (tonnes/ha)
 }
+
+export interface PlaceFireEcologyPreset {
+  id: "TIZI" | "KALA";
+  label: string;
+  speciesLabel: string;
+  speciesPreset: TreeSpeciesId;
+  fuelType: FuelClass;
+  drynessIndex: number;
+  lfmcPct: number;
+  canopyCoverPct: number;
+  fuelLoadTHa: number;
+  litterDepthCm: number;
+  slopeDeg: number;
+  uphillDeg: number;
+  temperatureC: number;
+  humidityPct: number;
+  windSpeedKmh: number;
+  windFromDeg: number;
+}
+
+export const PLACE_FIRE_ECOLOGY: Record<"TIZI" | "KALA", PlaceFireEcologyPreset> = {
+  TIZI: {
+    id: "TIZI",
+    label: "Tizi Ouzou",
+    speciesLabel: "Chêne-liège, Chêne zène & Cèdre de l'Atlas",
+    speciesPreset: "CORK_CEDAR",
+    fuelType: "FOREST",
+    drynessIndex: 0.86,
+    lfmcPct: 62,
+    canopyCoverPct: 78,
+    fuelLoadTHa: 18.4,
+    litterDepthCm: 6.5,
+    slopeDeg: 24.5,
+    uphillDeg: 118,
+    temperatureC: 32,
+    humidityPct: 26,
+    windSpeedKmh: 28,
+    windFromDeg: 315,
+  },
+  KALA: {
+    id: "KALA",
+    label: "El Kala",
+    speciesLabel: "Chêne-liège côtier, Pin maritime & Maquis",
+    speciesPreset: "MARITIME_PINE",
+    fuelType: "SHRUBLAND",
+    drynessIndex: 0.69,
+    lfmcPct: 78,
+    canopyCoverPct: 64,
+    fuelLoadTHa: 13.2,
+    litterDepthCm: 4.2,
+    slopeDeg: 11.4,
+    uphillDeg: 88,
+    temperatureC: 29,
+    humidityPct: 48,
+    windSpeedKmh: 24,
+    windFromDeg: 295,
+  },
+};
 
 const FUEL_BASE_ROS_M_MIN: Record<FuelClass, number> = {
   FOREST: 1.5,
@@ -47,10 +110,17 @@ export function computeDirectionalRosMMin(
   const temperature = clamp(1 + (env.temperatureC - 20) * 0.015, 0.7, 1.55);
   const humidity = clamp(1.32 - env.humidityPct * 0.0095, 0.42, 1.48);
 
+  // Ecological fuel-bed & tree-quality modifiers (LFMC, fuel load, canopy density)
+  const lfmc = env.lfmcPct ?? 72;
+  const lfmcFactor = clamp(1.24 - (lfmc - 55) * 0.0085, 0.65, 1.38);
+  const loadFactor = clamp(0.8 + ((env.fuelLoadTHa ?? 14) - 8) * 0.024, 0.72, 1.32);
+  const canopyCover = env.canopyCoverPct ?? 65;
+  const windShield = clamp(1 - (canopyCover - 50) * 0.0032, 0.82, 1.12);
+
   const windToDeg = (env.windFromDeg + 180) % 360;
   const windAlign = angularAlignmentCos(movementBearingDeg, windToDeg);
   const windFactor = clamp(
-    Math.exp(0.036 * Math.max(0, env.windSpeedKmh) * windAlign),
+    Math.exp(0.036 * Math.max(0, env.windSpeedKmh) * windShield * windAlign),
     0.25,
     8.0
   );
@@ -64,7 +134,7 @@ export function computeDirectionalRosMMin(
 
   return Math.max(
     0.25,
-    base * dryness * temperature * humidity * windFactor * slopeFactor
+    base * dryness * temperature * humidity * lfmcFactor * loadFactor * windFactor * slopeFactor
   );
 }
 
@@ -222,20 +292,16 @@ export function estimateZoneThreat(
   const etiMinutes = remainingDistM / Math.max(0.1, rosTowardZone);
   const distanceKm = Number((remainingDistM / 1000).toFixed(1));
 
-  if (etiMinutes > 480) {
-    return {
-      minutes: null,
-      label: "—",
-      criticality: "SURVEILLÉE",
-      distanceKm,
-      rosMMin: rosTowardZone,
-    };
-  }
-
   const rounded = Math.max(5, Math.round(etiMinutes));
-  const hrs = Math.floor(rounded / 60);
+  const days = Math.floor(rounded / 1440);
+  const hrs = Math.floor((rounded % 1440) / 60);
   const mins = rounded % 60;
-  const label = hrs > 0 ? `${hrs} h ${String(mins).padStart(2, "0")} min` : `${mins} min`;
+  const label =
+    days > 0
+      ? `${days} j ${hrs} h`
+      : hrs > 0
+        ? `${hrs} h ${String(mins).padStart(2, "0")} min`
+        : `${mins} min`;
 
   const criticality =
     rounded <= 150 ? "CRITIQUE" : rounded <= 360 ? "MENACÉE" : "SURVEILLÉE";

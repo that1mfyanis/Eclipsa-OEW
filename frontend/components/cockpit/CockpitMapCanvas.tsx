@@ -3,6 +3,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import {
+  BellRing,
+  CheckCircle2,
   Crosshair,
   Flame,
   Fuel,
@@ -19,16 +21,22 @@ import {
   Marker,
   Polygon,
   Polyline,
+  Popup,
   ScaleControl,
   TileLayer,
   Tooltip,
   useMap,
 } from "react-leaflet";
-import type { FuelClass, ZoneThreatEstimate } from "@/lib/fireSpreadModel";
-import { compassDirection } from "@/lib/utils";
+import {
+  PLACE_FIRE_ECOLOGY,
+  type FuelClass,
+  type ZoneThreatEstimate,
+} from "@/lib/fireSpreadModel";
+import { compassDirection, formatFlightDuration } from "@/lib/utils";
 import type { CockpitCopy } from "@/lib/i18n";
 import type { DroneDepot, DroneRouteSegment } from "@/services/droneApi";
 import type { LatLon } from "@/types/wildfire";
+import type { PlaceNotificationState } from "./CockpitIntelDesktop";
 
 export interface CockpitLayerState {
   detections: boolean;
@@ -88,6 +96,10 @@ export interface CockpitMapProps {
   temperatureC: number;
   humidityPct: number;
   fuelType: FuelClass;
+  drynessIndex: number;
+  lfmcPct: number;
+  canopyCoverPct: number;
+  fuelLoadTHa: number;
   onEnvChange: (
     patch: Partial<{
       slopeDeg: number;
@@ -95,8 +107,13 @@ export interface CockpitMapProps {
       temperatureC: number;
       humidityPct: number;
       fuelType: FuelClass;
+      drynessIndex: number;
+      lfmcPct: number;
+      canopyCoverPct: number;
+      fuelLoadTHa: number;
     }>
   ) => void;
+  onApplyPlacePreset: (placeId: "TIZI" | "KALA") => void;
   spreadAreasHa: { obs: number; h1: number; h3: number; h6: number };
   downwindRosMMin: number;
   windEditorOpen: boolean;
@@ -106,6 +123,10 @@ export interface CockpitMapProps {
   baseMap: "satellite" | "dark" | "osm";
   onChangeBaseMap: (mode: "satellite" | "dark" | "osm") => void;
   onSelectDepot: (depotId: string) => void;
+  placeNotifications?: Record<string, PlaceNotificationState>;
+  onResendPlaceAlert?: (zoneId: string, zoneName: string) => void;
+  flightElapsedSec?: number;
+  totalFlightSec?: number;
 }
 
 function RecenterMap({ center }: { center: LatLon }) {
@@ -139,16 +160,12 @@ function makePillLabel(html: string, size: [number, number] = [120, 24]) {
 function makeDroneIcon(headingDeg = 115) {
   return L.divIcon({
     className: "oew-drone-marker",
-    iconSize: [34, 34],
-    iconAnchor: [17, 17],
+    iconSize: [52, 52],
+    iconAnchor: [26, 26],
     html: `
-      <div style="position:relative;width:34px;height:34px;display:flex;align-items:center;justify-content:center;">
-        <span class="incident-pulse-ring" style="position:absolute;inset:1px;border-radius:9999px;border:1.5px solid #22C55E;background:rgba(34,197,94,0.12);"></span>
-        <div style="width:26px;height:26px;border-radius:9999px;background:#090F17;border:2px solid #22C55E;display:flex;align-items:center;justify-content:center;box-shadow:0 0 14px rgba(34,197,94,0.55);transform:rotate(${headingDeg}deg);">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#22C55E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2L12 22M2 12L22 12M5 5L8 8M19 5L16 8M5 19L8 16M19 19L16 16"/>
-          </svg>
-        </div>
+      <div style="position:relative;width:52px;height:52px;display:flex;align-items:center;justify-content:center;">
+        <span class="incident-pulse-ring" style="position:absolute;inset:6px;border-radius:9999px;border:1.5px solid #22C55E;background:rgba(34,197,94,0.12);"></span>
+        <img src="/images/atlas-recon-drone.png" alt="Atlas-Recon-X1" style="position:relative;width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(34,197,94,0.75)) drop-shadow(0 3px 6px rgba(0,0,0,0.85));transform:rotate(${headingDeg - 110}deg);" />
       </div>
     `,
   });
@@ -196,10 +213,10 @@ function makeWindArrowIcon(
   const scale = windSpeedKmh > 42 ? 1.1 : windSpeedKmh > 32 ? 1.04 : 0.98;
   return L.divIcon({
     className: "oew-wind-vector",
-    iconSize: [58, 52],
-    iconAnchor: [29, 24],
+    iconSize: [36, 36],
+    iconAnchor: [18, 18],
     html: `
-      <div style="width:58px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;pointer-events:none;">
+      <div style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;pointer-events:none;">
         <div style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;transform:rotate(${windToDeg}deg) scale(${scale});">
           <div class="wind-vector-glide" style="--wind-dur:${durS}s;animation-delay:${delayMs}ms;filter:drop-shadow(0 1px 2px rgba(4,6,14,0.95)) drop-shadow(0 0 7px ${stroke}AA);">
             <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
@@ -209,9 +226,6 @@ function makeWindArrowIcon(
             </svg>
           </div>
         </div>
-        <span style="padding:1px 5px;border-radius:999px;background:rgba(4,6,14,0.88);border:1px solid ${stroke}88;color:${stroke};font-family:var(--font-gotham),system-ui,sans-serif;font-size:9px;font-weight:700;line-height:1.15;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.65);">
-          ${Math.round(windSpeedKmh)} km/h
-        </span>
       </div>
     `,
   });
@@ -264,7 +278,12 @@ export default function CockpitMapCanvas({
   temperatureC,
   humidityPct,
   fuelType,
+  drynessIndex,
+  lfmcPct,
+  canopyCoverPct,
+  fuelLoadTHa,
   onEnvChange,
+  onApplyPlacePreset,
   spreadAreasHa,
   downwindRosMMin,
   windEditorOpen,
@@ -274,6 +293,10 @@ export default function CockpitMapCanvas({
   baseMap,
   onChangeBaseMap,
   onSelectDepot,
+  placeNotifications,
+  onResendPlaceAlert,
+  flightElapsedSec,
+  totalFlightSec,
 }: CockpitMapProps) {
   const windToDeg = (windFromDeg + 180) % 360;
   const coveredRings = geoJsonToLatLonRings(coveredGeometry);
@@ -431,7 +454,7 @@ export default function CockpitMapCanvas({
               type="button"
               onClick={onToggleWindEditor}
               title="Cliquer pour orienter la flèche ou modifier le vent"
-              className={`astro-glass-elevated astro-hover pointer-events-auto flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-[#E2E8F0] ${
+              className={`astro-glass-elevated astro-hover pointer-events-auto flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-white ${
                 windEditorOpen ? "border-[#F6D583]/60 ring-1 ring-[#E5B84B]/35" : ""
               }`}
             >
@@ -466,12 +489,51 @@ export default function CockpitMapCanvas({
           )}
         </div>
 
+        {/* Direct On-Map Endangered Place Signal Controls */}
+        {onResendPlaceAlert &&
+          zones
+            .filter((z) => {
+              const th = zoneThreats[z.id];
+              return (
+                z.critical ||
+                th?.criticality === "CRITIQUE" ||
+                th?.criticality === "MENACÉE"
+              );
+            })
+            .map((z) => {
+              const notif = placeNotifications?.[z.id];
+              return (
+                <div
+                  key={`map-alert-${z.id}`}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  className="astro-glass-elevated pointer-events-auto flex items-center gap-2 rounded-lg border border-[#EF4444]/40 px-2.5 py-1.5 font-mono text-[10px] text-white"
+                >
+                  <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#EF4444]" />
+                  <span className="font-semibold text-white">{z.name}</span>
+                  <span className="inline-flex items-center gap-1 font-medium text-[#4ADE80]">
+                    <CheckCircle2 className="h-3 w-3 shrink-0" />
+                    Notifié ×{notif?.count ?? 1}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onResendPlaceAlert(z.id, z.name)}
+                    title={`Relancer l'alerte pour ${z.name}`}
+                    className="inline-flex items-center gap-1 rounded-md bg-[#EF4444] px-2 py-0.5 text-[9px] font-bold text-white shadow-[0_2px_8px_rgba(239,68,68,0.45)] transition hover:bg-[#DC2626] active:scale-95"
+                  >
+                    <BellRing className="h-2.5 w-2.5" />
+                    <span>Signaler</span>
+                  </button>
+                </div>
+              );
+            })}
+
         {/* Inline On-Map Rotatable Wind Arrow, Topo & Conditions HUD (No Modal Popup) */}
         {layers.wind && windEditorOpen && (
           <div
             onMouseDown={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
-            className="astro-glass-elevated pointer-events-auto w-[308px] rounded-xl p-3 text-[11px] text-[#E2E8F0]"
+            className="font-medium astro-glass-elevated pointer-events-auto w-[308px] rounded-xl p-3 text-[11px] text-white"
           >
             <div className="mb-2 flex items-center justify-between border-b border-[#E5B84B]/20 pb-1.5">
               <div className="flex items-center gap-1 rounded-lg bg-[#050814]/60 p-0.5 font-mono text-[9px]">
@@ -481,7 +543,7 @@ export default function CockpitMapCanvas({
                   className={`rounded-md px-2 py-0.5 uppercase tracking-wider transition-colors ${
                     envTab === "wind"
                       ? "bg-[#E5B84B]/22 font-semibold text-[#F6D583]"
-                      : "text-[#94A3B8] hover:text-[#E2E8F0]"
+                      : "font-light text-white hover:font-medium"
                   }`}
                 >
                   Vent
@@ -492,16 +554,16 @@ export default function CockpitMapCanvas({
                   className={`rounded-md px-2 py-0.5 uppercase tracking-wider transition-colors ${
                     envTab === "topo"
                       ? "bg-[#E5B84B]/22 font-semibold text-[#F6D583]"
-                      : "text-[#94A3B8] hover:text-[#E2E8F0]"
+                      : "font-light text-white hover:font-medium"
                   }`}
                 >
-                  Topo & Conditions
+                  Critères Feu &amp; Arbres
                 </button>
               </div>
               <button
                 type="button"
                 onClick={onToggleWindEditor}
-                className="rounded px-1.5 py-0.5 font-mono text-[10px] text-[#94A3B8] hover:bg-[#E5B84B]/15 hover:text-[#F6D583]"
+                className="font-light rounded px-1.5 py-0.5 font-mono text-[10px] text-white hover:bg-[#E5B84B]/15 hover:text-[#F6D583]"
               >
                 ✕
               </button>
@@ -554,13 +616,13 @@ export default function CockpitMapCanvas({
                   <span className="pointer-events-none absolute top-1 font-mono text-[8px] font-semibold text-[#F6D583]">
                     N
                   </span>
-                  <span className="pointer-events-none absolute right-1.5 font-mono text-[8px] text-[#94A3B8]">
+                  <span className="font-light pointer-events-none absolute right-1.5 font-mono text-[8px] text-white">
                     E
                   </span>
-                  <span className="pointer-events-none absolute bottom-1 font-mono text-[8px] text-[#94A3B8]">
+                  <span className="font-light pointer-events-none absolute bottom-1 font-mono text-[8px] text-white">
                     S
                   </span>
-                  <span className="pointer-events-none absolute left-1.5 font-mono text-[8px] text-[#94A3B8]">
+                  <span className="font-light pointer-events-none absolute left-1.5 font-mono text-[8px] text-white">
                     O
                   </span>
 
@@ -610,7 +672,7 @@ export default function CockpitMapCanvas({
                 <div className="min-w-0 flex-1 space-y-2">
                   <div>
                     <div className="flex items-center justify-between text-[10px]">
-                      <span className="font-mono uppercase text-[#94A3B8]">
+                      <span className="font-light font-mono uppercase text-white">
                         Vitesse
                       </span>
                       <span
@@ -659,9 +721,9 @@ export default function CockpitMapCanvas({
                           );
                           onWindCommit(val, windFromDeg);
                         }}
-                        className="astro-well w-16 rounded px-1.5 py-0.5 font-mono text-[11px] text-[#E2E8F0] focus:border-[#E5B84B] focus:outline-none tabular-nums"
+                        className="font-medium astro-well w-16 rounded px-1.5 py-0.5 font-mono text-[11px] text-white focus:border-[#E5B84B] focus:outline-none tabular-nums"
                       />
-                      <span className="font-mono text-[9px] text-[#94A3B8]">
+                      <span className="font-light font-mono text-[9px] text-white">
                         {windSpeedKmh > 42 ? "Max 42 dépassé" : "Max UAV 42"}
                       </span>
                     </div>
@@ -669,7 +731,7 @@ export default function CockpitMapCanvas({
 
                   <div>
                     <div className="flex items-center justify-between text-[10px]">
-                      <span className="font-mono uppercase text-[#94A3B8]">
+                      <span className="font-light font-mono uppercase text-white">
                         Origine (°)
                       </span>
                       <span className="font-mono text-[#38BDF8] tabular-nums">
@@ -698,7 +760,7 @@ export default function CockpitMapCanvas({
                             360;
                           onWindCommit(windSpeedKmh, deg);
                         }}
-                        className="astro-well w-16 rounded px-1.5 py-0.5 font-mono text-[11px] text-[#E2E8F0] focus:border-[#E5B84B] focus:outline-none tabular-nums"
+                        className="font-medium astro-well w-16 rounded px-1.5 py-0.5 font-mono text-[11px] text-white focus:border-[#E5B84B] focus:outline-none tabular-nums"
                       />
                       <button
                         type="button"
@@ -715,7 +777,7 @@ export default function CockpitMapCanvas({
               <div className="space-y-2.5 text-[10px]">
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <div className="flex justify-between font-mono text-[#94A3B8]">
+                    <div className="font-light flex justify-between font-mono text-white">
                       <span>Pente topo</span>
                       <span className="text-[#F6D583]">{slopeDeg}°</span>
                     </div>
@@ -732,7 +794,7 @@ export default function CockpitMapCanvas({
                     />
                   </div>
                   <div>
-                    <div className="flex justify-between font-mono text-[#94A3B8]">
+                    <div className="font-light flex justify-between font-mono text-white">
                       <span>Montée crête</span>
                       <span className="text-[#38BDF8]">
                         {uphillDeg}° ({compassDirection(uphillDeg)})
@@ -755,7 +817,7 @@ export default function CockpitMapCanvas({
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <div className="flex justify-between font-mono text-[#94A3B8]">
+                    <div className="font-light flex justify-between font-mono text-white">
                       <span>Température</span>
                       <span className="text-[#FB923C]">{temperatureC}°C</span>
                     </div>
@@ -772,7 +834,7 @@ export default function CockpitMapCanvas({
                     />
                   </div>
                   <div>
-                    <div className="flex justify-between font-mono text-[#94A3B8]">
+                    <div className="font-light flex justify-between font-mono text-white">
                       <span>Humidité air</span>
                       <span className="text-[#38BDF8]">{humidityPct}%</span>
                     </div>
@@ -791,45 +853,149 @@ export default function CockpitMapCanvas({
                 </div>
 
                 <div>
-                  <div className="mb-1 flex items-center justify-between font-mono text-[#94A3B8]">
-                    <span>Combustible dominant</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onEnvChange({
-                          slopeDeg: 18,
-                          uphillDeg: 105,
-                          temperatureC: 32,
-                          humidityPct: 26,
-                          fuelType: "SHRUBLAND",
-                        })
-                      }
-                      className="text-[9px] text-[#F6D583] hover:underline"
-                    >
-                      Défaut Kabylie
-                    </button>
+                  <div className="font-light mb-1 flex items-center justify-between font-mono text-white">
+                    <span>Qualité des arbres / Essences</span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onApplyPlacePreset("TIZI")}
+                        className="rounded border border-[#E5B84B]/30 px-1.5 py-0.5 text-[9px] text-[#F6D583] hover:bg-[#E5B84B]/15"
+                      >
+                        Tizi Ouzou
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onApplyPlacePreset("KALA")}
+                        className="rounded border border-[#38BDF8]/30 px-1.5 py-0.5 text-[9px] text-[#7DD3FC] hover:bg-[#38BDF8]/15"
+                      >
+                        El Kala
+                      </button>
+                    </div>
                   </div>
                   <div className="astro-well grid grid-cols-3 gap-1 rounded-lg p-0.5 font-mono text-[9px]">
                     {(
                       [
-                        ["FOREST", "Forêt"],
-                        ["SHRUBLAND", "Maquis"],
-                        ["GRASSLAND", "Herbes"],
+                        [
+                          "FOREST",
+                          "Chêne & Cèdre",
+                          PLACE_FIRE_ECOLOGY.TIZI.lfmcPct,
+                          PLACE_FIRE_ECOLOGY.TIZI.canopyCoverPct,
+                          PLACE_FIRE_ECOLOGY.TIZI.fuelLoadTHa,
+                          PLACE_FIRE_ECOLOGY.TIZI.drynessIndex,
+                        ],
+                        [
+                          "SHRUBLAND",
+                          "Pin & Maquis",
+                          PLACE_FIRE_ECOLOGY.KALA.lfmcPct,
+                          PLACE_FIRE_ECOLOGY.KALA.canopyCoverPct,
+                          PLACE_FIRE_ECOLOGY.KALA.fuelLoadTHa,
+                          PLACE_FIRE_ECOLOGY.KALA.drynessIndex,
+                        ],
+                        ["GRASSLAND", "Maquis sec", 48, 22, 6.5, 0.9],
                       ] as const
-                    ).map(([fc, label]) => (
+                    ).map(([fc, label, presetLfmc, presetCanopy, presetLoad, presetDry]) => (
                       <button
                         key={fc}
                         type="button"
-                        onClick={() => onEnvChange({ fuelType: fc })}
-                        className={`rounded py-1 transition-colors ${
+                        onClick={() =>
+                          onEnvChange({
+                            fuelType: fc,
+                            lfmcPct: presetLfmc,
+                            canopyCoverPct: presetCanopy,
+                            fuelLoadTHa: presetLoad,
+                            drynessIndex: presetDry,
+                          })
+                        }
+                        className={`rounded py-1 px-1 truncate transition-colors ${
                           fuelType === fc
                             ? "border border-[#E5B84B]/35 bg-[#E5B84B]/20 text-[#F6D583]"
-                            : "text-[#94A3B8] hover:text-[#E2E8F0]"
+                            : "font-light text-white hover:font-medium"
                         }`}
                       >
                         {label}
                       </button>
                     ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <div className="font-light flex justify-between font-mono text-white">
+                      <span>Humidité foliaire</span>
+                      <span className="text-[#4ADE80]">{lfmcPct}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      aria-label="Humidité foliaire LFMC"
+                      min={40}
+                      max={110}
+                      value={lfmcPct}
+                      onChange={(e) =>
+                        onEnvChange({ lfmcPct: Number(e.target.value) })
+                      }
+                      className="mt-1 w-full accent-[#4ADE80]"
+                    />
+                  </div>
+                  <div>
+                    <div className="font-light flex justify-between font-mono text-white">
+                      <span>Canopée arbres</span>
+                      <span className="text-[#F6D583]">{canopyCoverPct}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      aria-label="Densité de la canopée"
+                      min={15}
+                      max={95}
+                      value={canopyCoverPct}
+                      onChange={(e) =>
+                        onEnvChange({ canopyCoverPct: Number(e.target.value) })
+                      }
+                      className="mt-1 w-full accent-[#E5B84B]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <div className="font-light flex justify-between font-mono text-white">
+                      <span>Charge combustible</span>
+                      <span className="text-[#FB923C]">
+                        {fuelLoadTHa.toFixed(1)} t/ha
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      aria-label="Charge combustible en tonnes par hectare"
+                      min={4}
+                      max={25}
+                      step={0.5}
+                      value={fuelLoadTHa}
+                      onChange={(e) =>
+                        onEnvChange({ fuelLoadTHa: Number(e.target.value) })
+                      }
+                      className="mt-1 w-full accent-[#FB923C]"
+                    />
+                  </div>
+                  <div>
+                    <div className="font-light flex justify-between font-mono text-white">
+                      <span>Sécheresse sol</span>
+                      <span className="text-[#FCA5A5]">
+                        {Math.round(drynessIndex * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      aria-label="Indice de sécheresse"
+                      min={30}
+                      max={98}
+                      value={Math.round(drynessIndex * 100)}
+                      onChange={(e) =>
+                        onEnvChange({
+                          drynessIndex: Number(e.target.value) / 100,
+                        })
+                      }
+                      className="mt-1 w-full accent-[#EF4444]"
+                    />
                   </div>
                 </div>
               </div>
@@ -838,25 +1004,25 @@ export default function CockpitMapCanvas({
             {/* Live Physical Impact Bar: ROS + +1h/+3h/+6h Surface Areas */}
             <div className="mt-2.5 grid grid-cols-4 gap-1 rounded-lg border border-[#E5B84B]/18 bg-[#050814]/70 px-2 py-1.5 text-center font-mono text-[9px] tabular-nums">
               <div>
-                <div className="text-[#64748B]">ROS max</div>
+                <div className="font-light text-white">ROS max</div>
                 <div className="font-semibold text-[#F6D583]">
                   {downwindRosMMin.toFixed(1)} m/m
                 </div>
               </div>
               <div>
-                <div className="text-[#64748B]">+1h</div>
+                <div className="font-light text-white">+1h</div>
                 <div className="font-semibold text-[#38BDF8]">
                   {Math.round(spreadAreasHa.h1)} ha
                 </div>
               </div>
               <div>
-                <div className="text-[#64748B]">+3h</div>
+                <div className="font-light text-white">+3h</div>
                 <div className="font-semibold text-[#22D3EE]">
                   {Math.round(spreadAreasHa.h3)} ha
                 </div>
               </div>
               <div>
-                <div className="text-[#64748B]">+6h</div>
+                <div className="font-light text-white">+6h</div>
                 <div className="font-semibold text-[#A5F3FC]">
                   {Math.round(spreadAreasHa.h6)} ha
                 </div>
@@ -873,9 +1039,6 @@ export default function CockpitMapCanvas({
         className="pointer-events-auto absolute right-3.5 top-3.5 z-[500] flex items-center gap-2"
       >
         <div className="astro-glass-elevated flex items-center gap-1 rounded-xl p-1 font-mono text-[10px]">
-          <span className="hidden sm:inline px-1.5 uppercase tracking-wider text-[#94A3B8]">
-            Fond
-          </span>
           {(
             [
               ["satellite", "Sat"],
@@ -890,7 +1053,7 @@ export default function CockpitMapCanvas({
               className={`rounded-lg px-2.5 py-1 font-medium transition-colors ${
                 baseMap === mode
                   ? "border border-[#E5B84B]/40 bg-[#E5B84B]/22 text-[#F6D583] shadow-[0_0_10px_rgba(229,184,75,0.18)]"
-                  : "text-[#94A3B8] hover:text-[#E2E8F0]"
+                  : "font-light text-white hover:font-medium"
               }`}
             >
               {lbl}
@@ -904,7 +1067,7 @@ export default function CockpitMapCanvas({
             type="button"
             onClick={() => setLayersMenuOpen((v) => !v)}
             aria-expanded={layersMenuOpen}
-            className={`astro-glass-elevated astro-hover inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-[11px] font-medium text-[#E2E8F0] ${
+            className={`astro-glass-elevated astro-hover inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-[11px] font-medium text-white ${
               layersMenuOpen
                 ? "border-[#F6D583]/60 text-[#F6D583] ring-1 ring-[#E5B84B]/30"
                 : ""
@@ -934,7 +1097,7 @@ export default function CockpitMapCanvas({
               <div className="mb-2.5 flex items-center justify-between border-b border-[#E5B84B]/18 pb-2">
                 <div className="flex items-center gap-2">
                   <Layers className="h-3.5 w-3.5 text-[#E5B84B]" />
-                  <span className="font-display text-[12px] font-medium text-[#F8FAFC]">
+                  <span className="font-display text-[12px] font-medium text-white">
                     {copy.layersTitle}
                   </span>
                 </div>
@@ -960,7 +1123,7 @@ export default function CockpitMapCanvas({
                     >
                       <span className="flex items-center gap-2">
                         <Icon className={`h-3.5 w-3.5 ${item.color}`} />
-                        <span className="text-[#E2E8F0]">{item.label}</span>
+                        <span className="font-medium text-white">{item.label}</span>
                       </span>
                       <span
                         className={`relative inline-flex h-4 w-8 shrink-0 items-center rounded-full transition-colors ${
@@ -986,11 +1149,7 @@ export default function CockpitMapCanvas({
         </div>
       </div>
 
-      {/* Synthetic Provenance Diamond Badge */}
-      <div className="astro-glass-elevated pointer-events-none absolute bottom-16 left-1/3 z-[500] hidden sm:flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-[10px] font-medium text-[#F6D583]">
-        <span className="inline-block h-2 w-2 rotate-45 bg-[#E5B84B] shadow-[0_0_8px_rgba(229,184,75,0.65)]" />
-        SYNTHÉTIQUE
-      </div>
+      {/* Map Canvas (Full Width & Height) */}
 
       <MapContainer
         center={center}
@@ -1011,7 +1170,7 @@ export default function CockpitMapCanvas({
               <div className="min-w-[215px] space-y-1 font-mono text-[10px]">
                 <div className="flex items-center justify-between gap-2 border-b border-[#E5B84B]/20 pb-1">
                   <span className="font-semibold text-[#F6D583]">
-                    {z.id} • {z.name}
+                    {z.name}
                   </span>
                   <span
                     className={`rounded px-1.5 py-0.5 text-[9px] font-semibold ${
@@ -1025,9 +1184,7 @@ export default function CockpitMapCanvas({
                     {threat?.criticality ?? (z.critical ? "CRITIQUE" : "SURVEILLÉE")}
                   </span>
                 </div>
-                <div className="text-[#CBD5E1]">{z.category}</div>
-                <div className="text-[9px] text-[#94A3B8]">{z.exposureNote}</div>
-                <div className="grid grid-cols-2 gap-1 border-t border-[#94A3B8]/15 pt-1 text-[9px] tabular-nums">
+                <div className="grid grid-cols-2 gap-1 pt-1 text-[9px] tabular-nums">
                   <span>
                     ETI:{" "}
                     <strong className="text-[#F6D583]">
@@ -1042,11 +1199,11 @@ export default function CockpitMapCanvas({
                   </span>
                   <span>
                     ROS:{" "}
-                    <strong className="text-[#E2E8F0]">
+                    <strong className="font-medium text-white">
                       {threat ? `${threat.rosMMin.toFixed(1)} m/m` : "—"}
                     </strong>
                   </span>
-                  <span className="text-right text-[#94A3B8]">
+                  <span className="font-light text-right text-white">
                     {z.labelPos[0].toFixed(3)}°, {z.labelPos[1].toFixed(3)}°
                   </span>
                 </div>
@@ -1088,14 +1245,43 @@ export default function CockpitMapCanvas({
                   }}
                   icon={makePillLabel(
                     z.critical
-                      ? `<div style="display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:5px;background:rgba(127,29,29,0.92);border:1px solid ${isHovered ? "#F6D583" : "#EF4444"};color:#FEE2E2;font-size:10px;font-weight:600;white-space:nowrap;box-shadow:${isHovered ? "0 0 12px rgba(246,213,131,0.55)" : "none"};"><span style="background:#EF4444;color:white;border-radius:9999px;width:13px;height:13px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;">+</span>${z.id}<br/>${z.name}</div>`
-                      : `<div style="display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:5px;background:rgba(12,45,72,0.9);border:1px solid ${isHovered ? "#F6D583" : "#38BDF8"};color:#E0F2FE;font-size:10px;font-weight:600;white-space:nowrap;box-shadow:${isHovered ? "0 0 12px rgba(246,213,131,0.55)" : "none"};"><span style="width:7px;height:7px;border-radius:9999px;background:#38BDF8;"></span>${z.id} ${z.name}</div>`,
+                      ? `<div style="display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:5px;background:rgba(127,29,29,0.92);border:1px solid ${isHovered ? "#F6D583" : "#EF4444"};color:#FEE2E2;font-size:10px;font-weight:600;white-space:nowrap;box-shadow:${isHovered ? "0 0 12px rgba(246,213,131,0.55)" : "none"};"><span style="background:#EF4444;color:white;border-radius:9999px;width:13px;height:13px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;">+</span>${z.name}</div>`
+                      : `<div style="display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:5px;background:rgba(12,45,72,0.9);border:1px solid ${isHovered ? "#F6D583" : "#38BDF8"};color:#E0F2FE;font-size:10px;font-weight:600;white-space:nowrap;box-shadow:${isHovered ? "0 0 12px rgba(246,213,131,0.55)" : "none"};"><span style="width:7px;height:7px;border-radius:9999px;background:#38BDF8;"></span>${z.name}</div>`,
                     [148, 30]
                   )}
                 >
                   <Tooltip direction="top" className="forestguard-tooltip">
                     {tooltipBody}
                   </Tooltip>
+                  {(z.critical ||
+                    threat?.criticality === "CRITIQUE" ||
+                    threat?.criticality === "MENACÉE") &&
+                    onResendPlaceAlert && (
+                      <Popup className="forestguard-popup">
+                        <div className="min-w-[205px] space-y-2 font-mono text-[10px] text-white">
+                          <div className="font-semibold text-[#F6D583]">
+                            {z.name}
+                          </div>
+                          <div className="flex items-center gap-1 text-[#4ADE80]">
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                            <span>
+                              Notifié ×{placeNotifications?.[z.id]?.count ?? 1}
+                              {placeNotifications?.[z.id]?.lastSentAt
+                                ? ` • ${placeNotifications[z.id].lastSentAt}`
+                                : ""}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onResendPlaceAlert(z.id, z.name)}
+                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-[#EF4444] px-2.5 py-1.5 text-[10px] font-bold text-white hover:bg-[#DC2626]"
+                          >
+                            <BellRing className="h-3 w-3" />
+                            <span>Signaler encore</span>
+                          </button>
+                        </div>
+                      </Popup>
+                    )}
                 </Marker>
               </React.Fragment>
             );
@@ -1241,11 +1427,11 @@ export default function CockpitMapCanvas({
                   <div className="font-semibold text-[#F59E0B]">
                     {d.name} ({d.depot_id})
                   </div>
-                  <div className="font-mono text-[10px] text-[#CBD5E1]">
+                  <div className="font-normal font-mono text-[10px] text-white">
                     UAV: {d.profile.model} • Max Battery:{" "}
                     {Math.round(d.profile.max_battery_s / 60)} min
                   </div>
-                  <div className="font-mono text-[10px] text-[#94A3B8]">
+                  <div className="font-light font-mono text-[10px] text-white">
                     Max Safe Wind:{" "}
                     {(d.profile.max_sustained_wind_ms * 3.6).toFixed(0)} km/h •
                     RTB Reserve:{" "}
@@ -1286,7 +1472,13 @@ export default function CockpitMapCanvas({
               <Marker position={dronePosition} icon={makeDroneIcon(110)}>
                 <Tooltip direction="top" className="forestguard-tooltip">
                   <div className="font-mono text-[10px] text-[#22C55E]">
-                    Atlas-Recon-X1 (Simulated Telemetry)
+                    <div>Atlas-Recon-X1 (Simulated Telemetry)</div>
+                    {flightElapsedSec !== undefined && (
+                      <div className="text-[#F6D583]">
+                        Temps de vol: {formatFlightDuration(flightElapsedSec)}
+                        {totalFlightSec ? ` / ${formatFlightDuration(totalFlightSec)}` : ""}
+                      </div>
+                    )}
                   </div>
                 </Tooltip>
               </Marker>
@@ -1305,54 +1497,59 @@ export default function CockpitMapCanvas({
           ))}
       </MapContainer>
 
-      {/* Bottom-Left Floating Légende Card */}
-      <div className="astro-glass-elevated pointer-events-auto absolute bottom-3.5 left-3.5 z-[500] rounded-xl px-3.5 py-2.5 text-[11px] text-[#E2E8F0]">
-        <div className="mb-1.5 font-display text-[11px] font-medium uppercase tracking-wider text-[#F6D583]">
+      {/* Bottom Floating Horizontal Légende Strip */}
+      <div className="astro-glass-elevated pointer-events-auto absolute bottom-3 left-3.5 z-[500] flex max-w-[calc(100%-8.5rem)] flex-wrap items-center gap-x-3.5 gap-y-1 rounded-xl px-3.5 py-2 text-[10px] font-medium text-white">
+        <span className="font-display text-[10px] font-semibold uppercase tracking-wider text-[#F6D583]">
           {copy.legendTitle}
+        </span>
+        <span className="h-3 w-px bg-[#E5B84B]/25" />
+        <div className="flex items-center gap-1.5">
+          <span className="h-0.5 w-3.5 bg-[#EF4444]" />
+          <span>{copy.legendEstimated}</span>
         </div>
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="h-0.5 w-4 bg-[#EF4444]" />
-            <span>{copy.legendEstimated}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="h-0.5 w-4 border-t-2 border-dashed border-[#22D3EE]" />
-            <span>{copy.legendForecasts}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-4 rounded-[2px] border border-[#38BDF8] bg-[#38BDF8]/25" />
-            <span>{copy.legendZones}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="h-0.5 w-4 bg-[#22C55E]" />
-            <span>{copy.legendDronePath}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="ml-1 h-2 w-2 rounded-full bg-[#F59E0B] shadow-[0_0_6px_#F59E0B]" />
-            <span className="ml-1">{copy.legendHotspots}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke={windStrokeColor(windSpeedKmh)}
-              strokeWidth="2.3"
-              className="ml-0.5 shrink-0"
-              style={{ transform: `rotate(${windToDeg}deg)` }}
-            >
-              <path d="M9 20 C5 15, 16 11, 12 4.5" strokeLinecap="round" />
-              <path
-                d="M8.5 7.5 L12 3.5 L15.5 7.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span className="ml-0.5">
-              {copy.layers.wind} ({Math.round(windSpeedKmh)} km/h)
-            </span>
-          </div>
+        <div className="flex items-center gap-1.5">
+          <span className="h-0.5 w-3.5 border-t-2 border-dashed border-[#22D3EE]" />
+          <span>{copy.legendForecasts}</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="h-2.5 w-3.5 rounded-[2px] border border-[#38BDF8] bg-[#38BDF8]/25" />
+          <span>{copy.legendZones}</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="h-0.5 w-3.5 bg-[#22C55E]" />
+          <span>{copy.legendDronePath}</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-[#F59E0B] shadow-[0_0_6px_#F59E0B]" />
+          <span>{copy.legendHotspots}</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <svg
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke={windStrokeColor(windSpeedKmh)}
+            strokeWidth="2.3"
+            className="shrink-0"
+            style={{ transform: `rotate(${windToDeg}deg)` }}
+          >
+            <path d="M9 20 C5 15, 16 11, 12 4.5" strokeLinecap="round" />
+            <path
+              d="M8.5 7.5 L12 3.5 L15.5 7.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span>{copy.layers.wind}</span>
+        </div>
+        <span className="h-3 w-px bg-[#E5B84B]/25" />
+        <div
+          title="Scénario tactique simulé (données et prévisions modélisées, hors urgence réelle)"
+          className="flex items-center gap-1.5 font-mono text-[10px] text-[#F6D583]"
+        >
+          <span className="inline-block h-2 w-2 rotate-45 bg-[#E5B84B] shadow-[0_0_8px_rgba(229,184,75,0.65)]" />
+          <span>SYNTHÉTIQUE</span>
         </div>
       </div>
     </div>

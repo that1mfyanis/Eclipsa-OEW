@@ -76,7 +76,7 @@ export function Topbar() {
       <div className="flex min-w-0 items-center gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#64748B]">
-            <span>ForestGuard</span>
+            <span>M7ARI9</span>
             <ChevronRight className="h-3 w-3" />
             <span>Northern Algeria</span>
             <ChevronRight className="h-3 w-3" />
@@ -109,7 +109,7 @@ export function Topbar() {
       <div className="flex items-center gap-2.5">
         {/* Geographic Region Selector */}
         <div className="cosmic-well hidden md:flex items-center gap-1.5 rounded-lg px-2.5 py-1.5">
-          <Globe2 className="h-3.5 w-3.5 text-[#38BDF8]" />
+          <Globe2 className="h-3.5 w-3.5 text-[#E5B84B]" />
           <label htmlFor="region-select" className="sr-only">
             Select Geographic Region
           </label>

@@ -1,16 +1,26 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
+  Activity,
   AlertTriangle,
+  BellRing,
+  CheckCircle2,
+  Clock,
+  Droplets,
   FileDown,
+  Flame,
+  MapPin,
   PanelLeftClose,
   PanelLeftOpen,
   Pause,
   Play,
   Satellite,
+  Thermometer,
   TriangleAlert,
+  Wind,
 } from "lucide-react";
 import {
   Area,
@@ -21,16 +31,16 @@ import {
   YAxis,
 } from "recharts";
 import {
+  PLACE_FIRE_ECOLOGY,
   buildPhysicalSpreadContour,
   computeDirectionalRosMMin,
   computePolygonAreaHa,
   estimateZoneThreat,
-  formatAreaHa,
   type FireEnvConditions,
   type FuelClass,
 } from "@/lib/fireSpreadModel";
 import { UI_COPY, type UILang } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { cn, formatFlightDuration, haversineKm } from "@/lib/utils";
 import {
   DroneApi,
   type DroneCoveragePlanResult,
@@ -42,6 +52,11 @@ import {
 import type { LatLon } from "@/types/wildfire";
 import Silk from "@/components/cosmic/Silk";
 import { CockpitMap } from "./CockpitMap";
+import {
+  CockpitIntelDesktop,
+  type PlaceNotificationState,
+  type SignalHistoryEntry,
+} from "./CockpitIntelDesktop";
 import { DroneMissionSidebar } from "./DroneMissionSidebar";
 import type {
   CockpitHotspot,
@@ -113,6 +128,54 @@ function buildFallbackLawnmower(center: LatLon): DroneRouteSegment[] {
     end: { lon: depot[0], lat: depot[1] },
   });
   return segs;
+}
+
+function sampleDroneAlongRoute(
+  segments: DroneRouteSegment[],
+  fraction: number
+): {
+  pos: LatLon;
+  phase: "PLANNED" | "OUTBOUND" | "SURVEY" | "RETURN" | "COMPLETED";
+} {
+  if (segments.length === 0) {
+    return { pos: [36.726, 4.432], phase: "SURVEY" };
+  }
+  const f = Math.min(1, Math.max(0, fraction));
+  const lengths = segments.map((s) =>
+    Math.max(0.001, haversineKm(s.start.lat, s.start.lon, s.end.lat, s.end.lon))
+  );
+  const totalKm = lengths.reduce((acc, len) => acc + len, 0);
+  if (f <= 0) {
+    return {
+      pos: [segments[0].start.lat, segments[0].start.lon],
+      phase: "PLANNED",
+    };
+  }
+  if (f >= 1 || totalKm <= 0) {
+    const last = segments[segments.length - 1];
+    return { pos: [last.end.lat, last.end.lon], phase: "COMPLETED" };
+  }
+  const targetKm = f * totalKm;
+  let accKm = 0;
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i];
+    const segKm = lengths[i];
+    if (accKm + segKm >= targetKm || i === segments.length - 1) {
+      const t = Math.min(1, Math.max(0, (targetKm - accKm) / segKm));
+      const lat = seg.start.lat + (seg.end.lat - seg.start.lat) * t;
+      const lon = seg.start.lon + (seg.end.lon - seg.start.lon) * t;
+      const phase =
+        seg.kind === "OUTBOUND"
+          ? "OUTBOUND"
+          : seg.kind === "RETURN"
+            ? "RETURN"
+            : "SURVEY";
+      return { pos: [lat, lon], phase };
+    }
+    accKm += segKm;
+  }
+  const last = segments[segments.length - 1];
+  return { pos: [last.end.lat, last.end.lon], phase: "COMPLETED" };
 }
 
 const DEFAULT_DEPOTS: DroneDepot[] = [
@@ -228,18 +291,82 @@ export function OewCockpit() {
   const [batteryPct, setBatteryPct] = useState(100);
   const [maxGustKmh, setMaxGustKmh] = useState<number | null>(null);
 
-  // Wind, Topography & Atmospheric Conditions
-  const [windSpeedKmh, setWindSpeedKmh] = useState(28);
-  const [windFromDeg, setWindFromDeg] = useState(315); // NO -> SE
-  const [slopeDeg, setSlopeDeg] = useState(18);
-  const [uphillDeg, setUphillDeg] = useState(105);
-  const [temperatureC, setTemperatureC] = useState(32);
-  const [humidityPct, setHumidityPct] = useState(26);
-  const [fuelType, setFuelType] = useState<FuelClass>("SHRUBLAND");
+  // Wind, Topography & Ecological Tree/Fuel Fire-Spread Conditions
+  const [windSpeedKmh, setWindSpeedKmh] = useState(PLACE_FIRE_ECOLOGY.TIZI.windSpeedKmh);
+  const [windFromDeg, setWindFromDeg] = useState(PLACE_FIRE_ECOLOGY.TIZI.windFromDeg); // NO -> SE
+  const [slopeDeg, setSlopeDeg] = useState(PLACE_FIRE_ECOLOGY.TIZI.slopeDeg);
+  const [uphillDeg, setUphillDeg] = useState(PLACE_FIRE_ECOLOGY.TIZI.uphillDeg);
+  const [temperatureC, setTemperatureC] = useState(PLACE_FIRE_ECOLOGY.TIZI.temperatureC);
+  const [humidityPct, setHumidityPct] = useState(PLACE_FIRE_ECOLOGY.TIZI.humidityPct);
+  const [fuelType, setFuelType] = useState<FuelClass>(PLACE_FIRE_ECOLOGY.TIZI.fuelType);
+  const [drynessIndex, setDrynessIndex] = useState(PLACE_FIRE_ECOLOGY.TIZI.drynessIndex);
+  const [lfmcPct, setLfmcPct] = useState(PLACE_FIRE_ECOLOGY.TIZI.lfmcPct);
+  const [canopyCoverPct, setCanopyCoverPct] = useState(PLACE_FIRE_ECOLOGY.TIZI.canopyCoverPct);
+  const [fuelLoadTHa, setFuelLoadTHa] = useState(PLACE_FIRE_ECOLOGY.TIZI.fuelLoadTHa);
   const [windEditorOpen, setWindEditorOpen] = useState(false);
   const [hoveredZoneId, setHoveredZoneId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [rightSidebarOpen, setRightSidebarOpen] = useState(true);
+  const [activeDesktop, setActiveDesktop] = useState<0 | 1>(0);
+  const activeDesktopRef = useRef<0 | 1>(0);
+  const desktopViewportRef = useRef<HTMLDivElement | null>(null);
+  const lastSwipeAtRef = useRef<number>(0);
+
+  const switchDesktop = useCallback((idx: 0 | 1) => {
+    activeDesktopRef.current = idx;
+    setActiveDesktop(idx);
+  }, []);
+
+  useEffect(() => {
+    const el = desktopViewportRef.current;
+    if (!el) return;
+
+    const onWheel = (e: WheelEvent) => {
+      const absX = Math.abs(e.deltaX);
+      const absY = Math.abs(e.deltaY);
+      if (absX < 18 || absX <= absY * 1.25) return;
+
+      e.preventDefault();
+      const now = performance.now();
+      if (now - lastSwipeAtRef.current < 550) return;
+
+      const forward = lang === "ar" ? e.deltaX < 0 : e.deltaX > 0;
+      if (forward && activeDesktopRef.current === 0) {
+        lastSwipeAtRef.current = now;
+        switchDesktop(1);
+      } else if (!forward && activeDesktopRef.current === 1) {
+        lastSwipeAtRef.current = now;
+        switchDesktop(0);
+      }
+    };
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length >= 2 || e.touches.length === 1) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.changedTouches.length === 0) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) < 60 || Math.abs(dx) <= Math.abs(dy) * 1.3) return;
+      const forward = lang === "ar" ? dx > 0 : dx < 0;
+      if (forward && activeDesktopRef.current === 0) switchDesktop(1);
+      else if (!forward && activeDesktopRef.current === 1) switchDesktop(0);
+    };
+
+    el.addEventListener("wheel", onWheel, { passive: false, capture: true });
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchend", onTouchEnd, { passive: true });
+    return () => {
+      el.removeEventListener("wheel", onWheel, { capture: true });
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchend", onTouchEnd);
+    };
+  }, [lang, switchDesktop]);
   const [hotspots, setHotspots] = useState<CockpitHotspot[]>(DEFAULT_HOTSPOTS);
   const [frpSeries, setFrpSeries] = useState([
     { t: "12h", frp: 36 },
@@ -265,6 +392,7 @@ export function OewCockpit() {
 
   // Timeline & playback controls
   const [timelineMinutes, setTimelineMinutes] = useState(152); // 14:32 UTC (152 min after 12:00)
+  const [localFlightSec, setLocalFlightSec] = useState(1058); // ~17:38 simulated flight elapsed at 14:32 UTC
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState<1 | 10 | 60>(60);
 
@@ -409,15 +537,6 @@ export function OewCockpit() {
     return () => clearInterval(poll);
   }, [isPlaying, missionId, droneBackendOnline]);
 
-  // Timeline playback tick (advances simulated clock & updates drone position when no WS active)
-  useEffect(() => {
-    if (!isPlaying) return;
-    const interval = setInterval(() => {
-      setTimelineMinutes((m) => (m >= 360 ? 0 : Math.min(360, m + (speed === 60 ? 6 : speed === 10 ? 2 : 1))));
-    }, 500);
-    return () => clearInterval(interval);
-  }, [isPlaying, speed]);
-
   const routeSegments = useMemo(() => {
     if (coveragePlan?.route.segments && coveragePlan.route.segments.length > 0) {
       return coveragePlan.route.segments;
@@ -425,19 +544,77 @@ export function OewCockpit() {
     return buildFallbackLawnmower(DEFAULT_CENTER);
   }, [coveragePlan]);
 
-  // Simulated drone position from live WebSocket telemetry OR timeline progress along route
+  const totalFlightSec = useMemo(() => {
+    const backendTotal = coveragePlan?.feasibility.durations?.total_s;
+    if (backendTotal !== null && backendTotal !== undefined && Number.isFinite(backendTotal) && backendTotal > 0) {
+      return Math.round(backendTotal);
+    }
+    const activeDepot = depots.find((d) => d.depot_id === selectedDepotId) ?? depots[0];
+    const cruiseMs = activeDepot?.profile.cruise_airspeed_ms || 18.06;
+    const totalMeters = routeSegments.reduce(
+      (sum, seg) =>
+        sum + haversineKm(seg.start.lat, seg.start.lon, seg.end.lat, seg.end.lon) * 1000,
+      0
+    );
+    return Math.max(60, Math.round(totalMeters / cruiseMs));
+  }, [coveragePlan, depots, selectedDepotId, routeSegments]);
+
+  // Timeline playback tick (advances simulated clock & drone flying timer when no WS telemetry active)
+  useEffect(() => {
+    if (!isPlaying) return;
+    const interval = setInterval(() => {
+      setTimelineMinutes((m) => (m >= 360 ? 0 : Math.min(360, m + (speed === 60 ? 6 : speed === 10 ? 2 : 1))));
+      if (!telemetry) {
+        const deltaFlightSec = speed * 0.5;
+        setLocalFlightSec((prev) =>
+          prev + deltaFlightSec >= totalFlightSec ? 0 : prev + deltaFlightSec
+        );
+      }
+    }, 500);
+    return () => clearInterval(interval);
+  }, [isPlaying, speed, telemetry, totalFlightSec]);
+
+  const flightElapsedSec =
+    telemetry?.elapsed_s !== undefined && telemetry?.elapsed_s !== null
+      ? Math.max(0, Math.round(telemetry.elapsed_s))
+      : Math.min(totalFlightSec, Math.round(localFlightSec));
+
+  // Simulated drone position & phase from live WebSocket telemetry OR smooth route progression
+  const localDroneSample = useMemo(
+    () =>
+      sampleDroneAlongRoute(
+        routeSegments,
+        flightElapsedSec / Math.max(1, totalFlightSec)
+      ),
+    [routeSegments, flightElapsedSec, totalFlightSec]
+  );
+
   const dronePosition = useMemo<LatLon | null>(() => {
     if (telemetry) return [telemetry.lat, telemetry.lon];
-    const surveySegs = routeSegments.filter((s) => s.kind === "SURVEY");
-    if (surveySegs.length === 0) return [36.726, 4.432];
-    const frac = Math.min(1, Math.max(0, timelineMinutes / 360));
-    const idx = Math.min(
-      surveySegs.length - 1,
-      Math.floor(frac * surveySegs.length)
-    );
-    const seg = surveySegs[idx];
-    return [seg.end.lat, seg.end.lon];
-  }, [telemetry, routeSegments, timelineMinutes]);
+    return localDroneSample.pos;
+  }, [telemetry, localDroneSample]);
+
+  const effectiveMissionPhase: MissionPhase = telemetry
+    ? missionPhase
+    : localDroneSample.phase;
+
+  const applyPlacePreset = useCallback(
+    (placeId: "TIZI" | "KALA") => {
+      const p = PLACE_FIRE_ECOLOGY[placeId];
+      setWindSpeedKmh(p.windSpeedKmh);
+      setWindFromDeg(p.windFromDeg);
+      setSlopeDeg(p.slopeDeg);
+      setUphillDeg(p.uphillDeg);
+      setTemperatureC(p.temperatureC);
+      setHumidityPct(p.humidityPct);
+      setFuelType(p.fuelType);
+      setDrynessIndex(p.drynessIndex);
+      setLfmcPct(p.lfmcPct);
+      setCanopyCoverPct(p.canopyCoverPct);
+      setFuelLoadTHa(p.fuelLoadTHa);
+    },
+    []
+  );
 
   const envConditions = useMemo<FireEnvConditions>(
     () => ({
@@ -447,10 +624,25 @@ export function OewCockpit() {
       uphillDeg,
       temperatureC,
       humidityPct,
-      drynessIndex: 0.78,
+      drynessIndex,
       fuelType,
+      lfmcPct,
+      canopyCoverPct,
+      fuelLoadTHa,
     }),
-    [windSpeedKmh, windFromDeg, slopeDeg, uphillDeg, temperatureC, humidityPct, fuelType]
+    [
+      windSpeedKmh,
+      windFromDeg,
+      slopeDeg,
+      uphillDeg,
+      temperatureC,
+      humidityPct,
+      drynessIndex,
+      fuelType,
+      lfmcPct,
+      canopyCoverPct,
+      fuelLoadTHa,
+    ]
   );
 
   const forecast1h = useMemo(
@@ -519,6 +711,144 @@ export function OewCockpit() {
         envConditions
       ),
     [envConditions]
+  );
+
+  // Automatic danger notifications + per-place signal history
+  const [placeNotifications, setPlaceNotifications] = useState<
+    Record<string, PlaceNotificationState>
+  >({
+    "GF-02": {
+      zoneId: "GF-02",
+      zoneName: DEFAULT_ZONES[1].name,
+      notified: true,
+      count: 1,
+      lastSentAt: "Auto",
+    },
+    "GF-03": {
+      zoneId: "GF-03",
+      zoneName: "Parc National El Kala",
+      notified: true,
+      count: 1,
+      lastSentAt: "Auto",
+    },
+  });
+
+  const [signalHistory, setSignalHistory] = useState<SignalHistoryEntry[]>([
+    {
+      id: "sig-init-tizi",
+      placeId: "TIZI",
+      zoneId: "GF-02",
+      targetName: DEFAULT_ZONES[1].name,
+      triggerType: "AUTO",
+      attempt: 1,
+      sentAt: "12:00:00",
+    },
+    {
+      id: "sig-init-kala",
+      placeId: "KALA",
+      zoneId: "GF-03",
+      targetName: "Parc National El Kala",
+      triggerType: "AUTO",
+      attempt: 1,
+      sentAt: "12:00:00",
+    },
+  ]);
+
+  useEffect(() => {
+    const checks = [
+      { zone: DEFAULT_ZONES[1], threat: gf02Threat },
+      { zone: DEFAULT_ZONES[0], threat: gf01Threat },
+    ];
+    const newlyEndangered = checks.filter(({ zone, threat }) => {
+      const inDanger =
+        zone.critical ||
+        threat.criticality === "CRITIQUE" ||
+        threat.criticality === "MENACÉE";
+      return inDanger && !placeNotifications[zone.id];
+    });
+    if (newlyEndangered.length === 0) return;
+
+    const timer = window.setTimeout(() => {
+      const nowLabel = new Date().toLocaleTimeString("fr-FR", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      });
+      setPlaceNotifications((prev) => {
+        const next = { ...prev };
+        for (const { zone } of newlyEndangered) {
+          if (!next[zone.id]) {
+            next[zone.id] = {
+              zoneId: zone.id,
+              zoneName: zone.name,
+              notified: true,
+              count: 1,
+              lastSentAt: nowLabel,
+            };
+          }
+        }
+        return next;
+      });
+      setSignalHistory((prev) => [
+        ...newlyEndangered.map(({ zone }, idx) => ({
+          id: `sig-auto-${zone.id}-${Date.now()}-${idx}`,
+          placeId: (zone.id === "GF-03" ? "KALA" : "TIZI") as "TIZI" | "KALA",
+          zoneId: zone.id,
+          targetName: zone.name,
+          triggerType: "AUTO" as const,
+          attempt: 1,
+          sentAt: nowLabel,
+        })),
+        ...prev,
+      ]);
+      const first = newlyEndangered[0];
+      showToast(`Alerte automatique envoyée → ${first.zone.name}`);
+      void fetch("/backend/api/v1/threats/INC-SYN-001/assess", {
+        method: "POST",
+      }).catch(() => null);
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [gf01Threat, gf02Threat, placeNotifications, showToast]);
+
+  const handleResendPlaceAlert = useCallback(
+    (zoneId: string, zoneName: string) => {
+      const nowLabel = new Date().toLocaleTimeString("fr-FR", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      });
+      const currentCount = placeNotifications[zoneId]?.count ?? 0;
+      const nextCount = currentCount + 1;
+      setPlaceNotifications((prev) => ({
+        ...prev,
+        [zoneId]: {
+          zoneId,
+          zoneName,
+          notified: true,
+          count: (prev[zoneId]?.count ?? 0) + 1,
+          lastSentAt: nowLabel,
+        },
+      }));
+      const placeId: "TIZI" | "KALA" = zoneId === "GF-03" ? "KALA" : "TIZI";
+      setSignalHistory((prev) => [
+        {
+          id: `sig-manual-${zoneId}-${Date.now()}-${nextCount}`,
+          placeId,
+          zoneId,
+          targetName: zoneName,
+          triggerType: "RELANCE",
+          attempt: nextCount,
+          sentAt: nowLabel,
+        },
+        ...prev,
+      ]);
+      showToast(`Signal d'urgence relancé → ${zoneName} (×${nextCount})`);
+      void fetch("/backend/api/v1/threats/INC-SYN-001/assess", {
+        method: "POST",
+      }).catch(() => null);
+    },
+    [placeNotifications, showToast]
   );
 
   // Simulated clock text HH:MM UTC starting at 12:00
@@ -651,7 +981,7 @@ export function OewCockpit() {
     <div
       lang={lang}
       dir={lang === "ar" ? "rtl" : "ltr"}
-      className="relative flex min-h-screen flex-col overflow-x-clip text-[#E2E8F0]"
+      className="font-medium relative flex min-h-screen flex-col overflow-x-clip text-white"
     >
       {/* Full-Viewport React Bits <Silk /> Astronomical Observatory Layer */}
       <div
@@ -659,25 +989,26 @@ export function OewCockpit() {
         className="no-print pointer-events-none fixed inset-0 z-0 bg-[#04060E]"
       >
         <Silk
-          color="#121B38"
-          sheenColor="#E5B84B"
-          speed={2.8}
-          scale={1.15}
+          color="#081426"
+          sheenColor="#D8EEFF"
+          speed={1.8}
+          scale={1.2}
           rotation={-0.35}
-          sheen={0.78}
-          depth={0.68}
-          glow={0.46}
-          noiseIntensity={1.15}
+          sheen={0.3}
+          depth={0.38}
+          glow={0.18}
+          noiseIntensity={0.55}
           mouseInteraction
           clickRipple
           intro
+          className="opacity-35"
         />
-        {/* Subtle Gold Celestial Halo & Deep-Space Vignette */}
+        {/* Restrained cool-white celestial haze and deep-space vignette */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              "radial-gradient(ellipse 80% 55% at 50% 0%, rgba(229, 184, 75, 0.08), transparent 65%), radial-gradient(circle at 18% 84%, rgba(56, 189, 248, 0.08), transparent 55%), linear-gradient(180deg, rgba(4, 6, 14, 0.25) 0%, rgba(4, 6, 14, 0.48) 100%)",
+              "radial-gradient(ellipse 78% 50% at 50% 0%, rgba(216, 238, 255, 0.035), transparent 66%), radial-gradient(circle at 18% 84%, rgba(56, 189, 248, 0.04), transparent 55%), linear-gradient(180deg, rgba(4, 6, 14, 0.42) 0%, rgba(4, 6, 14, 0.68) 100%)",
           }}
         />
       </div>
@@ -685,28 +1016,64 @@ export function OewCockpit() {
       {/* FOREGROUND GLASS COCKPIT WORKSPACE */}
       <div className="relative z-10 flex min-h-screen flex-col">
         {/* TOP COMMAND HEADER */}
-        <header className="no-print astro-nav relative z-30 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5">
-          {/* Left: OEW Satellite Brand */}
-          <div className="flex items-center gap-3">
+        <header className="no-print astro-nav sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+          {/* Left: M7ARI9 Brand */}
+          <div className="flex items-center gap-3 justify-self-start">
             <Link
               href="/"
               className="flex items-center gap-2.5 group focus:outline-none"
             >
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5B84B]/40 bg-[#0D1426]/65 text-[#F6D583] shadow-[inset_0_1px_0_rgba(246,213,131,0.22),0_0_14px_rgba(229,184,75,0.2)] transition-colors group-hover:border-[#F6D583]/70">
-                <Satellite className="h-4 w-4" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5B84B]/40 bg-[#0D1426]/65 p-1 shadow-[inset_0_1px_0_rgba(246,213,131,0.22),0_0_14px_rgba(229,184,75,0.2)] transition-colors group-hover:border-[#F6D583]/70">
+                <Image
+                  src="/images/logo.svg"
+                  alt="M7ARI9"
+                  width={22}
+                  height={22}
+                  className="h-5.5 w-5.5 object-contain"
+                />
               </div>
-              <span className="font-display text-[19px] font-semibold tracking-[0.06em] text-[#F8FAFC]">
-                OEW
+              <span className="font-display text-[19px] font-semibold tracking-[0.06em] text-white">
+                M7ARI9
               </span>
             </Link>
             <span className="hidden sm:inline h-4 w-[1px] bg-[#E5B84B]/25" />
-            <span className="hidden sm:inline text-[13px] font-medium text-[#CBD5E1]">
+            <span className="hidden sm:inline text-[13px] font-medium text-white">
               {copy.brandTitle}
             </span>
           </div>
 
+          {/* Center: Virtual Desktop Switcher */}
+          <div className="astro-well flex items-center justify-self-center rounded-lg p-0.5 font-mono text-[11px]">
+            <button
+              type="button"
+              onClick={() => switchDesktop(0)}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-md px-3 py-1 transition-colors",
+                activeDesktop === 0
+                  ? "border border-[#E5B84B]/35 bg-[#E5B84B]/20 font-medium text-[#F6D583]"
+                  : "font-light text-white hover:font-medium"
+              )}
+            >
+              <MapPin className="h-3 w-3" />
+              <span>01 Carte</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => switchDesktop(1)}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-md px-3 py-1 transition-colors",
+                activeDesktop === 1
+                  ? "border border-[#E5B84B]/35 bg-[#E5B84B]/20 font-medium text-[#F6D583]"
+                  : "font-light text-white hover:font-medium"
+              )}
+            >
+              <Activity className="h-3 w-3" />
+              <span>02 Intel &amp; Lieux</span>
+            </button>
+          </div>
+
           {/* Right: Language Switch & Export PDF */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 justify-self-end">
             <div className="astro-well flex items-center rounded-lg p-0.5 font-mono text-[11px]">
               {(["fr", "ar", "en"] as const).map((code) => (
                 <button
@@ -717,7 +1084,7 @@ export function OewCockpit() {
                     "rounded-md px-2 py-1 uppercase transition-colors",
                     lang === code
                       ? "border border-[#E5B84B]/35 bg-[#E5B84B]/20 font-medium text-[#F6D583]"
-                      : "text-[#94A3B8] hover:text-[#E2E8F0]"
+                      : "font-light text-white hover:font-medium"
                   )}
                 >
                   {code}
@@ -728,7 +1095,7 @@ export function OewCockpit() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="astro-well astro-hover inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium text-[#F8FAFC]"
+              className="astro-well astro-hover inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium text-white"
             >
               <FileDown className="h-3.5 w-3.5 text-[#F6D583]" />
               <span>{copy.exportPdf}</span>
@@ -742,8 +1109,21 @@ export function OewCockpit() {
           </div>
         )}
 
-        {/* MAIN LEFT INTELLIGENCE PANEL + FULL-WIDTH MAP */}
-        <div className="flex flex-1 flex-col gap-3 p-3 lg:flex-row">
+        {/* HORIZONTAL VIRTUAL-DESKTOP WORKSPACE (01 Carte ↔ 02 Intel & Lieux via 2-finger swipe) */}
+        <div
+          ref={desktopViewportRef}
+          className="flex-1 overflow-hidden"
+        >
+          <div
+            className="flex h-full w-full transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            style={{
+              transform: `translate3d(${
+                activeDesktop === 0 ? "0%" : lang === "ar" ? "100%" : "-100%"
+              }, 0, 0)`,
+            }}
+          >
+          {/* DESKTOP 1: LEFT INTELLIGENCE PANEL + FULL-WIDTH MAP + RIGHT DRONE SIDEBAR */}
+          <div className="flex w-full shrink-0 flex-col gap-3 p-3 lg:flex-row">
           {/* CENTER: MAP + ACTION BUTTONS + TIMELINE PLAYER */}
         <section className="flex min-w-0 flex-1 flex-col gap-2.5">
           <div className="flex-1">
@@ -792,6 +1172,10 @@ export function OewCockpit() {
               temperatureC={temperatureC}
               humidityPct={humidityPct}
               fuelType={fuelType}
+              drynessIndex={drynessIndex}
+              lfmcPct={lfmcPct}
+              canopyCoverPct={canopyCoverPct}
+              fuelLoadTHa={fuelLoadTHa}
               onEnvChange={(patch) => {
                 if (patch.slopeDeg !== undefined) setSlopeDeg(patch.slopeDeg);
                 if (patch.uphillDeg !== undefined) setUphillDeg(patch.uphillDeg);
@@ -800,6 +1184,19 @@ export function OewCockpit() {
                 if (patch.humidityPct !== undefined)
                   setHumidityPct(patch.humidityPct);
                 if (patch.fuelType !== undefined) setFuelType(patch.fuelType);
+                if (patch.drynessIndex !== undefined)
+                  setDrynessIndex(patch.drynessIndex);
+                if (patch.lfmcPct !== undefined) setLfmcPct(patch.lfmcPct);
+                if (patch.canopyCoverPct !== undefined)
+                  setCanopyCoverPct(patch.canopyCoverPct);
+                if (patch.fuelLoadTHa !== undefined)
+                  setFuelLoadTHa(patch.fuelLoadTHa);
+              }}
+              onApplyPlacePreset={(placeId) => {
+                applyPlacePreset(placeId);
+                showToast(
+                  `Critères ${PLACE_FIRE_ECOLOGY[placeId].label} appliqués à la carte`
+                );
               }}
               spreadAreasHa={spreadAreasHa}
               downwindRosMMin={downwindRosMMin}
@@ -821,6 +1218,10 @@ export function OewCockpit() {
                 setSelectedDepotId(id);
                 setActiveModal("depot");
               }}
+              placeNotifications={placeNotifications}
+              onResendPlaceAlert={handleResendPlaceAlert}
+              flightElapsedSec={flightElapsedSec}
+              totalFlightSec={totalFlightSec}
             />
           </div>
 
@@ -849,7 +1250,7 @@ export function OewCockpit() {
                     "rounded-md px-2 py-1 transition-colors",
                     speed === sp
                       ? "border border-[#E5B84B]/35 bg-[#E5B84B]/20 font-medium text-[#F6D583]"
-                      : "text-[#94A3B8] hover:text-[#E2E8F0]"
+                      : "font-light text-white hover:font-medium"
                   )}
                 >
                   x{sp}
@@ -859,14 +1260,33 @@ export function OewCockpit() {
 
             {/* Observé / Prévision Scrubber */}
             <div className="min-w-[200px] flex-1">
-              <div className="mb-1 flex items-center gap-4 text-[11px]">
-                <span className="flex items-center gap-1.5 text-[#E2E8F0]">
+              <div className="mb-1 flex flex-wrap items-center gap-4 text-[11px]">
+                <span className="font-medium flex items-center gap-1.5 text-white">
                   <span className="h-2 w-2 rounded-full bg-[#E5B84B]" />
                   {copy.timeline.observed}
                 </span>
-                <span className="flex items-center gap-1.5 text-[#94A3B8]">
+                <span className="font-light flex items-center gap-1.5 text-white">
                   <span className="h-2 w-2 rounded-full border border-[#38BDF8]" />
                   {copy.timeline.forecast}
+                </span>
+                <span
+                  title={copy.rightPanel.flightTimeLabel}
+                  className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-[#E5B84B]/25 bg-[#050814]/75 px-2 py-0.5 font-mono text-[10px] tabular-nums text-white"
+                >
+                  <span
+                    className={cn(
+                      "h-1.5 w-1.5 rounded-full",
+                      isPlaying ? "animate-pulse bg-[#22C55E]" : "bg-[#E5B84B]"
+                    )}
+                  />
+                  <Clock className="h-3 w-3 text-[#F6D583]" />
+                  <span className="font-light">{copy.rightPanel.flightTimeLabel}:</span>
+                  <span className="font-semibold text-[#F6D583]">
+                    {formatFlightDuration(flightElapsedSec)}
+                  </span>
+                  <span className="font-light text-white">
+                    / {formatFlightDuration(totalFlightSec)}
+                  </span>
                 </span>
               </div>
 
@@ -881,14 +1301,20 @@ export function OewCockpit() {
                   min={0}
                   max={360}
                   value={timelineMinutes}
-                  onChange={(e) => setTimelineMinutes(Number(e.target.value))}
+                  onChange={(e) => {
+                    const nextMin = Number(e.target.value);
+                    setTimelineMinutes(nextMin);
+                    if (!telemetry) {
+                      setLocalFlightSec(Math.round((nextMin / 360) * totalFlightSec));
+                    }
+                  }}
                   className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                 />
               </div>
 
-              <div className="mt-1 flex justify-between font-mono text-[10px] text-[#94A3B8] tabular-nums">
+              <div className="font-light mt-1 flex justify-between font-mono text-[10px] text-white tabular-nums">
                 <span>12:00</span>
-                <span>14:32</span>
+                <span className="font-medium text-[#F6D583]">{simClockText}</span>
                 <span>18:00</span>
               </div>
             </div>
@@ -909,7 +1335,7 @@ export function OewCockpit() {
                     aria-label="Active incident"
                     value={selectedIncidentCode}
                     onChange={(e) => setSelectedIncidentCode(e.target.value)}
-                    className="min-w-0 truncate bg-transparent font-display text-[17px] font-semibold text-[#E2E8F0] focus:outline-none cursor-pointer"
+                    className="min-w-0 truncate bg-transparent font-display text-[17px] font-semibold text-white focus:outline-none cursor-pointer"
                   >
                     <option value="KAB-0412" className="bg-[#080D1B]">
                       Incident KAB-0412
@@ -935,16 +1361,88 @@ export function OewCockpit() {
               </div>
 
             <div className="mt-2.5 space-y-1 text-[12px]">
-              <div className="flex items-center gap-2 text-[#CBD5E1]">
+              <div className="font-normal flex items-center gap-2 text-white">
                 <Satellite className="h-3.5 w-3.5 text-[#E5B84B]" />
                 <span className="font-medium">{copy.rightPanel.evidence}:</span>
                 <span className="font-mono text-[#F6D583]">FIRMS + EONET</span>
               </div>
-              <div className="text-[#94A3B8]">
+              <div className="font-light text-white">
                 {copy.rightPanel.classification} :{" "}
-                <strong className="font-medium text-[#E2E8F0]">
+                <strong className="font-medium text-white">
                   {copy.rightPanel.vegetationFire}
                 </strong>
+              </div>
+            </div>
+
+            {/* Live Weather Conditions Grid */}
+            <div className="mt-2.5 grid grid-cols-2 gap-1.5 tabular-nums">
+              <div className="astro-well flex items-center gap-2 rounded-lg px-2.5 py-2">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#FB923C]/12 text-[#FB923C]">
+                  <Thermometer className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="truncate text-[10px] font-light text-white">
+                    Température
+                  </div>
+                  <div className="font-mono text-[14px] font-semibold leading-tight text-[#FB923C]">
+                    {temperatureC}°C
+                  </div>
+                </div>
+              </div>
+
+              <div className="astro-well flex items-center gap-2 rounded-lg px-2.5 py-2">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#38BDF8]/12 text-[#38BDF8]">
+                  <Droplets className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="truncate text-[10px] font-light text-white">
+                    Humidité
+                  </div>
+                  <div
+                    className={cn(
+                      "font-mono text-[14px] font-semibold leading-tight",
+                      humidityPct <= 25 ? "text-[#FCA5A5]" : "text-[#38BDF8]"
+                    )}
+                  >
+                    {humidityPct}%
+                  </div>
+                </div>
+              </div>
+
+              <div className="astro-well flex items-center gap-2 rounded-lg px-2.5 py-2">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#E5B84B]/12 text-[#F6D583]">
+                  <Flame className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="truncate text-[10px] font-light text-white">
+                    Indice feu
+                  </div>
+                  <div className="font-mono text-[14px] font-semibold leading-tight text-[#F6D583]">
+                    {Math.round(
+                      (temperatureC * 0.8 +
+                        windSpeedKmh * 0.75 +
+                        (100 - humidityPct) * 0.45) *
+                        0.65
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="astro-well flex items-center gap-2 rounded-lg px-2.5 py-2">
+                <div className="font-normal flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#94A3B8]/12 text-white">
+                  <Wind className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="truncate text-[10px] font-light text-white">
+                    Rafales
+                  </div>
+                  <div className="font-mono text-[14px] font-semibold leading-tight text-white">
+                    {Math.round(windSpeedKmh * 1.35)}{" "}
+                    <span className="text-[10px] font-light text-white">
+                      km/h
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -952,7 +1450,7 @@ export function OewCockpit() {
           {/* FRP (MW) Sparkline Chart */}
           <div className="border-b border-[#E5B84B]/18 pb-3">
             <div className="mb-1.5 flex items-center justify-between">
-              <span className="font-mono text-[11px] uppercase tracking-wider text-[#94A3B8]">
+              <span className="font-light font-mono text-[11px] uppercase tracking-wider text-white">
                 FRP (MW)
               </span>
               <span className="font-mono text-[12px] font-medium text-[#F6D583] tabular-nums">
@@ -973,12 +1471,12 @@ export function OewCockpit() {
                   </defs>
                   <XAxis
                     dataKey="t"
-                    tick={{ fill: "#94A3B8", fontSize: 10 }}
+                    tick={{ fill: "#FFFFFF", fontSize: 10, fontWeight: 300 }}
                     axisLine={{ stroke: "rgba(229,184,75,0.2)" }}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fill: "#94A3B8", fontSize: 10 }}
+                    tick={{ fill: "#FFFFFF", fontSize: 10, fontWeight: 300 }}
                     axisLine={false}
                     tickLine={false}
                     domain={[0, 120]}
@@ -1004,50 +1502,16 @@ export function OewCockpit() {
             </div>
           </div>
 
-          {/* Menaces & Forecast Surfaces */}
+          {/* Menaces */}
           <div className="border-b border-[#E5B84B]/18 pb-3">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
-                Surfaces (+1h / +3h / +6h)
-              </span>
-              <span className="font-mono text-[10px] text-[#F6D583] tabular-nums">
-                {downwindRosMMin.toFixed(1)} m/min
-              </span>
-            </div>
-            <div className="mb-3 grid grid-cols-3 gap-1.5 font-mono text-[10px] tabular-nums">
-              <div className="astro-well rounded-lg px-2 py-1 text-center">
-                <div className="text-[9px] text-[#94A3B8]">+1h</div>
-                <div className="font-semibold text-[#38BDF8]">
-                  {formatAreaHa(spreadAreasHa.h1)}
-                </div>
-              </div>
-              <div className="astro-well rounded-lg px-2 py-1 text-center">
-                <div className="text-[9px] text-[#94A3B8]">+3h</div>
-                <div className="font-semibold text-[#22D3EE]">
-                  {formatAreaHa(spreadAreasHa.h3)}
-                </div>
-              </div>
-              <div className="astro-well rounded-lg px-2 py-1 text-center">
-                <div className="text-[9px] text-[#94A3B8]">+6h</div>
-                <div className="font-semibold text-[#F6D583]">
-                  {formatAreaHa(spreadAreasHa.h6)}
-                </div>
-              </div>
-            </div>
-
-            <h3 className="mb-2 flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-[#94A3B8]">
-              <span className="flex items-center gap-1.5">
-                <AlertTriangle className="h-3.5 w-3.5 text-[#E5B84B]" />
-                {copy.rightPanel.threats}
-              </span>
-              <span className="text-[9px] font-normal lowercase tracking-normal text-[#64748B]">
-                survoler pour détails
-              </span>
+            <h3 className="font-light mb-2 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-white">
+              <AlertTriangle className="h-3.5 w-3.5 text-[#E5B84B]" />
+              {copy.rightPanel.threats}
             </h3>
             <div className="relative">
               <table className="w-full text-left text-[11px]">
                 <thead>
-                  <tr className="border-b border-[#94A3B8]/13 text-[#64748B]">
+                  <tr className="font-light border-b border-[#94A3B8]/13 text-white">
                     <th className="py-1 font-medium">{copy.rightPanel.zoneCol}</th>
                     <th className="py-1 font-medium">{copy.rightPanel.statusCol}</th>
                     <th className="py-1 text-right font-medium">
@@ -1074,15 +1538,15 @@ export function OewCockpit() {
                           isHovered && "bg-[#E5B84B]/12"
                         )}
                       >
-                        <td className="py-2 font-medium text-[#E2E8F0]">
+                        <td className="py-2 pr-1.5 font-sans font-medium text-white">
                           <div className="flex items-center gap-1.5">
                             <span
                               className={cn(
-                                "h-1.5 w-1.5 rounded-full",
+                                "h-1.5 w-1.5 shrink-0 rounded-full",
                                 zone.critical ? "bg-[#EF4444]" : "bg-[#38BDF8]"
                               )}
                             />
-                            <span>{zone.id}</span>
+                            <span>{zone.name}</span>
                           </div>
                         </td>
                         <td className="py-2">
@@ -1108,7 +1572,7 @@ export function OewCockpit() {
                             "py-2 text-right tabular-nums",
                             threat.criticality === "CRITIQUE"
                               ? "font-medium text-[#F59E0B]"
-                              : "text-[#94A3B8]"
+                              : "font-light text-white"
                           )}
                         >
                           {threat.label}
@@ -1118,6 +1582,53 @@ export function OewCockpit() {
                   })}
                 </tbody>
               </table>
+
+              {/* Automatic Danger Alerts + Repeat Signal Controls */}
+              <div className="mt-2.5 space-y-1.5">
+                {[
+                  { zone: DEFAULT_ZONES[1], threat: gf02Threat },
+                  { zone: DEFAULT_ZONES[0], threat: gf01Threat },
+                ]
+                  .filter(
+                    ({ zone, threat }) =>
+                      zone.critical ||
+                      threat.criticality === "CRITIQUE" ||
+                      threat.criticality === "MENACÉE"
+                  )
+                  .map(({ zone }) => {
+                    const notif = placeNotifications[zone.id];
+                    return (
+                      <div
+                        key={`alert-${zone.id}`}
+                        className="astro-well flex items-center justify-between gap-2 rounded-lg border border-[#EF4444]/35 px-2.5 py-1.5 font-mono text-[10px]"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate font-semibold text-white">
+                            {zone.name}
+                          </div>
+                          <div className="flex items-center gap-1 text-[9px] font-medium text-[#4ADE80]">
+                            <CheckCircle2 className="h-3 w-3 shrink-0" />
+                            <span>
+                              Notifié ×{notif?.count ?? 1}
+                              {notif?.lastSentAt ? ` • ${notif.lastSentAt}` : ""}
+                            </span>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleResendPlaceAlert(zone.id, zone.name)
+                          }
+                          title="Envoyer un nouveau signal d'alerte"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#EF4444] px-2 py-1 text-[9px] font-bold text-white shadow-[0_2px_8px_rgba(239,68,68,0.45)] transition hover:bg-[#DC2626] active:scale-95"
+                        >
+                          <BellRing className="h-2.5 w-2.5" />
+                          <span>Signaler encore</span>
+                        </button>
+                      </div>
+                    );
+                  })}
+              </div>
 
               {/* Floating Place Information Card on Hover (row or map polygon) */}
               {hoveredZoneId &&
@@ -1129,35 +1640,31 @@ export function OewCockpit() {
                     hoveredZoneId === "GF-02" ? gf02Threat : gf01Threat;
                   if (!zone) return null;
                   return (
-                    <div className="astro-glass-elevated mt-2 rounded-xl p-2.5 font-mono text-[10px] text-[#E2E8F0]">
+                    <div className="font-medium astro-glass-elevated mt-2 rounded-xl p-2.5 font-mono text-[10px] text-white">
                       <div className="flex items-center justify-between border-b border-[#E5B84B]/20 pb-1">
                         <span className="font-semibold text-[#F6D583]">
-                          {zone.id} — {zone.name}
+                          {zone.name}
                         </span>
-                        <span className="text-[9px] text-[#94A3B8]">
+                        <span className="font-light text-[9px] text-white">
                           {zone.labelPos[0].toFixed(3)}°N,{" "}
                           {zone.labelPos[1].toFixed(3)}°E
                         </span>
                       </div>
-                      <div className="mt-1 text-[#CBD5E1]">{zone.category}</div>
-                      <div className="text-[9px] text-[#94A3B8]">
-                        {zone.exposureNote}
-                      </div>
-                      <div className="mt-1.5 grid grid-cols-3 gap-1 border-t border-[#94A3B8]/15 pt-1 text-[9px] tabular-nums">
+                      <div className="mt-1.5 grid grid-cols-3 gap-1 pt-1 text-[9px] tabular-nums">
                         <div>
-                          <span className="text-[#64748B]">Dist: </span>
+                          <span className="font-light text-white">Dist: </span>
                           <span className="font-semibold text-[#38BDF8]">
                             {threat.distanceKm} km
                           </span>
                         </div>
                         <div className="text-center">
-                          <span className="text-[#64748B]">ROS: </span>
-                          <span className="font-semibold text-[#E2E8F0]">
+                          <span className="font-light text-white">ROS: </span>
+                          <span className="font-semibold text-white">
                             {threat.rosMMin.toFixed(1)} m/m
                           </span>
                         </div>
                         <div className="text-right">
-                          <span className="text-[#64748B]">ETI: </span>
+                          <span className="font-light text-white">ETI: </span>
                           <span className="font-semibold text-[#F6D583]">
                             {threat.label}
                           </span>
@@ -1166,24 +1673,6 @@ export function OewCockpit() {
                     </div>
                   );
                 })()}
-            </div>
-          </div>
-
-          {/* Alertes Pills */}
-          <div className="pb-1">
-            <h3 className="mb-2 font-mono text-[11px] uppercase tracking-wider text-[#94A3B8]">
-              {copy.rightPanel.alerts}
-            </h3>
-            <div className="flex flex-wrap gap-1.5 font-mono text-[10px] font-medium">
-              <span className="rounded-md border border-[#E5B84B]/35 bg-[#E5B84B]/15 px-2 py-0.5 text-[#F6D583]">
-                NEW
-              </span>
-              <span className="rounded-md border border-[#F59E0B]/35 bg-[#F59E0B]/12 px-2 py-0.5 text-[#FCD34D]">
-                ESCALATED
-              </span>
-              <span className="rounded-md border border-[#EF4444]/35 bg-[#EF4444]/15 px-2 py-0.5 text-[#FCA5A5]">
-                ZONE_THREATENED
-              </span>
             </div>
           </div>
         </aside>
@@ -1224,14 +1713,19 @@ export function OewCockpit() {
           onToggleOpen={() => setRightSidebarOpen((v) => !v)}
           missionId={missionId}
           missionDecision={missionDecision}
-          missionPhase={missionPhase}
+          missionPhase={effectiveMissionPhase}
           isPlaying={isPlaying}
           onTogglePlay={() => void handleTogglePlay()}
           onReturnToBase={() => void handleReturnToBase()}
           onResetMission={async () => {
-            if (!missionId) return;
-            await DroneApi.commandMission(missionId, "restart").catch(() => null);
             setIsPlaying(false);
+            setLocalFlightSec(0);
+            if (!missionId) {
+              setMissionPhase("PLANNED");
+              showToast("Vol simulé réinitialisé (00:00)");
+              return;
+            }
+            await DroneApi.commandMission(missionId, "restart").catch(() => null);
             setTelemetry(null);
             setMissionPhase("PLANNED");
             showToast("Mission réinitialisée (PLANNED)");
@@ -1249,7 +1743,65 @@ export function OewCockpit() {
                 ? Math.round(coveragePlan.feasibility.battery_remaining_s / 60)
                 : null
           }
+          flightElapsedSec={flightElapsedSec}
+          totalFlightSec={totalFlightSec}
         />
+          </div>
+
+          {/* DESKTOP 2: PER-PLACE WEATHER, INCIDENTS & INTEL DASHBOARD */}
+          <div className="flex w-full shrink-0 flex-col">
+            <CockpitIntelDesktop
+              onBackToMap={() => switchDesktop(0)}
+              selectedIncidentCode={selectedIncidentCode}
+              onSelectIncidentAndShowMap={(code) => {
+                setSelectedIncidentCode(code);
+                switchDesktop(0);
+              }}
+              windSpeedKmh={windSpeedKmh}
+              windFromDeg={windFromDeg}
+              temperatureC={temperatureC}
+              humidityPct={humidityPct}
+              slopeDeg={slopeDeg}
+              fwiScore={Math.round(
+                (temperatureC * 0.8 +
+                  windSpeedKmh * 0.75 +
+                  (100 - humidityPct) * 0.45) *
+                  0.65
+              )}
+              spreadAreasHa={spreadAreasHa}
+              downwindRosMMin={downwindRosMMin}
+              gf02Threat={gf02Threat}
+              gf01Threat={gf01Threat}
+              droneBackendOnline={droneBackendOnline}
+              missionDecision={missionDecision}
+              selectedDepotId={selectedDepotId}
+              batteryPct={displayReturnBatteryPct}
+              droneCoveragePct={displayCoveragePct}
+              droneSpeedKmh={telemetry ? Math.round(telemetry.speed_ms * 3.6) : 65}
+              droneAltM={
+                telemetry?.altitude_amsl_m
+                  ? Math.round(telemetry.altitude_amsl_m)
+                  : 410
+              }
+              droneScannedHa={
+                scannedAreaHa !== null ? Math.round(scannedAreaHa) : null
+              }
+              flightElapsedSec={flightElapsedSec}
+              totalFlightSec={totalFlightSec}
+              hotspotsCount={hotspots.length}
+              placeNotifications={placeNotifications}
+              signalHistory={signalHistory}
+              onResendPlaceAlert={handleResendPlaceAlert}
+              onApplyPlacePresetToMap={(placeId) => {
+                applyPlacePreset(placeId);
+                switchDesktop(0);
+                showToast(
+                  `Critères ${PLACE_FIRE_ECOLOGY[placeId].label} appliqués à la propagation`
+                );
+              }}
+            />
+          </div>
+          </div>
         </div>
       </div>
 

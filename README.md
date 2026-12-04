@@ -7,6 +7,7 @@ Unified wildfire intelligence platform combining the Python M0/P2/P3 geospatial 
 - **P3**: Persistent incident states, explainable alerts, deduplication, cooldown bypass, acknowledgement, resolution, audit history, and simulated notification delivery.
 - **Drone simulation (P4–P6, M8–M11)**: `backend/app/`, a second FastAPI service: simulated UAV feasibility (SIMULATION_FEASIBLE / SIMULATION_INFEASIBLE / UNKNOWN), lawnmower coverage, deterministic flight simulation with WebSocket telemetry, synthetic scenario injection and replanning. Offline software simulation only, never a flight authorization.
 - **FORESTGUARD Frontend**: Interactive GIS dashboard (React Leaflet, Recharts, Tailwind CSS) proxying `/backend/*` directly to the FastAPI backend.
+- **Mobile camera streaming**: QR-paired, token-protected WebRTC video from a phone into the existing drone camera viewport.
 
 Simulated fire boundaries are planning hypotheses—not verified burned areas or calibrated probabilities.
 
@@ -78,4 +79,4 @@ Configuration uses `P2P3_*` and `BACKEND_URL` environment variables documented i
 - [Alert engine](docs/P2-P3-ALERT-ENGINE.md)
 - [Testing](docs/P2-P3-TESTING.md)
 - [Real API integration test](docs/REAL-API-TEST.md)
-- Drone backend: [final report](docs/FINAL_REPORT.md), [API endpoints](docs/api/endpoints.md), [modules](docs/modules/), [drone checklist](docs/drone_checklist.md), [CDC status](docs/cdc_functionality_status.md)
+- [Real-time mobile camera setup and test](docs/MOBILE-CAMERA-STREAMING.md)
