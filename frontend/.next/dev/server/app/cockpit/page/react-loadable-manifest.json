@@ -1,9 +1,0 @@
-{
-  "[project]/components/cockpit/CockpitMapCanvas.tsx [app-client] (ecmascript, next/dynamic entry)": {
-    "id": "[project]/components/cockpit/CockpitMapCanvas.tsx [app-client] (ecmascript, next/dynamic entry)",
-    "files": [
-      "static/chunks/components_cockpit_CockpitMapCanvas_tsx_1ei0x_-yh3noz._.js",
-      "static/chunks/node_modules_17ewjivs-e8j6._.js"
-    ]
-  }
-}

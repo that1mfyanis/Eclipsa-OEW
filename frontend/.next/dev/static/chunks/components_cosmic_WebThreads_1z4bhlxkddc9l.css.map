@@ -1,6 +1,0 @@
-{
-  "version": 3,
-  "sources": [],
-  "sections": [
-    {"offset": {"line": 1, "column": 0}, "map": {"version":3,"sources":["file:///home/splpl/Desktop/Eclipsa-OEW/frontend/components/cosmic/WebThreads.css"],"sourcesContent":[".web-threads-container {\n  position: relative;\n  width: 100%;\n  height: 100%;\n  overflow: hidden;\n}\n\n.web-threads-canvas {\n  position: absolute;\n  inset: 0;\n  display: block;\n  width: 100%;\n  height: 100%;\n}\n"],"names":[],"mappings":"AAAA;;;;;;;AAOA"}}]
-}
