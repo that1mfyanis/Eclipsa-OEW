@@ -7,6 +7,7 @@ from fastapi import Body, FastAPI, HTTPException, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from .camera_signaling import CameraSessionManager, create_camera_router
 from .config import Settings
 from .datasets import DatasetImporter
 from .schemas import (
@@ -42,9 +43,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             {"name": "incidents"}, {"name": "weather-terrain"}, {"name": "propagation"},
             {"name": "protected-zones"}, {"name": "threats"}, {"name": "alerts"},
             {"name": "configuration"}, {"name": "testing"},
+            {"name": "camera-streaming"},
         ],
     )
     app.state.service = service
+    camera_sessions = CameraSessionManager()
+    app.state.camera_sessions = camera_sessions
+    app.include_router(create_camera_router(camera_sessions))
 
     @app.exception_handler(KeyError)
     async def key_error_handler(_, exc: KeyError):

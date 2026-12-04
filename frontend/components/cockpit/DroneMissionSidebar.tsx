@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Image from "next/image";
 import {
   Crosshair,
@@ -14,6 +14,7 @@ import type { CockpitCopy } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { DroneTelemetrySnapshot } from "@/services/droneApi";
 import type { LatLon } from "@/types/wildfire";
+import { CameraStreamPanel } from "./CameraStreamPanel";
 
 type MissionPhase =
   | "PLANNED"
@@ -59,8 +60,6 @@ export function DroneMissionSidebar({
   dronePosition,
   batteryRemainingMin,
 }: DroneMissionSidebarProps) {
-  const [cameraMode, setCameraMode] = useState<"OPTICAL" | "IR">("OPTICAL");
-
   const speedKmh = telemetry ? Math.round(telemetry.speed_ms * 3.6) : 65;
   const altM = telemetry?.altitude_amsl_m
     ? Math.round(telemetry.altitude_amsl_m)
@@ -254,92 +253,13 @@ export function DroneMissionSidebar({
       </div>
 
       {/* Live Aerial Video Camera Section */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between font-mono text-[10px] text-[#94A3B8]">
-          <span className="uppercase tracking-wider">Flux caméra drone</span>
-          <div className="flex items-center gap-1 rounded-md border border-[#E5B84B]/20 bg-[#050814]/60 p-0.5 text-[9px]">
-            {(["OPTICAL", "IR"] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setCameraMode(m)}
-                className={cn(
-                  "rounded px-1.5 py-0.5 transition-colors",
-                  cameraMode === m
-                    ? "bg-[#E5B84B]/25 font-semibold text-[#F6D583]"
-                    : "text-[#94A3B8] hover:text-[#E2E8F0]"
-                )}
-              >
-                {m}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-[#E5B84B]/25 bg-[#04060E]">
-          <div
-            className={cn(
-              "relative h-full w-full transition-all duration-300",
-              isPlaying && "drone-feed-live"
-            )}
-            style={
-              cameraMode === "IR"
-                ? {
-                    filter:
-                      "sepia(0.85) hue-rotate(-28deg) contrast(1.38) saturate(2.1)",
-                  }
-                : undefined
-            }
-          >
-            <Image
-              src="/images/drone-thermal-feed.jpg"
-              alt="Vue aérienne caméra drone"
-              fill
-              sizes="290px"
-              className="object-cover"
-            />
-          </div>
-
-          {/* Minimal HUD Reticle & Feed Metadata */}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#04060E]/75 via-transparent to-[#04060E]/45" />
-
-          {/* Center Gimbal Reticle */}
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="relative h-9 w-9 rounded-full border border-[#F6D583]/45">
-              <span className="absolute left-1/2 top-0 h-2 w-[1px] -translate-x-1/2 bg-[#F6D583]/70" />
-              <span className="absolute bottom-0 left-1/2 h-2 w-[1px] -translate-x-1/2 bg-[#F6D583]/70" />
-              <span className="absolute left-0 top-1/2 h-[1px] w-2 -translate-y-1/2 bg-[#F6D583]/70" />
-              <span className="absolute right-0 top-1/2 h-[1px] w-2 -translate-y-1/2 bg-[#F6D583]/70" />
-            </div>
-          </div>
-
-          {/* Top Feed Overlay */}
-          <div className="pointer-events-none absolute left-2 right-2 top-2 flex items-center justify-between font-mono text-[9px]">
-            <span className="flex items-center gap-1 rounded bg-[#04060E]/75 px-1.5 py-0.5 text-[#E2E8F0]">
-              <span
-                className={cn(
-                  "h-1.5 w-1.5 rounded-full",
-                  isPlaying ? "animate-pulse bg-[#EF4444]" : "bg-[#94A3B8]"
-                )}
-              />
-              {isPlaying ? "REC • LIVE" : "STANDBY"}
-            </span>
-            <span className="rounded bg-[#04060E]/75 px-1.5 py-0.5 text-[#F6D583] tabular-nums">
-              ALT {altM}m • {missionPhase}
-            </span>
-          </div>
-
-          {/* Bottom Feed Overlay */}
-          <div className="pointer-events-none absolute bottom-1.5 left-2 right-2 flex items-center justify-between font-mono text-[9px] text-[#CBD5E1] tabular-nums">
-            <span>
-              {dronePosition
-                ? `${dronePosition[0].toFixed(3)}°N, ${dronePosition[1].toFixed(3)}°E`
-                : "36.715°N, 4.155°E"}
-            </span>
-            <span className="text-[#4ADE80]">{speedKmh} km/h</span>
-          </div>
-        </div>
-      </div>
+      <CameraStreamPanel
+        isPlaying={isPlaying}
+        missionPhase={missionPhase}
+        altM={altM}
+        speedKmh={speedKmh}
+        dronePosition={dronePosition}
+      />
 
       {/* Reset + Compact Disclaimer */}
       <div className="mt-auto flex items-center justify-between border-t border-[#E5B84B]/15 pt-2 text-[10px] text-[#94A3B8]">
