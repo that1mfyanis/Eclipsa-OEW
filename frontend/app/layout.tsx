@@ -19,6 +19,10 @@ export const metadata: Metadata = {
   title: "M7ARI9 — Orbital Wildfire Intelligence",
   description:
     "Astronomical-grade orbital wildfire intelligence, spread modeling, and UAV reconnaissance command center for Northern Algeria.",
+  icons: {
+    icon: [{ url: "/images/logo.svg", type: "image/svg+xml" }],
+    shortcut: "/images/logo.svg",
+  },
 };
 
 export default function RootLayout({
@@ -31,7 +35,7 @@ export default function RootLayout({
       lang="fr"
       className={`${gotham.variable} dark h-full antialiased`}
     >
-      <body className="relative min-h-full bg-[#050711] text-[#E2E8F0] selection:bg-[#38BDF8]/25 selection:text-[#E2E8F0]">
+      <body className="relative min-h-full bg-[#050711] text-white selection:bg-[#38BDF8]/25 selection:text-white">
         <CosmicBackdrop />
         <div className="relative z-10 min-h-screen">{children}</div>
       </body>

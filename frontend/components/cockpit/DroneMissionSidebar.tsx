@@ -3,12 +3,16 @@
 import React from "react";
 import Image from "next/image";
 import {
+  Battery,
   Crosshair,
+  Gauge,
+  LocateFixed,
   PanelRightClose,
   PanelRightOpen,
   Pause,
   Play,
   RotateCcw,
+  Scan,
 } from "lucide-react";
 import type { CockpitCopy } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -110,7 +114,7 @@ export function DroneMissionSidebar({
       <div className="flex items-center justify-between border-b border-[#E5B84B]/18 pb-2.5">
         <div className="flex items-center gap-2">
           <Crosshair className="h-4 w-4 text-[#E5B84B]" />
-          <h3 className="font-display text-[14px] font-medium text-[#F8FAFC]">
+          <h3 className="font-display text-[14px] font-medium text-white">
             {copy.rightPanel.droneMission}
           </h3>
         </div>
@@ -139,13 +143,13 @@ export function DroneMissionSidebar({
 
       {/* Drone Showcase Picture */}
       <div className="astro-well relative overflow-hidden rounded-xl p-2">
-        <div className="relative h-24 w-full overflow-hidden rounded-lg bg-[#050814]">
+        <div className="relative h-28 w-full overflow-hidden rounded-lg bg-[radial-gradient(ellipse_at_center,rgba(229,184,75,0.16)_0%,rgba(8,13,27,0.85)_65%,rgba(5,8,20,0.95)_100%)]">
           <Image
-            src="/images/atlas-recon-drone.jpg"
+            src="/images/drone.png"
             alt="Atlas-Recon-X1 UAV"
             fill
             sizes="280px"
-            className="object-cover object-center"
+            className="object-contain object-center p-2 drop-shadow-[0_8px_16px_rgba(0,0,0,0.75)]"
             priority
           />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050814]/85 via-transparent to-transparent" />
@@ -183,7 +187,7 @@ export function DroneMissionSidebar({
       {/* Full-Width Coverage Bar (below drone picture) */}
       <div className="astro-well rounded-xl p-2.5">
         <div className="flex items-center justify-between font-mono text-[10px]">
-          <span className="uppercase tracking-wider text-[#94A3B8]">
+          <span className="font-light uppercase tracking-wider text-white">
             Couverture
           </span>
           <div className="flex items-baseline gap-1.5 tabular-nums">
@@ -201,54 +205,102 @@ export function DroneMissionSidebar({
         </div>
       </div>
 
-      {/* Battery / Speed / Position / Scanned Zone */}
-      <div className="astro-well rounded-xl px-2.5 py-1 font-mono text-[10px] tabular-nums">
-        <div className="flex items-center justify-between border-b border-[#94A3B8]/10 py-1.5">
-          <span className="uppercase tracking-wider text-[#94A3B8]">
-            Batterie
-          </span>
-          <span className="flex items-baseline gap-1.5">
+      {/* Icon-Only Telemetry Grid: Battery / Speed / Position / Scanned Area */}
+      <div className="grid grid-cols-2 gap-1.5 font-mono tabular-nums">
+        <div
+          title="Batterie"
+          aria-label="Batterie"
+          className="astro-well flex items-center gap-2 rounded-xl px-2.5 py-2"
+        >
+          <div
+            className={cn(
+              "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg",
+              displayReturnBatteryPct >= 20
+                ? "bg-[#E5B84B]/14 text-[#F6D583]"
+                : "bg-[#EF4444]/16 text-[#FCA5A5]"
+            )}
+          >
+            <Battery className="h-4 w-4" />
+          </div>
+          <div className="flex min-w-0 items-baseline gap-1.5">
             <span
               className={cn(
-                "font-semibold",
+                "text-[14px] font-semibold leading-none",
                 displayReturnBatteryPct >= 20
                   ? "text-[#F6D583]"
                   : "text-[#FCA5A5]"
               )}
             >
-              {displayReturnBatteryPct} %
+              {displayReturnBatteryPct}%
             </span>
-            <span className="text-[9px] text-[#94A3B8]">
-              {batteryRemainingMin !== null ? `${batteryRemainingMin}m` : "—"}
+            {batteryRemainingMin !== null && (
+              <span className="text-[11px] font-light leading-none text-white">
+                {batteryRemainingMin}m
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div
+          title="Vitesse"
+          aria-label="Vitesse"
+          className="astro-well flex items-center gap-2 rounded-xl px-2.5 py-2"
+        >
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white">
+            <Gauge className="h-4 w-4" />
+          </div>
+          <div className="flex min-w-0 items-baseline gap-1">
+            <span className="text-[14px] font-semibold leading-none text-white">
+              {speedKmh}
             </span>
-          </span>
+            <span className="text-[10px] font-light leading-none text-white">
+              km/h
+            </span>
+          </div>
         </div>
 
-        <div className="flex items-center justify-between border-b border-[#94A3B8]/10 py-1.5">
-          <span className="uppercase tracking-wider text-[#94A3B8]">
-            Vitesse
-          </span>
-          <span className="font-semibold text-[#E2E8F0]">{speedKmh} km/h</span>
+        <div
+          title="Position"
+          aria-label="Position"
+          className="astro-well flex items-center gap-2 rounded-xl px-2.5 py-2"
+        >
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white">
+            <LocateFixed className="h-4 w-4" />
+          </div>
+          <div className="min-w-0 leading-tight">
+            {dronePosition ? (
+              <div className="flex flex-col text-[11px] leading-[1.2] text-white">
+                <span className="font-semibold">
+                  {dronePosition[0].toFixed(3)}°
+                </span>
+                <span className="font-light">
+                  {dronePosition[1].toFixed(3)}°
+                </span>
+              </div>
+            ) : (
+              <span className="text-[13px] font-semibold text-white">—</span>
+            )}
+          </div>
         </div>
 
-        <div className="flex items-center justify-between border-b border-[#94A3B8]/10 py-1.5">
-          <span className="uppercase tracking-wider text-[#94A3B8]">
-            Position
-          </span>
-          <span className="font-semibold text-[#E2E8F0]">
-            {dronePosition
-              ? `${dronePosition[0].toFixed(3)}°, ${dronePosition[1].toFixed(3)}°`
-              : "—"}
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between py-1.5">
-          <span className="uppercase tracking-wider text-[#94A3B8]">
-            Zone scannée
-          </span>
-          <span className="font-semibold text-[#38BDF8]">
-            {scannedAreaHa !== null ? `${Math.round(scannedAreaHa)} ha` : "—"}
-          </span>
+        <div
+          title="Zone scannée"
+          aria-label="Zone scannée"
+          className="astro-well flex items-center gap-2 rounded-xl px-2.5 py-2"
+        >
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#38BDF8]/14 text-[#38BDF8]">
+            <Scan className="h-4 w-4" />
+          </div>
+          <div className="flex min-w-0 items-baseline gap-1">
+            <span className="text-[14px] font-semibold leading-none text-[#38BDF8]">
+              {scannedAreaHa !== null ? Math.round(scannedAreaHa) : "—"}
+            </span>
+            {scannedAreaHa !== null && (
+              <span className="text-[10px] font-light leading-none text-white">
+                ha
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
@@ -262,7 +314,7 @@ export function DroneMissionSidebar({
       />
 
       {/* Reset + Compact Disclaimer */}
-      <div className="mt-auto flex items-center justify-between border-t border-[#E5B84B]/15 pt-2 text-[10px] text-[#94A3B8]">
+      <div className="font-light mt-auto flex items-center justify-between border-t border-[#E5B84B]/15 pt-2 text-[10px] text-white">
         <span className="truncate">{copy.rightPanel.disclaimer}</span>
         {missionId && (
           <button

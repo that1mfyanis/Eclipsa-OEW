@@ -180,11 +180,11 @@ export function CameraStreamPanel({ isPlaying, missionPhase, altM, speedKmh, dro
   const live = source === "phone" && viewerState === "live";
 
   return <div className="space-y-1.5">
-    <div className="flex items-center justify-between font-mono text-[10px] text-[#94A3B8]">
+    <div className="font-light flex items-center justify-between font-mono text-[10px] text-white">
       <span className="uppercase tracking-wider">Flux caméra drone</span>
       <div className="flex items-center gap-1 rounded-md border border-[#E5B84B]/20 bg-[#050814]/60 p-0.5 text-[9px]">
-        <button type="button" onClick={() => setSource("simulated")} className={cn("rounded px-1.5 py-0.5", source === "simulated" ? "bg-[#E5B84B]/25 text-[#F6D583]" : "text-[#94A3B8]")}>SIMULÉ</button>
-        <button type="button" onClick={() => session ? setSource("phone") : void connectPhone()} className={cn("rounded px-1.5 py-0.5", source === "phone" ? "bg-[#38BDF8]/20 text-[#7DD3FC]" : "text-[#94A3B8]")}>TÉLÉPHONE</button>
+        <button type="button" onClick={() => setSource("simulated")} className={cn("rounded px-1.5 py-0.5", source === "simulated" ? "bg-[#E5B84B]/25 text-[#F6D583]" : "font-light text-white")}>SIMULÉ</button>
+        <button type="button" onClick={() => session ? setSource("phone") : void connectPhone()} className={cn("rounded px-1.5 py-0.5", source === "phone" ? "bg-[#38BDF8]/20 text-[#7DD3FC]" : "font-light text-white")}>TÉLÉPHONE</button>
       </div>
     </div>
 
@@ -193,23 +193,23 @@ export function CameraStreamPanel({ isPlaying, missionPhase, altM, speedKmh, dro
         <div className={cn("relative h-full w-full transition-all", isPlaying && "drone-feed-live")} style={cameraMode === "IR" ? { filter: "sepia(.85) hue-rotate(-28deg) contrast(1.38) saturate(2.1)" } : undefined}>
           <Image src="/images/drone-thermal-feed.jpg" alt="Vue aérienne caméra drone simulée" fill sizes="290px" className="object-cover" />
         </div>
-        <div className="absolute right-2 top-2 flex rounded bg-[#04060E]/75 p-0.5 font-mono text-[8px]">{(["OPTICAL", "IR"] as const).map((mode) => <button key={mode} onClick={() => setCameraMode(mode)} className={cn("rounded px-1.5 py-0.5", cameraMode === mode ? "bg-[#E5B84B]/25 text-[#F6D583]" : "text-[#94A3B8]")}>{mode}</button>)}</div>
+        <div className="absolute right-2 top-2 flex rounded bg-[#04060E]/75 p-0.5 font-mono text-[8px]">{(["OPTICAL", "IR"] as const).map((mode) => <button key={mode} onClick={() => setCameraMode(mode)} className={cn("rounded px-1.5 py-0.5", cameraMode === mode ? "bg-[#E5B84B]/25 text-[#F6D583]" : "font-light text-white")}>{mode}</button>)}</div>
       </> : <>
         <video ref={videoRef} autoPlay playsInline muted className="h-full w-full bg-black object-cover" />
-        {!live && <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#04060E]"><Smartphone className="h-7 w-7 text-[#38BDF8]" /><span className="px-4 text-center font-mono text-[10px] text-[#CBD5E1]">{LABELS[viewerState]}</span>{!session && <button onClick={() => void connectPhone()} className="rounded-lg bg-[#38BDF8]/15 px-3 py-1.5 text-[10px] text-[#7DD3FC]">Connecter un téléphone</button>}</div>}
+        {!live && <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#04060E]"><Smartphone className="h-7 w-7 text-[#38BDF8]" /><span className="font-normal px-4 text-center font-mono text-[10px] text-white">{LABELS[viewerState]}</span>{!session && <button onClick={() => void connectPhone()} className="rounded-lg bg-[#38BDF8]/15 px-3 py-1.5 text-[10px] text-[#7DD3FC]">Connecter un téléphone</button>}</div>}
       </>}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#04060E]/70 via-transparent to-[#04060E]/35" />
-      <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded bg-[#04060E]/75 px-1.5 py-0.5 font-mono text-[9px] text-[#E2E8F0]"><span className={cn("h-1.5 w-1.5 rounded-full", live || (source === "simulated" && isPlaying) ? "animate-pulse bg-[#EF4444]" : "bg-[#94A3B8]")} />{live ? "PHONE • LIVE" : source === "simulated" && isPlaying ? "REC • SIMULÉ" : "STANDBY"}</div>
-      {source === "simulated" && <div className="pointer-events-none absolute bottom-1.5 left-2 right-2 flex justify-between font-mono text-[9px] text-[#CBD5E1]"><span>{dronePosition ? `${dronePosition[0].toFixed(3)}°, ${dronePosition[1].toFixed(3)}°` : "36.715°, 4.155°"}</span><span className="text-[#4ADE80]">ALT {altM}m • {speedKmh} km/h • {missionPhase}</span></div>}
+      <div className="font-medium pointer-events-none absolute left-2 top-2 flex items-center gap-1.5 rounded border border-[#EF4444]/85 bg-[#04060E]/80 px-2 py-0.5 font-mono text-[9px] text-white shadow-[0_0_8px_rgba(239,68,68,0.28)]"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#EF4444]" />{live ? "PHONE • LIVE" : source === "simulated" && isPlaying ? "REC • SIMULÉ" : "DIRECT"}</div>
+      {source === "simulated" && <div className="font-normal pointer-events-none absolute bottom-1.5 left-2 right-2 flex justify-between font-mono text-[9px] text-white"><span>{dronePosition ? `${dronePosition[0].toFixed(3)}°, ${dronePosition[1].toFixed(3)}°` : "36.715°, 4.155°"}</span><span className="text-[#4ADE80]">ALT {altM}m • {speedKmh} km/h • {missionPhase}</span></div>}
       {live && <button type="button" onClick={() => void videoRef.current?.requestFullscreen()} className="absolute bottom-2 right-2 rounded-md bg-black/60 p-1.5 text-white" aria-label="Plein écran"><Expand className="h-3.5 w-3.5" /></button>}
     </div>
 
-    {source === "phone" && <div className="flex items-center justify-between rounded-lg border border-white/5 bg-[#050814]/55 px-2 py-1.5 font-mono text-[9px] text-[#94A3B8]">
+    {source === "phone" && <div className="font-light flex items-center justify-between rounded-lg border border-white/5 bg-[#050814]/55 px-2 py-1.5 font-mono text-[9px] text-white">
       <span className={cn("flex items-center gap-1", live ? "text-[#4ADE80]" : "text-[#FBBF24]")}><Radio className="h-3 w-3" />{LABELS[viewerState]}</span>
       <span>{fps ?? "—"} FPS • {resolution} • {latency ?? "—"} ms</span>
       {session && <button type="button" onClick={() => void disconnect()} className="text-[#FCA5A5]" title="Déconnecter"><Unplug className="h-3.5 w-3.5" /></button>}
     </div>}
-    {source === "simulated" && !session && <><div className="flex items-center justify-between px-0.5 font-mono text-[9px] text-[#64748B]"><span>Source : simulation drone</span><span>Aucune caméra mobile connectée</span></div><button type="button" onClick={() => void connectPhone()} className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#38BDF8]/20 bg-[#38BDF8]/8 py-2 font-mono text-[10px] text-[#7DD3FC] hover:bg-[#38BDF8]/15"><Link2 className="h-3.5 w-3.5" />Connecter un téléphone</button></>}
+    {source === "simulated" && !session && <button type="button" onClick={() => void connectPhone()} className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#38BDF8]/20 bg-[#38BDF8]/8 py-2 font-mono text-[10px] text-[#7DD3FC] hover:bg-[#38BDF8]/15"><Link2 className="h-3.5 w-3.5" />Connecter un téléphone</button>}
 
     <MobileCameraConnectModal open={modalOpen} session={session} phoneUrl={phoneUrl} stateLabel={LABELS[viewerState]} error={error} onClose={() => setModalOpen(false)} onCancel={() => void disconnect()} />
   </div>;

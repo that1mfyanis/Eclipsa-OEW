@@ -110,11 +110,11 @@ export const UI_COPY: Record<UILang, CockpitCopy> = {
       monitored: "SURVEILLÉE",
     },
     landing: {
-      badge: "HACKATHON OEW • ALGÉRIE DU NORD • M0 → P2/P3 → M8–M11",
+      badge: "HACKATHON M7ARI9 • ALGÉRIE DU NORD • M0 → P2/P3 → M8–M11",
       headline: "Surveillance Orbitale des Feux de Forêt & Reconnaissance Drone",
       subhead:
         "Plateforme unifiée d'alerte précoce reliant détection satellite FIRMS/EONET, propagation anisotrope (+1h/+3h/+6h), évaluation des zones protégées et planification de mission UAV sous contrainte de vent et batterie.",
-      enterCockpit: "Ouvrir le Cockpit OEW",
+      enterCockpit: "Ouvrir le Cockpit M7ARI9",
       openAnalytics: "Vue Analytique & Rapports",
       disclaimer:
         "Simulation logicielle hors ligne uniquement. Aucune autorisation de vol ni commande réelle d'aéronef.",
@@ -170,11 +170,11 @@ export const UI_COPY: Record<UILang, CockpitCopy> = {
       monitored: "مراقبة",
     },
     landing: {
-      badge: "هاكاثون OEW • شمال الجزائر • M0 → P2/P3 → M8–M11",
+      badge: "هاكاثون M7ARI9 • شمال الجزائر • M0 → P2/P3 → M8–M11",
       headline: "نظام الإنذار المداري المبكر لحرائق الغابات واستطلاع الدرون",
       subhead:
         "منصة موحدة تربط الرصد الفضائي، توقع انتشار الحرائق، تقييم تهديد القرى والمحميات، وتخطيط مهام الطائرات المسيرة حسب الرياح والبطارية.",
-      enterCockpit: "فتح غرفة القيادة OEW",
+      enterCockpit: "فتح غرفة القيادة M7ARI9",
       openAnalytics: "التحليلات والتقارير",
       disclaimer:
         "محاكاة برمجية فقط وليست ترخيصاً للطيران أو أمراً فعلياً للطائرات.",
@@ -230,11 +230,11 @@ export const UI_COPY: Record<UILang, CockpitCopy> = {
       monitored: "MONITORED",
     },
     landing: {
-      badge: "OEW HACKATHON • NORTHERN ALGERIA • M0 → P2/P3 → M8–M11",
+      badge: "M7ARI9 HACKATHON • NORTHERN ALGERIA • M0 → P2/P3 → M8–M11",
       headline: "Orbital Wildfire Early Warning & UAV Reconnaissance Command",
       subhead:
         "Unified intelligence platform combining satellite thermal detections, anisotropic fire spread modeling (+1h/+3h/+6h), protected-zone threat ETI, and battery/wind-constrained UAV mission simulation.",
-      enterCockpit: "Launch OEW Cockpit",
+      enterCockpit: "Launch M7ARI9 Cockpit",
       openAnalytics: "Full Analytics & Workspace",
       disclaimer:
         "Offline software simulation only. Not flight authorization or a command to any aircraft.",

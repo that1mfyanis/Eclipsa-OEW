@@ -22,9 +22,9 @@
   --accent-gold-soft: #f6d583;
   --border-gold: rgba(229, 184, 75, 0.22);
 
-  --text-primary: #e2e8f0;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-primary: #ffffff;
+  --text-secondary: #ffffff;
+  --text-muted: #ffffff;
 }
 
 @theme inline {
@@ -42,7 +42,7 @@
 html,
 body {
   background-color: #050711;
-  color: #e2e8f0;
+  color: #ffffff;
   font-family: var(--font-gotham), system-ui, -apple-system, sans-serif;
   color-scheme: dark;
 }
@@ -377,7 +377,8 @@ body {
 .leaflet-control-attribution {
   background: rgba(5, 7, 17, 0.82) !important;
   backdrop-filter: blur(12px);
-  color: #64748b !important;
+  color: #ffffff !important;
+  font-weight: 300 !important;
   font-size: 10px !important;
   border-top: 1px solid rgba(148, 163, 184, 0.13);
   border-left: 1px solid rgba(148, 163, 184, 0.13);
@@ -385,15 +386,16 @@ body {
 }
 
 .leaflet-control-attribution a {
-  color: #94a3b8 !important;
+  color: #ffffff !important;
 }
 
 .leaflet-control-scale-line {
   background: rgba(8, 13, 27, 0.84) !important;
   border: 1px solid rgba(125, 211, 252, 0.2) !important;
   border-top: none !important;
-  color: #e2e8f0 !important;
+  color: #ffffff !important;
   font-family: var(--font-gotham), system-ui, sans-serif !important;
+  font-weight: 500 !important;
   font-size: 10px !important;
   padding: 2px 6px !important;
 }
@@ -402,7 +404,7 @@ body {
   background: rgba(13, 20, 38, 0.88) !important;
   backdrop-filter: blur(18px) !important;
   border: 1px solid rgba(125, 211, 252, 0.22) !important;
-  color: #e2e8f0 !important;
+  color: #ffffff !important;
   border-radius: 8px !important;
   padding: 6px 9px !important;
   box-shadow: 0 12px 32px rgba(2, 6, 23, 0.7) !important;
@@ -416,7 +418,7 @@ body {
 .forestguard-popup .leaflet-popup-content-wrapper {
   background: rgba(13, 20, 38, 0.9) !important;
   backdrop-filter: blur(20px) !important;
-  color: #e2e8f0 !important;
+  color: #ffffff !important;
   border: 1px solid rgba(125, 211, 252, 0.2) !important;
   border-radius: 12px !important;
 }
