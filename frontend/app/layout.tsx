@@ -16,7 +16,7 @@ const gotham = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "OEW — Orbital Early Warning | Deep Space Observatory & Wildfire Command",
+  title: "M7ARI9 — Orbital Wildfire Intelligence",
   description:
     "Astronomical-grade orbital wildfire intelligence, spread modeling, and UAV reconnaissance command center for Northern Algeria.",
 };

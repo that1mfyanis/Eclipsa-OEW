@@ -66,6 +66,69 @@ body {
   font-family: var(--font-gotham), system-ui, sans-serif;
 }
 
+/* M7ARI9 mission-poster landing page */
+.m7-stars {
+  background-image:
+    radial-gradient(circle at 8% 26%, rgba(255,255,255,.9) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 23% 14%, rgba(255,255,255,.72) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 52% 10%, rgba(255,151,29,.75) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 68% 18%, rgba(255,255,255,.7) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 91% 12%, rgba(255,255,255,.95) 0 1.3px, transparent 2px),
+    radial-gradient(circle at 77% 42%, rgba(255,255,255,.5) 0 .8px, transparent 1.3px),
+    radial-gradient(circle at 17% 58%, rgba(255,255,255,.55) 0 .8px, transparent 1.3px);
+  background-size: 271px 223px, 349px 277px, 431px 311px, 389px 293px, 521px 347px, 307px 251px, 463px 331px;
+  opacity: .58;
+}
+
+.m7-earth {
+  background:
+    radial-gradient(ellipse at 62% 10%, rgba(255,139,21,.24) 0 1%, transparent 5%),
+    radial-gradient(ellipse at 42% 13%, rgba(255,145,25,.2) 0 1.5%, transparent 6%),
+    radial-gradient(ellipse at 50% 36%, #132027 0 22%, #071016 53%, #02070b 73%);
+  border-top: 3px solid #ff8a00;
+  box-shadow: 0 -5px 18px rgba(255,120,0,.65), 0 -22px 65px rgba(255,117,0,.16), inset 0 22px 42px rgba(255,135,18,.08);
+}
+
+.m7-earth::after {
+  content: "";
+  position: absolute;
+  inset: 1.2% 12% auto;
+  height: 18%;
+  opacity: .38;
+  background-image: radial-gradient(ellipse, #f59e2d 0 1px, transparent 2px);
+  background-size: 15px 10px;
+  filter: blur(.35px);
+  transform: perspective(500px) rotateX(66deg);
+  transform-origin: top;
+}
+
+.m7-orbit::before {
+  content: "";
+  position: absolute;
+  inset: -22% -5% 5%;
+  border: 4px solid transparent;
+  border-top-color: #ff8a00;
+  border-left-color: #ff8a00;
+  border-radius: 50%;
+  transform: rotate(-13deg) scaleY(.42);
+  filter: drop-shadow(0 0 5px rgba(255,138,0,.28));
+}
+
+.m7-radar-sweep {
+  background: conic-gradient(from 10deg, transparent 0 76%, rgba(255,138,0,.25) 92%, transparent 100%);
+  animation: m7-radar 7s linear infinite;
+}
+
+.m7-pulse { animation: m7-pulse 2.2s ease-in-out infinite; }
+
+@keyframes m7-radar { to { transform: rotate(360deg); } }
+@keyframes m7-pulse { 50% { opacity: .55; filter: drop-shadow(0 0 9px #ff7b00); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .m7-radar-sweep,
+  .m7-pulse { animation: none; }
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
