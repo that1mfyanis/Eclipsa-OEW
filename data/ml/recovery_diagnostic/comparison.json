@@ -1,0 +1,23 @@
+{
+ "controlled_change": "Refit only the selected short-history expert with the archived CatBoost version. Training rows, hyperparameters, seed and fallback predictions are held fixed.",
+ "archived_catboost_version": "1.2.10",
+ "colab_thresholds_for_both_scores": [
+  0.13006348866851256,
+  0.708510998924986
+ ],
+ "current_run_at_colab_thresholds": {
+  "FIRE_CANDIDATE": 8668,
+  "LOW_FIRE_SCORE": 1169,
+  "UNCERTAIN": 5163
+ },
+ "version_comparison_at_colab_thresholds": {
+  "FIRE_CANDIDATE": 8668,
+  "LOW_FIRE_SCORE": 1169,
+  "UNCERTAIN": 5163
+ },
+ "short_history_mean_scores": {
+  "current": 0.7077044925126296,
+  "version_comparison": 0.7077044925126295,
+  "colab_report": 0.6934869614392982
+ }
+}

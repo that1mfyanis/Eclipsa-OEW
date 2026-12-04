@@ -1,0 +1,1091 @@
+{
+  "model_version": "thermosense_catboost_v2",
+  "selected_recipe": "context",
+  "label_mapping": {
+    "Stationary thermal source": 0,
+    "Presumed vegetation fire": 1
+  },
+  "source_sha256": "969446e675f15cedac2b4753ea304fdbed7635f1ee139f68bd701b21d8ec62a7",
+  "versions": {
+    "python": "3.12.3",
+    "catboost": "1.2.8",
+    "scikit-learn": "1.7.2",
+    "pandas": "3.1.2",
+    "numpy": "2.2.6",
+    "pyarrow": "20.0.0"
+  },
+  "model_selection": "Highest expanded validation average precision. Masked validation AP breaks ties.",
+  "threshold_selection": "Maximum validation precision subject to recall >= 0.75, with higher recall on ties.",
+  "temporal_audit": {
+    "partitions": {
+      "train": {
+        "rows": 99538,
+        "positives": 19635,
+        "start": "2023-01-01T01:36:00+00:00",
+        "end": "2023-12-31T12:31:00+00:00",
+        "one_degree_blocks": 111,
+        "ordered_id_sha256": "4f9b5a46529fcdc0f26f4ca737bd1485df3078a2059f2bed8e6cc32ef8f6fcab"
+      },
+      "validation": {
+        "rows": 37117,
+        "positives": 6027,
+        "start": "2024-02-01T01:10:00+00:00",
+        "end": "2024-06-30T20:39:00+00:00",
+        "one_degree_blocks": 85,
+        "ordered_id_sha256": "40dd491d3e62185c98b098a855234db84d5d6d38f37b0b06870e86bc5aaa29f7"
+      },
+      "test": {
+        "rows": 40163,
+        "positives": 6338,
+        "start": "2024-08-01T00:57:00+00:00",
+        "end": "2024-12-31T20:43:00+00:00",
+        "one_degree_blocks": 97,
+        "ordered_id_sha256": "0c54251b31c7ca8184800287ace99a82d85cbcd3c510c789959e42e4d48e9212"
+      }
+    },
+    "spatial_overlap": {
+      "train/validation": 80,
+      "train/test": 85,
+      "validation/test": 79
+    }
+  },
+  "experiments": {
+    "colab_v1": {
+      "parameters": {
+        "depth": 6,
+        "auto_class_weights": "Balanced"
+      },
+      "features": [
+        "frp_mw",
+        "sensor",
+        "confidence_level",
+        "daynight"
+      ],
+      "trees": 73,
+      "validation_at_0_5": {
+        "accuracy": 0.671094107821214,
+        "balanced_accuracy": 0.5893238361329203,
+        "macro_f1": 0.5498160244298136,
+        "vegetation_precision": 0.23864693446088794,
+        "vegetation_recall": 0.46822631491621036,
+        "vegetation_f1": 0.3161550526551647,
+        "roc_auc": 0.6124587367994448,
+        "average_precision": 0.22725030518065628,
+        "log_loss": 0.636213782094692,
+        "brier": 0.2202087870111471,
+        "confusion_matrix_0_1": [
+          [
+            22087,
+            9003
+          ],
+          [
+            3205,
+            2822
+          ]
+        ],
+        "threshold": 0.5
+      },
+      "validation": {
+        "accuracy": 0.44688417706172373,
+        "balanced_accuracy": 0.5697805303388959,
+        "macro_f1": 0.4231752920918585,
+        "vegetation_precision": 0.1922766815192022,
+        "vegetation_recall": 0.7517836402853825,
+        "vegetation_f1": 0.30623141389564745,
+        "roc_auc": 0.6124587367994448,
+        "average_precision": 0.22725030518065628,
+        "log_loss": 0.636213782094692,
+        "brier": 0.2202087870111471,
+        "confusion_matrix_0_1": [
+          [
+            12056,
+            19034
+          ],
+          [
+            1496,
+            4531
+          ]
+        ],
+        "threshold": 0.36774885820059566
+      },
+      "masked_validation": {
+        "accuracy": 0.4715898375407495,
+        "balanced_accuracy": 0.5701493381637461,
+        "macro_f1": 0.43957003256541594,
+        "vegetation_precision": 0.1942569088126744,
+        "vegetation_recall": 0.7161108345777335,
+        "vegetation_f1": 0.3056116126748097,
+        "roc_auc": 0.6029001715930079,
+        "average_precision": 0.22274550824359474,
+        "log_loss": 0.6192226509955845,
+        "brier": 0.21230628178157143,
+        "confusion_matrix_0_1": [
+          [
+            13188,
+            17902
+          ],
+          [
+            1711,
+            4316
+          ]
+        ],
+        "threshold": 0.36774885820059566
+      }
+    },
+    "colab_v5a": {
+      "parameters": {
+        "depth": 6,
+        "auto_class_weights": "Balanced"
+      },
+      "features": [
+        "frp_mw",
+        "sensor",
+        "confidence_level",
+        "daynight",
+        "hot_days_7d",
+        "hours_since_nearby_detection",
+        "new_cell_fraction",
+        "centroid_shift_m",
+        "frp_change_mw",
+        "land_cover",
+        "tree_fraction_9",
+        "crop_fraction_9"
+      ],
+      "trees": 410,
+      "validation_at_0_5": {
+        "accuracy": 0.7780801250101032,
+        "balanced_accuracy": 0.7132429637554132,
+        "macro_f1": 0.6669571182516917,
+        "vegetation_precision": 0.3854922279792746,
+        "vegetation_recall": 0.6172224987555998,
+        "vegetation_f1": 0.4745805957772533,
+        "roc_auc": 0.7922155356113528,
+        "average_precision": 0.5379497280786641,
+        "log_loss": 0.47791448531794256,
+        "brier": 0.15455522957708376,
+        "confusion_matrix_0_1": [
+          [
+            25160,
+            5930
+          ],
+          [
+            2307,
+            3720
+          ]
+        ],
+        "threshold": 0.5
+      },
+      "validation": {
+        "accuracy": 0.6943449093407333,
+        "balanced_accuracy": 0.7168280611164203,
+        "macro_f1": 0.6164141908921507,
+        "vegetation_precision": 0.31483286908077995,
+        "vegetation_recall": 0.7501244400199104,
+        "vegetation_f1": 0.4435179280914308,
+        "roc_auc": 0.7922155356113528,
+        "average_precision": 0.5379497280786641,
+        "log_loss": 0.47791448531794256,
+        "brier": 0.15455522957708376,
+        "confusion_matrix_0_1": [
+          [
+            21251,
+            9839
+          ],
+          [
+            1506,
+            4521
+          ]
+        ],
+        "threshold": 0.34703851641076944
+      },
+      "masked_validation": {
+        "accuracy": 0.6913813077565536,
+        "balanced_accuracy": 0.7074349489695854,
+        "macro_f1": 0.6112920202247618,
+        "vegetation_precision": 0.30943687684314003,
+        "vegetation_recall": 0.7312095569935291,
+        "vegetation_f1": 0.4348512506783758,
+        "roc_auc": 0.7843380033763578,
+        "average_precision": 0.5301456878095112,
+        "log_loss": 0.4734426758546966,
+        "brier": 0.15279528417913432,
+        "confusion_matrix_0_1": [
+          [
+            21255,
+            9835
+          ],
+          [
+            1620,
+            4407
+          ]
+        ],
+        "threshold": 0.34703851641076944
+      }
+    },
+    "context": {
+      "parameters": {
+        "depth": 7,
+        "scale_pos_weight": 2.0
+      },
+      "features": [
+        "frp_mw",
+        "sensor",
+        "confidence_level",
+        "daynight",
+        "hours_since_nearby_detection",
+        "detections_6h",
+        "acquisition_times_6h",
+        "satellites_6h",
+        "continuity_hours",
+        "new_cells",
+        "new_cell_fraction",
+        "previous_point_count",
+        "current_point_count",
+        "centroid_shift_m",
+        "area_change_m2",
+        "frp_change_mw",
+        "comparison_gap_h",
+        "hot_days_7d",
+        "hot_days_30d",
+        "last_hot_days_ago",
+        "stationary_baseline_days",
+        "envelope_radius_m",
+        "centroid_distance_m",
+        "frp_baseline_mw",
+        "frp_robust_z",
+        "centroid_departure_m",
+        "land_cover",
+        "tree_fraction_9",
+        "crop_fraction_9",
+        "previous_land_cover",
+        "humidity_pct",
+        "humidity_change_24h_pp"
+      ],
+      "trees": 549,
+      "validation_at_0_5": {
+        "accuracy": 0.8654255462456556,
+        "balanced_accuracy": 0.7363570056755964,
+        "macro_f1": 0.744230520742964,
+        "vegetation_precision": 0.5931407942238267,
+        "vegetation_recall": 0.5452132072341132,
+        "vegetation_f1": 0.5681680643209129,
+        "roc_auc": 0.8260786656251436,
+        "average_precision": 0.6200156376385025,
+        "log_loss": 0.35327432895237515,
+        "brier": 0.10257231662074456,
+        "confusion_matrix_0_1": [
+          [
+            28836,
+            2254
+          ],
+          [
+            2741,
+            3286
+          ]
+        ],
+        "threshold": 0.5
+      },
+      "validation": {
+        "accuracy": 0.7544521378344154,
+        "balanced_accuracy": 0.7527077652013351,
+        "macro_f1": 0.6677467782988603,
+        "vegetation_precision": 0.37274301261439524,
+        "vegetation_recall": 0.7501244400199104,
+        "vegetation_f1": 0.4980171844018506,
+        "roc_auc": 0.8260786656251436,
+        "average_precision": 0.6200156376385025,
+        "log_loss": 0.35327432895237515,
+        "brier": 0.10257231662074456,
+        "confusion_matrix_0_1": [
+          [
+            23482,
+            7608
+          ],
+          [
+            1506,
+            4521
+          ]
+        ],
+        "threshold": 0.19121096440822394
+      },
+      "masked_validation": {
+        "accuracy": 0.6513457445375435,
+        "balanced_accuracy": 0.6787882746788161,
+        "macro_f1": 0.5776557814165157,
+        "vegetation_precision": 0.2781983831643783,
+        "vegetation_recall": 0.7194292351086776,
+        "vegetation_f1": 0.4012399944477861,
+        "roc_auc": 0.7634895009553611,
+        "average_precision": 0.4933850266496356,
+        "log_loss": 0.4000186344694093,
+        "brier": 0.1251169356440822,
+        "confusion_matrix_0_1": [
+          [
+            19840,
+            11250
+          ],
+          [
+            1691,
+            4336
+          ]
+        ],
+        "threshold": 0.19121096440822394
+      }
+    },
+    "context_regularized": {
+      "parameters": {
+        "depth": 5,
+        "l2_leaf_reg": 10,
+        "scale_pos_weight": 2.0
+      },
+      "features": [
+        "frp_mw",
+        "sensor",
+        "confidence_level",
+        "daynight",
+        "hours_since_nearby_detection",
+        "detections_6h",
+        "acquisition_times_6h",
+        "satellites_6h",
+        "continuity_hours",
+        "new_cells",
+        "new_cell_fraction",
+        "previous_point_count",
+        "current_point_count",
+        "centroid_shift_m",
+        "area_change_m2",
+        "frp_change_mw",
+        "comparison_gap_h",
+        "hot_days_7d",
+        "hot_days_30d",
+        "last_hot_days_ago",
+        "stationary_baseline_days",
+        "envelope_radius_m",
+        "centroid_distance_m",
+        "frp_baseline_mw",
+        "frp_robust_z",
+        "centroid_departure_m",
+        "land_cover",
+        "tree_fraction_9",
+        "crop_fraction_9",
+        "previous_land_cover",
+        "humidity_pct",
+        "humidity_change_24h_pp"
+      ],
+      "trees": 543,
+      "validation_at_0_5": {
+        "accuracy": 0.8619500498423903,
+        "balanced_accuracy": 0.7357536923876864,
+        "macro_f1": 0.7407757850034693,
+        "vegetation_precision": 0.579030281813408,
+        "vegetation_recall": 0.5488634478181517,
+        "vegetation_f1": 0.5635434412265758,
+        "roc_auc": 0.8232576009010169,
+        "average_precision": 0.6162789890982989,
+        "log_loss": 0.3517838568567196,
+        "brier": 0.1044538989279854,
+        "confusion_matrix_0_1": [
+          [
+            28685,
+            2405
+          ],
+          [
+            2719,
+            3308
+          ]
+        ],
+        "threshold": 0.5
+      },
+      "validation": {
+        "accuracy": 0.7461809952312957,
+        "balanced_accuracy": 0.7479042416769013,
+        "macro_f1": 0.6604558602026533,
+        "vegetation_precision": 0.36358520900321545,
+        "vegetation_recall": 0.7504562800730048,
+        "vegetation_f1": 0.48984675366870634,
+        "roc_auc": 0.8232576009010169,
+        "average_precision": 0.6162789890982989,
+        "log_loss": 0.3517838568567196,
+        "brier": 0.1044538989279854,
+        "confusion_matrix_0_1": [
+          [
+            23173,
+            7917
+          ],
+          [
+            1504,
+            4523
+          ]
+        ],
+        "threshold": 0.19871333561841142
+      },
+      "masked_validation": {
+        "accuracy": 0.6553870194250613,
+        "balanced_accuracy": 0.6834075890827505,
+        "macro_f1": 0.581590351857227,
+        "vegetation_precision": 0.2818346019868404,
+        "vegetation_recall": 0.7249045959847353,
+        "vegetation_f1": 0.40587115054113054,
+        "roc_auc": 0.7662123451864488,
+        "average_precision": 0.49650319690611405,
+        "log_loss": 0.39776808305114386,
+        "brier": 0.12384500854939834,
+        "confusion_matrix_0_1": [
+          [
+            19957,
+            11133
+          ],
+          [
+            1658,
+            4369
+          ]
+        ],
+        "threshold": 0.19871333561841142
+      }
+    },
+    "short_context": {
+      "parameters": {
+        "depth": 6,
+        "l2_leaf_reg": 6,
+        "scale_pos_weight": 2.0
+      },
+      "features": [
+        "frp_mw",
+        "sensor",
+        "confidence_level",
+        "daynight",
+        "hours_since_nearby_detection",
+        "detections_6h",
+        "acquisition_times_6h",
+        "satellites_6h",
+        "continuity_hours",
+        "new_cells",
+        "new_cell_fraction",
+        "previous_point_count",
+        "current_point_count",
+        "centroid_shift_m",
+        "area_change_m2",
+        "frp_change_mw",
+        "comparison_gap_h",
+        "land_cover",
+        "tree_fraction_9",
+        "crop_fraction_9",
+        "previous_land_cover"
+      ],
+      "trees": 322,
+      "validation_at_0_5": {
+        "accuracy": 0.837271331195948,
+        "balanced_accuracy": 0.6762811051351795,
+        "macro_f1": 0.685167895697055,
+        "vegetation_precision": 0.4987714987714988,
+        "vegetation_recall": 0.437862950058072,
+        "vegetation_f1": 0.4663368086234317,
+        "roc_auc": 0.7904920780258538,
+        "average_precision": 0.5254319875705945,
+        "log_loss": 0.3802161403986213,
+        "brier": 0.11718295286664923,
+        "confusion_matrix_0_1": [
+          [
+            28438,
+            2652
+          ],
+          [
+            3388,
+            2639
+          ]
+        ],
+        "threshold": 0.5
+      },
+      "validation": {
+        "accuracy": 0.689441495810545,
+        "balanced_accuracy": 0.7139679526189188,
+        "macro_f1": 0.6124222761661016,
+        "vegetation_precision": 0.3109185918591859,
+        "vegetation_recall": 0.7502903600464577,
+        "vegetation_f1": 0.4396480482232269,
+        "roc_auc": 0.7904920780258538,
+        "average_precision": 0.5254319875705945,
+        "log_loss": 0.3802161403986213,
+        "brier": 0.11718295286664923,
+        "confusion_matrix_0_1": [
+          [
+            21068,
+            10022
+          ],
+          [
+            1505,
+            4522
+          ]
+        ],
+        "threshold": 0.1992686433768844
+      },
+      "masked_validation": {
+        "accuracy": 0.6207128808901582,
+        "balanced_accuracy": 0.6903969715352427,
+        "macro_f1": 0.5631541667233764,
+        "vegetation_precision": 0.2714991201680195,
+        "vegetation_recall": 0.7935954869752779,
+        "vegetation_f1": 0.40458467264422265,
+        "roc_auc": 0.7831090237599718,
+        "average_precision": 0.5171971061194895,
+        "log_loss": 0.3974693193850087,
+        "brier": 0.12365134787595787,
+        "confusion_matrix_0_1": [
+          [
+            18256,
+            12834
+          ],
+          [
+            1244,
+            4783
+          ]
+        ],
+        "threshold": 0.1992686433768844
+      }
+    }
+  },
+  "heldout_temporal_test": {
+    "colab_v1": {
+      "operational": {
+        "accuracy": 0.4242959938251625,
+        "balanced_accuracy": 0.5621145791279479,
+        "macro_f1": 0.40427416495001967,
+        "vegetation_precision": 0.18286599652331645,
+        "vegetation_recall": 0.763490059955822,
+        "vegetation_f1": 0.2950609756097561,
+        "roc_auc": 0.6074980904489328,
+        "average_precision": 0.2331354020205359,
+        "log_loss": 0.6621309704140835,
+        "brier": 0.2319096932113776,
+        "confusion_matrix_0_1": [
+          [
+            12202,
+            21623
+          ],
+          [
+            1499,
+            4839
+          ]
+        ],
+        "threshold": 0.36774885820059566
+      },
+      "at_0_5": {
+        "accuracy": 0.6484575355426636,
+        "balanced_accuracy": 0.5904453341300389,
+        "macro_f1": 0.5380628477738775,
+        "vegetation_precision": 0.22584736805017264,
+        "vegetation_recall": 0.5056800252445567,
+        "vegetation_f1": 0.31224121973793173,
+        "roc_auc": 0.6074980904489328,
+        "average_precision": 0.2331354020205359,
+        "log_loss": 0.6621309704140835,
+        "brier": 0.2319096932113776,
+        "confusion_matrix_0_1": [
+          [
+            22839,
+            10986
+          ],
+          [
+            3133,
+            3205
+          ]
+        ],
+        "threshold": 0.5
+      }
+    },
+    "colab_v5a": {
+      "operational": {
+        "accuracy": 0.6791076363817444,
+        "balanced_accuracy": 0.7129444682725321,
+        "macro_f1": 0.6027223139158046,
+        "vegetation_precision": 0.29801406192179597,
+        "vegetation_recall": 0.7623856106027138,
+        "vegetation_f1": 0.4285207520397304,
+        "roc_auc": 0.7997796512174364,
+        "average_precision": 0.574947500777309,
+        "log_loss": 0.4918360012117135,
+        "brier": 0.16051536470652636,
+        "confusion_matrix_0_1": [
+          [
+            22443,
+            11382
+          ],
+          [
+            1506,
+            4832
+          ]
+        ],
+        "threshold": 0.34703851641076944
+      },
+      "at_0_5": {
+        "accuracy": 0.7699873017453875,
+        "balanced_accuracy": 0.726959812783532,
+        "macro_f1": 0.6646856897223241,
+        "vegetation_precision": 0.37188549213641986,
+        "vegetation_recall": 0.6640896181760808,
+        "vegetation_f1": 0.47677843226098776,
+        "roc_auc": 0.7997796512174364,
+        "average_precision": 0.574947500777309,
+        "log_loss": 0.4918360012117135,
+        "brier": 0.16051536470652636,
+        "confusion_matrix_0_1": [
+          [
+            26716,
+            7109
+          ],
+          [
+            2129,
+            4209
+          ]
+        ],
+        "threshold": 0.5
+      }
+    },
+    "context": {
+      "operational": {
+        "accuracy": 0.7168040236038145,
+        "balanced_accuracy": 0.7144253936357317,
+        "macro_f1": 0.626155831425788,
+        "vegetation_precision": 0.32075740318906604,
+        "vegetation_recall": 0.7109498264436731,
+        "vegetation_f1": 0.4420680859413323,
+        "roc_auc": 0.7811877069457748,
+        "average_precision": 0.5538264122328054,
+        "log_loss": 0.45414110986972356,
+        "brier": 0.1309169185852328,
+        "confusion_matrix_0_1": [
+          [
+            24283,
+            9542
+          ],
+          [
+            1832,
+            4506
+          ]
+        ],
+        "threshold": 0.19121096440822394
+      },
+      "at_0_5": {
+        "accuracy": 0.8303164604237732,
+        "balanced_accuracy": 0.7221325050021492,
+        "macro_f1": 0.7046492054361406,
+        "vegetation_precision": 0.4687295135702111,
+        "vegetation_recall": 0.5640580624802777,
+        "vegetation_f1": 0.5119942713927677,
+        "roc_auc": 0.7811877069457748,
+        "average_precision": 0.5538264122328054,
+        "log_loss": 0.45414110986972356,
+        "brier": 0.1309169185852328,
+        "confusion_matrix_0_1": [
+          [
+            29773,
+            4052
+          ],
+          [
+            2763,
+            3575
+          ]
+        ],
+        "threshold": 0.5
+      }
+    }
+  },
+  "strict_audit": {
+    "partitions": {
+      "train": {
+        "rows": 62576,
+        "positives": 8812,
+        "start": "2023-01-01T01:36:00+00:00",
+        "end": "2023-12-31T12:30:00+00:00",
+        "one_degree_blocks": 61,
+        "ordered_id_sha256": "2c57afca5ddcebdeefa5ed6d50e2a347120c106cdd977a8ba26367ae1398bc99"
+      },
+      "validation": {
+        "rows": 4289,
+        "positives": 579,
+        "start": "2024-02-01T01:10:00+00:00",
+        "end": "2024-06-30T20:37:00+00:00",
+        "one_degree_blocks": 21,
+        "ordered_id_sha256": "af4d26491ddc84b371ac0cca6cf3546af5135dbd70766d036017997f89641e0b"
+      },
+      "test": {
+        "rows": 4548,
+        "positives": 1016,
+        "start": "2024-08-01T00:57:00+00:00",
+        "end": "2024-12-31T13:08:00+00:00",
+        "one_degree_blocks": 18,
+        "ordered_id_sha256": "d936be74d4ea791b6f23a99599b832f21127e48d8cff577ae16bd08b50557521"
+      }
+    },
+    "spatial_overlap": {
+      "train/validation": 0,
+      "train/test": 0,
+      "validation/test": 0
+    }
+  },
+  "heldout_strict_test": {
+    "colab_v1": {
+      "accuracy": 0.5481530343007915,
+      "balanced_accuracy": 0.6011148910746292,
+      "macro_f1": 0.5213091328147508,
+      "vegetation_precision": 0.2883910386965377,
+      "vegetation_recall": 0.6968503937007874,
+      "vegetation_f1": 0.4079515989628349,
+      "roc_auc": 0.619397956590364,
+      "average_precision": 0.3268552468780091,
+      "log_loss": 0.6812386243765817,
+      "brier": 0.24405631721310694,
+      "confusion_matrix_0_1": [
+        [
+          1785,
+          1747
+        ],
+        [
+          308,
+          708
+        ]
+      ],
+      "threshold": 0.4825189978375733
+    },
+    "colab_v5a": {
+      "accuracy": 0.826297273526825,
+      "balanced_accuracy": 0.6560925531250836,
+      "macro_f1": 0.6843277216862986,
+      "vegetation_precision": 0.7344398340248963,
+      "vegetation_recall": 0.3484251968503937,
+      "vegetation_f1": 0.472630173564753,
+      "roc_auc": 0.7694519343950919,
+      "average_precision": 0.5997162397066796,
+      "log_loss": 0.48830927896026327,
+      "brier": 0.15827359348797945,
+      "confusion_matrix_0_1": [
+        [
+          3404,
+          128
+        ],
+        [
+          662,
+          354
+        ]
+      ],
+      "threshold": 0.7671974005878169
+    },
+    "context": {
+      "accuracy": 0.8392700087950747,
+      "balanced_accuracy": 0.6602380039414666,
+      "macro_f1": 0.6941111631978868,
+      "vegetation_precision": 0.8571428571428571,
+      "vegetation_recall": 0.33661417322834647,
+      "vegetation_f1": 0.4833922261484099,
+      "roc_auc": 0.8118318957829875,
+      "average_precision": 0.6506113631902449,
+      "log_loss": 0.4195503395157585,
+      "brier": 0.12938518841297383,
+      "confusion_matrix_0_1": [
+        [
+          3475,
+          57
+        ],
+        [
+          674,
+          342
+        ]
+      ],
+      "threshold": 0.7072507487331231
+    }
+  },
+  "colab_archive_comparison": {
+    "zip_sha256": "d5b40f57d9dc51fee58ad2c9ef070d04d1566847eeb7d403d16c9b5d4d2cd794",
+    "joined_by_id": {
+      "amse_hard": {
+        "at_0_5": {
+          "accuracy": 0.836921087372363,
+          "balanced_accuracy": 0.6429675872106132,
+          "macro_f1": 0.6599617891466425,
+          "vegetation_precision": 0.49698655540101994,
+          "vegetation_recall": 0.3557325369172059,
+          "vegetation_f1": 0.41466009090029976,
+          "roc_auc": 0.766589182174372,
+          "average_precision": 0.5036275035020699,
+          "log_loss": 0.38253170370906925,
+          "brier": 0.11675862764107789,
+          "confusion_matrix_0_1": [
+            [
+              28920,
+              2170
+            ],
+            [
+              3883,
+              2144
+            ]
+          ],
+          "threshold": 0.5
+        },
+        "recall_operating_point": {
+          "accuracy": 0.6476547134736105,
+          "balanced_accuracy": 0.6889573631427953,
+          "macro_f1": 0.5789102514233471,
+          "vegetation_precision": 0.2809295967190704,
+          "vegetation_recall": 0.7501244400199104,
+          "vegetation_f1": 0.40877034358047015,
+          "roc_auc": 0.766589182174372,
+          "average_precision": 0.5036275035020699,
+          "log_loss": 0.38253170370906925,
+          "brier": 0.11675862764107789,
+          "confusion_matrix_0_1": [
+            [
+              19518,
+              11572
+            ],
+            [
+              1506,
+              4521
+            ]
+          ],
+          "threshold": 0.12620786330878822
+        }
+      },
+      "amse_soft": {
+        "at_0_5": {
+          "accuracy": 0.8576662984616213,
+          "balanced_accuracy": 0.626326080722948,
+          "macro_f1": 0.6561748043905175,
+          "vegetation_precision": 0.6390134529147982,
+          "vegetation_recall": 0.28372324539571925,
+          "vegetation_f1": 0.3929679420889349,
+          "roc_auc": 0.7659152368005389,
+          "average_precision": 0.5103603606166872,
+          "log_loss": 0.36608986483175165,
+          "brier": 0.10990170407626604,
+          "confusion_matrix_0_1": [
+            [
+              30124,
+              966
+            ],
+            [
+              4317,
+              1710
+            ]
+          ],
+          "threshold": 0.5
+        },
+        "recall_operating_point": {
+          "accuracy": 0.6492173397634508,
+          "balanced_accuracy": 0.6899570166266382,
+          "macro_f1": 0.5801648797517682,
+          "vegetation_precision": 0.281972937581842,
+          "vegetation_recall": 0.7502903600464577,
+          "vegetation_f1": 0.4098984771573604,
+          "roc_auc": 0.7659152368005389,
+          "average_precision": 0.5103603606166872,
+          "log_loss": 0.36608986483175165,
+          "brier": 0.10990170407626604,
+          "confusion_matrix_0_1": [
+            [
+              19575,
+              11515
+            ],
+            [
+              1505,
+              4522
+            ]
+          ],
+          "threshold": 0.14099174408547183
+        }
+      },
+      "amse_average": {
+        "at_0_5": {
+          "accuracy": 0.8562922649998653,
+          "balanced_accuracy": 0.5962134611040283,
+          "macro_f1": 0.6212700039763364,
+          "vegetation_precision": 0.6871961102106969,
+          "vegetation_recall": 0.2110502737680438,
+          "vegetation_f1": 0.32292460015232294,
+          "roc_auc": 0.747933046866457,
+          "average_precision": 0.4497807799326834,
+          "log_loss": 0.38042381328552693,
+          "brier": 0.11441547845269469,
+          "confusion_matrix_0_1": [
+            [
+              30511,
+              579
+            ],
+            [
+              4755,
+              1272
+            ]
+          ],
+          "threshold": 0.5
+        },
+        "recall_operating_point": {
+          "accuracy": 0.6060834657973435,
+          "balanced_accuracy": 0.6648779644595995,
+          "macro_f1": 0.5467226830611622,
+          "vegetation_precision": 0.2566542077245441,
+          "vegetation_recall": 0.7519495603119296,
+          "vegetation_f1": 0.382689465906692,
+          "roc_auc": 0.747933046866457,
+          "average_precision": 0.4497807799326834,
+          "log_loss": 0.38042381328552693,
+          "brier": 0.11441547845269469,
+          "confusion_matrix_0_1": [
+            [
+              17964,
+              13126
+            ],
+            [
+              1495,
+              4532
+            ]
+          ],
+          "threshold": 0.13806625975094142
+        }
+      }
+    },
+    "recorded_validation_only": [
+      {
+        "model": "Holistic Stacking",
+        "accuracy": "0.859794703235714",
+        "precision": "0.6255721696673787",
+        "recall": "0.3401360544217687",
+        "vegetation_f1": "0.44067067927773",
+        "roc_auc": "0.794426594744151",
+        "average_precision": "0.5429513192098391",
+        "precision_at_75_recall": "0.31777933942375264",
+        "log_loss": "0.3528987349296664"
+      },
+      {
+        "model": "Holistic XGBoost",
+        "accuracy": "0.7856238381334698",
+        "precision": "0.3960353372118078",
+        "recall": "0.6099220175875228",
+        "vegetation_f1": "0.48024038147494935",
+        "roc_auc": "0.7949334540082654",
+        "average_precision": "0.5422174808338591",
+        "precision_at_75_recall": "0.31664098613251157",
+        "log_loss": "0.46646052630736234"
+      },
+      {
+        "model": "V5-A",
+        "accuracy": "0.7788614381550233",
+        "precision": "0.3864890184240658",
+        "recall": "0.6160610585697693",
+        "vegetation_f1": "0.4749904055264168",
+        "roc_auc": "0.7922737490449192",
+        "average_precision": "0.5382728790505225",
+        "precision_at_75_recall": "0.31426784349155606",
+        "log_loss": "0.4764168014318268"
+      },
+      {
+        "model": "AMSE++ Selected",
+        "accuracy": "0.8577471239593717",
+        "precision": "0.6127376999698159",
+        "recall": "0.33681765389082463",
+        "vegetation_f1": "0.4346895074946467",
+        "roc_auc": "0.7814936570145401",
+        "average_precision": "0.528071148030897",
+        "precision_at_75_recall": "0.28654711361764146",
+        "log_loss": "0.36062769385799187"
+      },
+      {
+        "model": "AMSE++ Top-2",
+        "accuracy": "0.8557264865156128",
+        "precision": "0.5985915492957746",
+        "recall": "0.3384768541562967",
+        "vegetation_f1": "0.43243243243243246",
+        "roc_auc": "0.7818754545256116",
+        "average_precision": "0.5264802755519838",
+        "precision_at_75_recall": "0.28864071474154435",
+        "log_loss": "0.36211054333583736"
+      },
+      {
+        "model": "AMSE Soft",
+        "accuracy": "0.8576662984616213",
+        "precision": "0.6390134529147982",
+        "recall": "0.28372324539571925",
+        "vegetation_f1": "0.3929679420889349",
+        "roc_auc": "0.7659152368005389",
+        "average_precision": "0.5103603606166872",
+        "precision_at_75_recall": "0.281972937581842",
+        "log_loss": "0.36608986483175165"
+      },
+      {
+        "model": "AMSE++ Hard",
+        "accuracy": "0.841204838753132",
+        "precision": "0.5164156998272031",
+        "recall": "0.3471046955367513",
+        "vegetation_f1": "0.4151617384401667",
+        "roc_auc": "0.7755276232828758",
+        "average_precision": "0.5084544714248174",
+        "precision_at_75_recall": "0.29300064808813997",
+        "log_loss": "0.3746097905788935"
+      },
+      {
+        "model": "AMSE Hard",
+        "accuracy": "0.836921087372363",
+        "precision": "0.49698655540101994",
+        "recall": "0.3557325369172059",
+        "vegetation_f1": "0.41466009090029976",
+        "roc_auc": "0.766589182174372",
+        "average_precision": "0.5036275035020699",
+        "precision_at_75_recall": "0.2809295967190704",
+        "log_loss": "0.3825317037090693"
+      }
+    ],
+    "note": "Original AMSE scores use an exact ID/target join. AMSE++ and Holistic table values are notebook-supplied validation summaries."
+  },
+  "organizer_inference": {
+    "rows": 15000,
+    "candidates": 14380,
+    "score_quantiles": {
+      "p10": 0.2840308930750348,
+      "p50": 0.9208920214217587,
+      "p90": 0.9959704654676713
+    },
+    "history_days_range": [
+      0.0,
+      4.036412037037037
+    ]
+  },
+  "limitations": [
+    "Targets are standard archive inferences. Scores concern presumed vegetation heat, including possible agricultural burning.",
+    "The temporal report matches the Colab calendar slices and permits spatial overlap.",
+    "Strict diagnostics train separate models on disjoint one-degree block partitions.",
+    "Organizer rows are unlabeled and come from a different feature-coverage regime. Their candidate rate does not measure accuracy.",
+    "Mask stress tests approximate missing channels while preserving observed short-term features and labels."
+  ],
+  "selected_feature_importance": {
+    "hot_days_30d": 11.298279610512607,
+    "land_cover": 10.630151986675227,
+    "frp_baseline_mw": 10.145512231775731,
+    "humidity_change_24h_pp": 7.8708870035037695,
+    "humidity_pct": 6.98615422806736,
+    "tree_fraction_9": 5.488334574034249,
+    "hours_since_nearby_detection": 5.129776759483401,
+    "centroid_distance_m": 4.885608933755206,
+    "previous_land_cover": 3.891707226281025,
+    "envelope_radius_m": 3.7969461238613817,
+    "crop_fraction_9": 2.802076803428367,
+    "previous_point_count": 2.708344033664196,
+    "frp_mw": 2.6696992231209893,
+    "daynight": 2.6069339176170216,
+    "stationary_baseline_days": 1.9450413180277635,
+    "frp_change_mw": 1.9366307623843257,
+    "detections_6h": 1.934842257375377,
+    "centroid_shift_m": 1.7675400916564308,
+    "comparison_gap_h": 1.6657320122902977,
+    "hot_days_7d": 1.5603528235871988,
+    "area_change_m2": 1.4980387945324913,
+    "sensor": 1.4973074059303275,
+    "current_point_count": 1.1824741294811294,
+    "centroid_departure_m": 1.166705216484114,
+    "frp_robust_z": 1.1603909818297464,
+    "new_cells": 0.681390723054227,
+    "last_hot_days_ago": 0.23423379054006166,
+    "satellites_6h": 0.23217922261154308,
+    "confidence_level": 0.1864073921594585,
+    "continuity_hours": 0.18054068240342683,
+    "new_cell_fraction": 0.17212180569773725,
+    "acquisition_times_6h": 0.08765793417380494
+  }
+}

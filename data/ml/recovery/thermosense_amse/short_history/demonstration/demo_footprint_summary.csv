@@ -1,0 +1,2 @@
+cluster,candidate_fraction,unique_points,median_neighbor_spacing_m,alpha_radius_m,total_triangles,retained_triangles,area_km2,perimeter_km,polygon_components,repair_area_change_pct,max_observation_distance_m,observations,first_seen,last_seen
+0,0.5172413793103449,261,353.0836512643334,1059.2509537930002,510,489,46.31247322791281,39.33386957213123,2,5.791547779564814e-12,0.0,261,2026-11-30T18:02:40+00:00,2026-11-30T23:59:56+00:00

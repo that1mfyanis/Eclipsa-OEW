@@ -1,0 +1,6 @@
+-r ../../backend/incident-requirements.txt
+lightgbm==4.6.0
+optuna==4.5.0
+folium==0.20.0
+ipython==9.7.0
+psutil==7.1.3

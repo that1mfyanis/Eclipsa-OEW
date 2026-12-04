@@ -1,0 +1,39 @@
+{
+    "experts": [
+        "historical",
+        "spatial",
+        "geographical",
+        "thermal",
+        "holistic"
+    ],
+    "k": 2,
+    "temperature": 0.2,
+    "gate_features": [
+        "log_frp",
+        "sensor",
+        "confidence_level",
+        "daynight",
+        "land_cover",
+        "history_span_days",
+        "has_previous_detection",
+        "history_sufficient",
+        "spatial_completeness",
+        "comparison_gap_h",
+        "spatial_gap_compatible",
+        "has_land_cover",
+        "has_humidity",
+        "geo_completeness",
+        "raw_completeness",
+        "expert"
+    ],
+    "gate_categorical": [
+        "sensor",
+        "confidence_level",
+        "daynight",
+        "land_cover",
+        "expert"
+    ],
+    "spatial_gap_min": 1.6666666666666667,
+    "spatial_gap_max": 47.733333333333334,
+    "minimum_history_days": 7
+}

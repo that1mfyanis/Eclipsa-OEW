@@ -1,0 +1,3251 @@
+
+=== Executing original index 72 ===
+Training: (99538, 89)
+Validation: (37117, 88)
+Input features: 12
+
+Chronological blocks:
+target      0     1
+block              
+0       25920  5104
+1       12967  2211
+2       14572  5080
+3       14620  4678
+4       11824  2562
+
+DATASET READY
+Cell 72 elapsed: 8.91s
+
+=== Executing original index 73 ===
+SHORT-HISTORY TRAINING ENGINE READY
+Cell 73 elapsed: 0.01s
+
+=== Executing original index 74 ===
+
+============================================================
+SHORT-HISTORY EXPERT — FOLD 1
+Training: 28798
+Prediction: 15178
+Fitting CatBoostClassifier 1a72a83935
+Saved CatBoostClassifier-1a72a83935353cc04189729faeee287d.joblib
+Fitting XGBClassifier 6b21c762bc
+Saved XGBClassifier-6b21c762bc4238e81ad5ff83ae0f996e.joblib
+Fitting LGBMClassifier 97aceea95b
+Saved LGBMClassifier-97aceea95b3fc6d44e7a280e76f4a780.joblib
+short_history_catboost: AUC=0.7928 AP=0.4748
+short_history_xgboost: AUC=0.7808 AP=0.4595
+short_history_lightgbm: AUC=0.7864 AP=0.4636
+
+============================================================
+SHORT-HISTORY EXPERT — FOLD 2
+Training: 43821
+Prediction: 19652
+Fitting CatBoostClassifier 593165dc74
+Saved CatBoostClassifier-593165dc749298e10878209dda8af74c.joblib
+Fitting XGBClassifier 1b889e09b8
+Saved XGBClassifier-1b889e09b865a298b19522264aea7445.joblib
+Fitting LGBMClassifier 80f3cc39fd
+Saved LGBMClassifier-80f3cc39fd5e360a9e9e45f7d77ad53a.joblib
+short_history_catboost: AUC=0.8529 AP=0.7687
+short_history_xgboost: AUC=0.8518 AP=0.7746
+short_history_lightgbm: AUC=0.8537 AP=0.7788
+
+============================================================
+SHORT-HISTORY EXPERT — FOLD 3
+Training: 63946
+Prediction: 19298
+Fitting CatBoostClassifier c79ea4e787
+Saved CatBoostClassifier-c79ea4e7872a4efb077f5730cc679d19.joblib
+Fitting XGBClassifier 53b904b9af
+Saved XGBClassifier-53b904b9af8083370725a4a1c78d8242.joblib
+Fitting LGBMClassifier cfebef60dc
+Saved LGBMClassifier-cfebef60dcc596863ca8436aa87c5e87.joblib
+short_history_catboost: AUC=0.8628 AP=0.7864
+short_history_xgboost: AUC=0.8573 AP=0.7816
+short_history_lightgbm: AUC=0.8591 AP=0.7830
+
+============================================================
+SHORT-HISTORY EXPERT — FOLD 4
+Training: 83465
+Prediction: 14386
+Fitting CatBoostClassifier 7c36c2fbd6
+Saved CatBoostClassifier-7c36c2fbd629e5e6003227536fc93f03.joblib
+Fitting XGBClassifier b5ab7faaee
+Saved XGBClassifier-b5ab7faaee190020e2cf1b5fca60cfae.joblib
+Fitting LGBMClassifier 908a65a5c6
+Saved LGBMClassifier-908a65a5c60c7d6d6726cf73bdfa3874.joblib
+short_history_catboost: AUC=0.7641 AP=0.5138
+short_history_xgboost: AUC=0.7649 AP=0.5163
+short_history_lightgbm: AUC=0.7638 AP=0.5160
+
+BASE OOF PREDICTIONS VERIFIED
+Cell 74 elapsed: 191.73s
+
+=== Executing original index 75 ===
+Fitting Pipeline d18cc96945
+Saved Pipeline-d18cc96945030904b800a65584be47b5.joblib
+
+META FOLD 3
+ROC-AUC: 0.8613964337537116
+Average precision: 0.7852107779131394
+Log loss: 0.3389216703046381
+Fitting Pipeline 2b3eeecc0f
+Saved Pipeline-2b3eeecc0f0d0acaa65bacaf1ebda6af.joblib
+
+META FOLD 4
+ROC-AUC: 0.764027655417632
+Average precision: 0.5162891886941773
+Log loss: 0.3891791080691617
+Fitting Pipeline 1d1ac73f7c
+Saved Pipeline-1d1ac73f7c5035609a11ce6761284acc.joblib
+
+SHORT-HISTORY META-CLASSIFIER READY
+Cell 75 elapsed: 0.25s
+
+=== Executing original index 76 ===
+Fitting CatBoostClassifier 05686901e5
+Saved CatBoostClassifier-05686901e5d173444df95f4f16541fd9.joblib
+Fitting XGBClassifier 09d2fb51b8
+Saved XGBClassifier-09d2fb51b80ed9e4b5e313fb5e82365b.joblib
+Fitting LGBMClassifier 567d8ec107
+Saved LGBMClassifier-567d8ec1074c69e32966e556d5920e2a.joblib
+FINAL SHORT-HISTORY EXPERT TRAINED
+Cell 76 elapsed: 40.97s
+
+=== Executing original index 77 ===
+SHORT-HISTORY EXPERT — VALIDATION RESULTS
+
+                 precision    recall  f1-score   support
+
+     Stationary       0.86      0.98      0.91     31090
+Vegetation fire       0.57      0.15      0.24      6027
+
+       accuracy                           0.84     37117
+      macro avg       0.71      0.56      0.58     37117
+   weighted avg       0.81      0.84      0.80     37117
+
+Confusion matrix:
+[[30395   695]
+ [ 5113   914]]
+
+SHORT-HISTORY MODEL COMPARISON
+                 model  accuracy  vegetation_f1  roc_auc  average_precision  precision_at_75_recall  log_loss
+Short-history CatBoost    0.7222         0.4076   0.7263             0.3905                  0.2649    0.5453
+ Short-history XGBoost    0.7268         0.4046   0.7249             0.3904                  0.2611    0.5436
+Short-history LightGBM    0.7257         0.4063   0.7252             0.3908                  0.2611    0.5445
+Short-history Stacking    0.8435         0.2394   0.7260             0.3916                  0.2642    0.3957
+
+ALL SHORT-HISTORY ARTIFACTS SAVED
+Cell 77 elapsed: 0.31s
+
+=== Executing original index 78 ===
+Cell 78 elapsed: 1.86s
+
+=== Executing original index 80 ===
+Historical training: 83465
+Organizer observations: 15000
+Domain dataset: (98465, 12)
+Internal evaluation: 14386
+Spatial groups: 2383
+Cell 80 elapsed: 0.55s
+
+=== Executing original index 81 ===
+Fitting CatBoostClassifier 6b234ada01
+Saved CatBoostClassifier-6b234ada012bb39fd40039cb0aa7a739.joblib
+Domain fold 1: AUC=0.9965
+Fitting CatBoostClassifier f387327d24
+Saved CatBoostClassifier-f387327d2423fa77fdb050df6f8cdf1c.joblib
+Domain fold 2: AUC=0.9939
+Fitting CatBoostClassifier af56e115ad
+Saved CatBoostClassifier-af56e115add84f426ee959fb33b3d374.joblib
+Domain fold 3: AUC=0.9722
+Fitting CatBoostClassifier 6a55988a63
+Saved CatBoostClassifier-6a55988a63a524f7b3aaee3a4d3cf509.joblib
+Domain fold 4: AUC=0.9970
+
+GLOBAL DOMAIN ROC-AUC
+0.990328746580403
+
+DOMAIN SHIFT FEATURE IMPORTANCE
+sc_persistence_fraction    21.976
+frp_mw                     20.642
+confidence_level           17.153
+daynight                    7.041
+tree_fraction_9             5.512
+sensor                      5.361
+land_cover                  5.235
+sc_active_0_24h             4.883
+sc_active_bins_72h          4.655
+crop_fraction_9             4.213
+sc_active_48_72h            2.060
+sc_active_24_48h            1.271
+dtype: float64
+Cell 81 elapsed: 117.65s
+
+=== Executing original index 82 ===
+DOMAIN WEIGHT DISTRIBUTION
+count    83465.000000
+mean         1.000000
+std          1.702651
+min          0.778435
+1%           0.778435
+25%          0.778435
+50%          0.778435
+75%          0.778435
+99%          8.882804
+max         19.460869
+Name: domain_weight, dtype: float64
+
+Actual training samples: 83465
+Effective sample size: 21407
+ESS percentage: 25.65
+
+WEIGHTS BY CLASS
+                             count   mean    std  ...    50%    75%     max
+label                                             ...                      
+Presumed vegetation fire   16825.0  1.690  3.447  ...  0.778  0.778  19.461
+Stationary thermal source  66640.0  0.826  0.693  ...  0.778  0.778  19.461
+
+[2 rows x 8 columns]
+Cell 82 elapsed: 0.61s
+
+=== Executing original index 83 ===
+Reusing saved CatBoostClassifier fit 7c36c2fbd6
+SHAE-DA0 training completed
+Fitting CatBoostClassifier 2ff5599b7e
+Saved CatBoostClassifier-2ff5599b7e3d97b07211ddecdb59f839.joblib
+SHAE-DA50 training completed
+Fitting CatBoostClassifier 8fb5425c84
+Saved CatBoostClassifier-8fb5425c84764871df4a79a1cb6f7a55.joblib
+SHAE-DA100 training completed
+
+DOMAIN ADAPTATION COMPARISON
+     model  accuracy  precision  recall  vegetation_f1  roc_auc  average_precision  precision_at_75_recall  log_loss
+  SHAE-DA0    0.7717     0.4022  0.5796         0.4749   0.7641             0.5138                  0.3111    0.4902
+ SHAE-DA50    0.8120     0.4708  0.4461         0.4581   0.7637             0.5144                  0.3129    0.4320
+SHAE-DA100    0.8407     0.5920  0.3404         0.4322   0.7639             0.5134                  0.3112    0.4022
+Cell 83 elapsed: 58.55s
+
+=== Executing original index 84 ===
+Cell 84 elapsed: 0.14s
+
+=== Executing original index 85 ===
+Internal predictions: (33684, 3)
+External predictions: (37117, 3)
+
+SPECIALIST PREDICTIONS ALIGNED
+Cell 85 elapsed: 0.52s
+
+=== Executing original index 86 ===
+Gating dataset: (73848, 16)
+
+Records by specialist:
+expert
+thermal          33684
+short_history    25265
+geographical     14899
+Name: count, dtype: int64
+
+Average observed loss:
+expert
+geographical     0.479206
+short_history    0.350566
+thermal          0.477941
+Name: observed_loss, dtype: float64
+
+ORGANIZER SPECIALIST ELIGIBILITY
+                   sum    mean
+short_history  12417.0  0.8278
+geographical   10905.0  0.7270
+thermal        15000.0  1.0000
+Cell 86 elapsed: 0.09s
+
+=== Executing original index 87 ===
+Fitting CatBoostRegressor 0834dcdf49
+0:	learn: 0.6941288	total: 29.3ms	remaining: 10.2s
+100:	learn: 0.6099840	total: 3.2s	remaining: 7.89s
+200:	learn: 0.6032358	total: 6.07s	remaining: 4.5s
+300:	learn: 0.5998216	total: 9.18s	remaining: 1.5s
+349:	learn: 0.5987173	total: 10.8s	remaining: 0us
+Saved CatBoostRegressor-0834dcdf4908f98e64ae7b91bc92159a.joblib
+
+LIMITED-CONTEXT GATE TRAINED
+Cell 87 elapsed: 10.93s
+
+=== Executing original index 88 ===
+ROUTING ENGINE READY
+Cell 88 elapsed: 0.12s
+
+=== Executing original index 89 ===
+INTERNAL LIMITED-CONTEXT EVALUATION
+             model  accuracy  precision  recall  vegetation_f1  roc_auc  average_precision  precision_at_75_recall  log_loss
+ Limited AMSE Hard    0.8517     0.7086  0.2838         0.4052   0.8112             0.5604                  0.3655    0.3638
+Limited AMSE Top-2    0.8530     0.7566  0.2572         0.3839   0.8004             0.5590                  0.3434    0.3675
+    Fixed priority    0.8494     0.7093  0.2619         0.3826   0.7669             0.5256                  0.3177    0.3849
+      geographical    0.8420     0.6977  0.1991         0.3097   0.7837             0.5215                  0.3211    0.3807
+Eligible averaging    0.8484     0.7664  0.2139         0.3345   0.7748             0.5175                  0.3005    0.3841
+     short_history    0.8482     0.7283  0.2354         0.3558   0.7640             0.5163                  0.3113    0.3892
+           thermal    0.8216     0.4963  0.1319         0.2084   0.6613             0.3269                  0.2297    0.4465
+
+AVERAGE EXPERT WEIGHTS
+short_history    0.392657
+geographical     0.205462
+thermal          0.401881
+dtype: float64
+Cell 89 elapsed: 0.12s
+
+=== Executing original index 90 ===
+Fitting CatBoostRegressor 3d58912ba7
+0:	learn: 0.6864761	total: 49.8ms	remaining: 17.4s
+100:	learn: 0.6218498	total: 4.07s	remaining: 10s
+200:	learn: 0.6157588	total: 7.84s	remaining: 5.81s
+300:	learn: 0.6132889	total: 11.6s	remaining: 1.89s
+349:	learn: 0.6121285	total: 13.4s	remaining: 0us
+Saved CatBoostRegressor-3d58912ba75966c56c1e3c4595e0ecf2.joblib
+EXTERNAL LIMITED-CONTEXT EVALUATION
+             model  accuracy  precision  recall  vegetation_f1  roc_auc  average_precision  precision_at_75_recall  log_loss
+    Fixed priority    0.8383     0.5053  0.1901         0.2763   0.7236             0.3930                  0.2571    0.4004
+     short_history    0.8435     0.5681  0.1517         0.2394   0.7260             0.3916                  0.2642    0.3957
+Limited AMSE Top-2    0.8355     0.4816  0.1691         0.2503   0.7159             0.3698                  0.2437    0.4037
+ Limited AMSE Hard    0.8240     0.4180  0.2135         0.2827   0.7055             0.3678                  0.2307    0.4137
+Eligible averaging    0.8377     0.5009  0.1409         0.2199   0.7087             0.3425                  0.2362    0.4072
+      geographical    0.8187     0.3584  0.1472         0.2087   0.6720             0.3044                  0.2164    0.4288
+           thermal    0.8201     0.2864  0.0725         0.1157   0.6095             0.2282                  0.1902    0.4506
+
+AVERAGE EXPERT WEIGHTS
+short_history    0.368134
+geographical     0.239049
+thermal          0.392817
+dtype: float64
+
+LIMITED-CONTEXT GATE SAVED
+Cell 90 elapsed: 14.26s
+
+=== Executing original index 91 ===
+Cell 91 elapsed: 0.27s
+
+=== Executing original index 93 ===
+Fold 2: train=43821, validation=19652
+Fold 3: train=63946, validation=19298
+
+OPTIMIZATION DATA READY
+Cell 93 elapsed: 0.16s
+
+=== Executing original index 94 ===
+OPTUNA OBJECTIVE READY
+Cell 94 elapsed: 0.00s
+
+=== Executing original index 95 ===
+Fitting CatBoostClassifier 66df5df008
+Saved CatBoostClassifier-66df5df00809373a31855f7af91725a2.joblib
+Fitting CatBoostClassifier b15c1c2961
+Saved CatBoostClassifier-b15c1c296170cfa060c938ce6bb7960b.joblib
+Trial 00 | AP=0.7722 | AUC=0.8563 | depth=6 | iterations=350
+Fitting CatBoostClassifier 341009557a
+Saved CatBoostClassifier-341009557a92eac1466eec8def476158.joblib
+Fitting CatBoostClassifier 1bc81cae00
+Saved CatBoostClassifier-1bc81cae0050be3d38261abe65767cd5.joblib
+Trial 01 | AP=0.7542 | AUC=0.8424 | depth=10 | iterations=500
+Fitting CatBoostClassifier dee0ddd29c
+Saved CatBoostClassifier-dee0ddd29ca55ef51e2fe1afeb4eeddf.joblib
+Fitting CatBoostClassifier 5d9537bb5d
+Saved CatBoostClassifier-5d9537bb5dabf63b2090c89cc0852401.joblib
+Trial 02 | AP=0.7739 | AUC=0.8536 | depth=4 | iterations=800
+Fitting CatBoostClassifier 97a91bd8c8
+Saved CatBoostClassifier-97a91bd8c845a2e5a4e60bb7d714200a.joblib
+Fitting CatBoostClassifier b2d043de62
+Saved CatBoostClassifier-b2d043de62eaebde66e1b5c10f5a9f29.joblib
+Trial 03 | AP=0.7771 | AUC=0.8571 | depth=6 | iterations=550
+Fitting CatBoostClassifier f3c28cc222
+Saved CatBoostClassifier-f3c28cc222e695e393aa98a221c1699d.joblib
+Fitting CatBoostClassifier f3746b667f
+Saved CatBoostClassifier-f3746b667f5e5468995fbc7a05c6d439.joblib
+Trial 04 | AP=0.7811 | AUC=0.8605 | depth=8 | iterations=650
+Fitting CatBoostClassifier 36d91a6e86
+Saved CatBoostClassifier-36d91a6e86fb2d1344b36db60cfbb6ba.joblib
+Fitting CatBoostClassifier 0bcf92cd1f
+Saved CatBoostClassifier-0bcf92cd1f41dfe7d7254ce596787c5d.joblib
+Trial 05 | AP=0.7834 | AUC=0.8612 | depth=4 | iterations=450
+Fitting CatBoostClassifier a94f48cf29
+Saved CatBoostClassifier-a94f48cf2906e5366f56513e3a2c310f.joblib
+Fitting CatBoostClassifier 44f37785e2
+Saved CatBoostClassifier-44f37785e2ef76beb18129ecb36c4944.joblib
+Trial 06 | AP=0.7769 | AUC=0.8593 | depth=6 | iterations=750
+Fitting CatBoostClassifier 5161cfdc28
+Saved CatBoostClassifier-5161cfdc28688398e3983af503aba7b3.joblib
+Fitting CatBoostClassifier 2fdb576073
+Saved CatBoostClassifier-2fdb57607346e50c35c1d99b6d75462f.joblib
+Trial 07 | AP=0.7518 | AUC=0.8435 | depth=10 | iterations=700
+Fitting CatBoostClassifier 4f08b3fb42
+Saved CatBoostClassifier-4f08b3fb424d336d9cfe76073836dbdf.joblib
+Fitting CatBoostClassifier 30bdc7392d
+Saved CatBoostClassifier-30bdc7392dd5e08078d5bc5f51d51e20.joblib
+Trial 08 | AP=0.7862 | AUC=0.8620 | depth=5 | iterations=500
+Fitting CatBoostClassifier 2b4f7cc959
+Saved CatBoostClassifier-2b4f7cc9594e0faa70d03e56c9410d4b.joblib
+Fitting CatBoostClassifier e701b004bc
+Saved CatBoostClassifier-e701b004bc3bf4fec28fc1f4c4c4b4d2.joblib
+Trial 09 | AP=0.7698 | AUC=0.8537 | depth=9 | iterations=250
+
+BEST HYPERPARAMETERS
+iterations: 500
+depth: 5
+learning_rate: 0.05233441117708831
+l2_leaf_reg: 1.6149614799999181
+random_strength: 1.4625327121207685
+bagging_temperature: 0.22365193103931247
+balance_power: 0.0
+
+Best mean AP: 0.7862408242936728
+Corresponding mean AUC: 0.8620362911665616
+
+Reference mean AP: 0.7722082001872443
+Cell 95 elapsed: 1075.07s
+
+=== Executing original index 96 ===
+Cell 96 elapsed: 0.16s
+
+=== Executing original index 97 ===
+Fitting CatBoostClassifier dc63e63304
+Saved CatBoostClassifier-dc63e63304c7c19d4a5f56d1c895e789.joblib
+Fitting CatBoostClassifier 12fae20c98
+Saved CatBoostClassifier-12fae20c984191ea3bb8eb1d5544b9f8.joblib
+HYPERPARAMETER OPTIMIZATION RESULTS
+
+         model  accuracy  precision  recall  vegetation_f1  roc_auc  average_precision  precision_at_75_recall
+SHAE Reference    0.7725     0.4029  0.5761         0.4742   0.7637             0.5138                  0.3125
+SHAE Optimized    0.8483     0.7241  0.2397         0.3601   0.7640             0.5146                  0.3087
+Cell 97 elapsed: 62.68s
+
+=== Executing original index 98 ===
+Fitting CatBoostClassifier 4099b76be4
+Saved CatBoostClassifier-4099b76be47485d8ef78179c045f0df4.joblib
+
+REFERENCE MODEL TRAINED
+ROC-AUC: 0.7263379977193869
+Average precision: 0.3913852080155667
+Fitting CatBoostClassifier 36b2b74a83
+Saved CatBoostClassifier-36b2b74a8372bba9d655eec07ea476da.joblib
+
+OPTIMIZED MODEL TRAINED
+ROC-AUC: 0.7266568320759648
+Average precision: 0.39127213930483185
+
+FINAL CANDIDATES READY
+Cell 98 elapsed: 2203.37s
+
+=== Executing original index 99 ===
+FINAL LIMITED-CONTEXT MODEL COMPARISON
+
+             model  accuracy_at_05  roc_auc  average_precision  precision_at_75_recall  actual_recall  threshold  log_loss
+    SHAE Optimized          0.8434   0.7267             0.3913                  0.2670         0.7501     0.1275    0.3951
+    SHAE Reference          0.7225   0.7263             0.3914                  0.2653         0.7501     0.3739    0.5453
+     SHAE Stacking          0.8435   0.7260             0.3916                  0.2642         0.7501     0.1280    0.3957
+Priority Optimized          0.8384   0.7235             0.3919                  0.2590         0.7506     0.1301    0.4001
+ Priority Stacking          0.8383   0.7236             0.3930                  0.2571         0.7503     0.1301    0.4004
+Priority Reference          0.7452   0.7027             0.3800                  0.2487         0.7501     0.2516    0.5100
+
+SELECTED DEPLOYMENT POLICY:
+Priority Optimized
+Cell 99 elapsed: 0.20s
+
+=== Executing original index 100 ===
+
+OPERATIONAL THRESHOLDS
+Lower threshold: 0.13005080244544004
+Upper threshold: 0.7120314733377593
+
+LOWER THRESHOLD METRICS
+Precision: 0.2590175197526623
+Recall: 0.750622200099552
+
+UPPER THRESHOLD METRICS
+Precision: 0.7004264392324094
+Recall: 0.10900945744151319
+Support: 938
+
+DECISION DISTRIBUTION
+col_0            FIRE_CANDIDATE  LOW_FIRE_SCORE  UNCERTAIN    All
+row_0                                                            
+Stationary                  281           18148      12661  31090
+Vegetation fire             657            1503       3867   6027
+All                         938           19651      16528  37117
+
+DEPLOYMENT CONFIGURATION SAVED
+Cell 100 elapsed: 0.08s
+
+=== Executing original index 101 ===
+Cell 101 elapsed: 0.33s
+
+=== Executing original index 102 ===
+Recovered policy: Priority Optimized
+FINAL TEST DATASET
+Shape: (40163, 88)
+
+Temporal coverage:
+Start: 2024-08-01 00:57:00+00:00
+End: 2024-12-31 20:43:00+00:00
+
+Class distribution:
+label
+Stationary thermal source    33825
+Presumed vegetation fire      6338
+Name: count, dtype: int64
+
+FROZEN THRESHOLDS
+Low: 0.13005080244544004
+High: 0.7120314733377593
+
+TEST DATASET VERIFIED
+Cell 102 elapsed: 0.25s
+
+=== Executing original index 103 ===
+C:\Program Files\Odoo 19.0.20261014\python\Lib\pickle.py:1710: UserWarning: [17:58:59] WARNING: C:\actions-runner\_work\xgboost\xgboost\src\data\../common/error_msg.h:82: If you are loading a serialized model (like pickle in Python, RDS in R) or
+configuration generated by an older version of XGBoost, please export the model by calling
+`Booster.save_model` from that version first, then load it back in current version. See:
+
+    https://xgboost.readthedocs.io/en/stable/tutorials/saving_model.html
+
+for more details about differences between saving model and serializing.
+
+  setstate(state)
+C:\Users\yanis\Desktop\track2_earthwatch\.venv\Lib\site-packages\sklearn\base.py:442: InconsistentVersionWarning: Trying to unpickle estimator LabelEncoder from version 1.6.1 when using version 1.7.2. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+  warnings.warn(
+C:\Users\yanis\Desktop\track2_earthwatch\.venv\Lib\site-packages\sklearn\base.py:442: InconsistentVersionWarning: Trying to unpickle estimator StandardScaler from version 1.6.1 when using version 1.7.2. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+  warnings.warn(
+C:\Users\yanis\Desktop\track2_earthwatch\.venv\Lib\site-packages\sklearn\base.py:442: InconsistentVersionWarning: Trying to unpickle estimator LogisticRegression from version 1.6.1 when using version 1.7.2. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+  warnings.warn(
+C:\Users\yanis\Desktop\track2_earthwatch\.venv\Lib\site-packages\sklearn\base.py:442: InconsistentVersionWarning: Trying to unpickle estimator Pipeline from version 1.6.1 when using version 1.7.2. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+  warnings.warn(
+GEOGRAPHICAL EXPERT LOADED
+THERMAL EXPERT LOADED
+
+ALL DEPLOYMENT MODELS LOADED
+Cell 103 elapsed: 0.13s
+
+=== Executing original index 104 ===
+short_history: 30649 observations
+geographical: 4140 observations
+thermal: 5374 observations
+
+FINAL TEST INFERENCE COMPLETED
+
+ROUTING DISTRIBUTION
+short_history    30649
+thermal           5374
+geographical      4140
+Name: count, dtype: int64
+
+SCORE DISTRIBUTION
+count    40163.000000
+mean         0.201264
+std          0.199670
+min          0.002407
+25%          0.063923
+50%          0.122245
+75%          0.265856
+max          0.999897
+dtype: float64
+Cell 104 elapsed: 0.44s
+
+=== Executing original index 105 ===
+THERMOSENSE — FINAL TEST RESULTS
+
+ROC-AUC: 0.7197699093001141
+Average precision: 0.43814805896470593
+Log loss: 0.3958949907577605
+Brier score: 0.12102100909523178
+
+FINAL TEST OPERATING POINTS
+operating_point  threshold  accuracy  precision  recall  vegetation_f1   TP    FP    TN   FN
+        Default     0.5000    0.8427     0.5032  0.2712         0.3525 1719  1697 32128 4619
+      Sensitive     0.1301    0.5953     0.2412  0.7288         0.3624 4619 14533 19292 1719
+ High precision     0.7120    0.8623     0.7460  0.1928         0.3064 1222   416 33409 5116
+
+FINAL TEST DECISION DISTRIBUTION
+col_0            FIRE_CANDIDATE  LOW_FIRE_SCORE  UNCERTAIN    All
+row_0                                                            
+Stationary                  416           19292      14117  33825
+Vegetation fire            1222            1719       3397   6338
+All                        1638           21011      17514  40163
+
+FINAL TEST RESULTS SAVED
+Cell 105 elapsed: 0.18s
+
+=== Executing original index 106 ===
+Original strict test samples: 4548
+
+STRICT TEST RESULTS
+ROC-AUC: 0.7497380529868647
+Average precision: 0.5631013725421875
+
+Sensitive threshold report:
+                 precision    recall  f1-score   support
+
+     Stationary       0.85      0.78      0.81      3532
+Vegetation fire       0.41      0.51      0.45      1016
+
+       accuracy                           0.72      4548
+      macro avg       0.63      0.65      0.63      4548
+   weighted avg       0.75      0.72      0.73      4548
+
+Cell 106 elapsed: 0.02s
+
+=== Executing original index 107 ===
+Cell 107 elapsed: 0.26s
+
+=== Executing original index 108 ===
+ORGANIZER DATASET
+Shape: (15000, 87)
+
+Temporal coverage:
+Start: 2026-11-26 23:07:30+00:00
+End: 2026-11-30 23:59:56+00:00
+
+SPECIALIST ELIGIBILITY
+                   sum    mean
+short_history  12417.0  0.8278
+geographical   10905.0  0.7270
+thermal        15000.0  1.0000
+
+ORGANIZER DATASET READY
+Cell 108 elapsed: 0.07s
+
+=== Executing original index 109 ===
+
+Processing SHORT_HISTORY expert
+Observations: 12417
+Mean score: 0.7077044925126296
+
+Processing GEOGRAPHICAL expert
+Observations: 1561
+Mean score: 0.7229946012137386
+
+Processing THERMAL expert
+Observations: 1022
+Mean score: 0.3945458988841306
+
+ORGANIZER INFERENCE COMPLETED
+
+ROUTING DISTRIBUTION
+short_history    12417
+geographical      1561
+thermal           1022
+Name: count, dtype: int64
+
+DECISION DISTRIBUTION
+FIRE_CANDIDATE    8641
+UNCERTAIN         5190
+LOW_FIRE_SCORE    1169
+Name: count, dtype: int64
+
+FIRE SCORE DISTRIBUTION
+count    15000.000000
+mean         0.687959
+std          0.329721
+min          0.001947
+25%          0.372258
+50%          0.829221
+75%          0.994582
+max          0.999879
+dtype: float64
+Cell 109 elapsed: 0.19s
+
+=== Executing original index 110 ===
+CLASSIFIED DATASET
+Shape: (15000, 26)
+
+First observations:
+     lat      lon  frp_mw  fire_score selected_expert       decision
+36.60026  4.17102   94.37    0.990563    geographical FIRE_CANDIDATE
+36.59664  4.13725   40.77    0.997809    geographical FIRE_CANDIDATE
+31.83578  8.72944    9.93    0.658239    geographical      UNCERTAIN
+36.88154  6.91136   46.09    0.224528    geographical      UNCERTAIN
+36.61321  4.16072   77.17    0.987500    geographical FIRE_CANDIDATE
+36.62543  4.16721   95.74    0.987746    geographical FIRE_CANDIDATE
+38.40498  0.05445    3.28    0.010265         thermal LOW_FIRE_SCORE
+28.12103  9.63359   42.23    0.845580         thermal FIRE_CANDIDATE
+34.21631 10.79814    4.54    0.576038         thermal      UNCERTAIN
+36.60403  4.14782   52.59    0.987289    geographical FIRE_CANDIDATE
+
+CLASSIFIED DETECTIONS SAVED
+Cell 110 elapsed: 0.37s
+
+=== Executing original index 111 ===
+Cell 111 elapsed: 0.46s
+
+=== Executing original index 112 ===
+Cell 112 elapsed: 0.47s
+
+=== Executing original index 113 ===
+DECISIONS BY SPECIALIST
+decision         FIRE_CANDIDATE  LOW_FIRE_SCORE  UNCERTAIN    All
+selected_expert                                                  
+geographical               1067             331        163   1561
+short_history              7204             361       4852  12417
+thermal                     370             477        175   1022
+All                        8641            1169       5190  15000
+
+FRP STATISTICS BY DECISION
+                 count   mean    std   min    25%    50%    75%     max
+decision                                                               
+FIRE_CANDIDATE  8503.0  73.35  52.87  1.22  37.95  60.02  98.75  421.72
+LOW_FIRE_SCORE  1157.0  29.75  24.72  1.22   7.66  39.07  44.51  298.18
+UNCERTAIN       5105.0  36.87  36.93  1.20   9.16  39.82  46.27  397.97
+
+SCORE STATISTICS BY SPECIALIST
+                   count    mean     std  ...     50%     75%     max
+selected_expert                           ...                        
+geographical      1561.0  0.7230  0.3999  ...  0.9926  0.9977  0.9990
+short_history    12417.0  0.7077  0.3029  ...  0.8158  0.9941  0.9999
+thermal           1022.0  0.3945  0.3794  ...  0.2419  0.8456  0.9349
+
+[3 rows x 8 columns]
+
+SCORE DISTRIBUTION
+Cell 113 elapsed: 0.27s
+
+=== Executing original index 114 ===
+CLUSTERING CONFIGURATION
+Observations: 15000
+Spatial radius: 2000 m
+Temporal radius: 6 h
+Minimum samples: 8
+
+CLUSTERING DATASET READY
+Cell 114 elapsed: 0.03s
+
+=== Executing original index 115 ===
+ST-DBSCAN ENGINE READY
+Cell 115 elapsed: 0.00s
+
+=== Executing original index 116 ===
+Valid neighbour pairs: 6
+Core observations: 6
+Clusters discovered: 2
+Test labels: [ 0  0  0  1  1  1 -1]
+
+SPATIOTEMPORAL CLUSTERING TEST PASSED
+Cell 116 elapsed: 0.02s
+
+=== Executing original index 117 ===
+
+Processing stream: ('baseline', 0)
+Observations: 15000
+Valid neighbour pairs: 886107
+Core observations: 11973
+Clusters discovered: 8
+
+ST-DBSCAN RESULTS
+Total observations: 15000
+Clusters: 8
+Clustered observations: 11997
+Isolated observations: 3003
+
+Clustered percentage: 79.98
+
+LARGEST CLUSTERS
+cluster_id
+CLUSTER-0001    4197
+CLUSTER-0007    2800
+CLUSTER-0008    1800
+CLUSTER-0003     686
+CLUSTER-0005     662
+CLUSTER-0004     645
+CLUSTER-0006     632
+CLUSTER-0002     575
+Name: count, dtype: int64[pyarrow]
+
+ISOLATED OBSERVATION DECISIONS
+decision
+UNCERTAIN         1752
+FIRE_CANDIDATE     759
+LOW_FIRE_SCORE     492
+Name: count, dtype: int64
+
+CLUSTERING ARTIFACT SAVED
+Cell 117 elapsed: 0.74s
+
+=== Executing original index 118 ===
+CLUSTER INTELLIGENCE REPORT
+
+  cluster_id  detections  centroid_lat  centroid_lon  duration_h  active_days  active_time_bins  median_frp  mean_fire_score  candidate_fraction  mean_persistence
+CLUSTER-0001        4197       36.6618        4.2265     96.8739            5                17     101.095           0.9234              0.9078            0.6905
+CLUSTER-0007        2800       36.7947        8.3997     71.9844            3                12      52.135           0.8917              0.8504            0.7763
+CLUSTER-0008        1800       36.0712        1.4789     48.2764            3                 9      37.315           0.7490              0.6850            0.4806
+CLUSTER-0003         686       28.1205        9.6340     95.8639            4                16      43.785           0.4144              0.2653            1.0000
+CLUSTER-0005         662       31.7104        6.0921     95.5864            4                16      43.845           0.4464              0.0000            1.0000
+CLUSTER-0004         645       35.8450       -0.3120     95.7992            4                16      43.900           0.4253              0.2744            1.0000
+CLUSTER-0006         632       31.6812        6.0715     95.7178            4                16      43.940           0.2291              0.0047            1.0000
+CLUSTER-0002         575       36.8810        6.9120     96.1639            5                17      44.110           0.3037              0.1670            1.0000
+
+CLUSTER REPORT SAVED
+Cell 118 elapsed: 0.11s
+
+=== Executing original index 119 ===
+Cell 119 elapsed: 0.70s
+
+=== Executing original index 120 ===
+Cell 120 elapsed: 1.29s
+
+=== Executing original index 121 ===
+INCIDENT FEATURE ENGINE READY
+Cell 121 elapsed: 0.00s
+
+=== Executing original index 122 ===
+INCIDENT INTELLIGENCE REPORT
+
+  cluster_id  detections  radius_p90_m  centroid_displacement_m  centroid_trajectory_m  mean_persistence  candidate_fraction  vegetation_fraction_known  crop_fraction_known  land_cover_availability  last_seen_age_h  recent_detections_6h
+CLUSTER-0001        4197      9360.742                18430.040              18603.817             0.690               0.908                      0.931                0.159                      1.0            0.000                   261
+CLUSTER-0007        2800      4894.860                 8289.137               8474.243             0.776               0.850                      0.925                0.077                      1.0            0.012                   213
+CLUSTER-0008        1800      4067.244                 5882.575               6031.770             0.481               0.685                        NaN                  NaN                      0.0            0.094                   222
+CLUSTER-0003         686       153.369                   24.543                356.716             1.000               0.265                        NaN                  NaN                      0.0            0.101                    48
+CLUSTER-0005         662       153.018                    2.920                278.103             1.000               0.000                      0.000                0.000                      1.0            0.300                    47
+CLUSTER-0004         645       149.390                   26.993                394.135             1.000               0.274                        NaN                  NaN                      0.0            0.116                    38
+CLUSTER-0006         632       151.534                   14.601                323.913             1.000               0.005                      0.008                0.000                      1.0            0.002                    43
+CLUSTER-0002         575       153.683                   27.600                309.240             1.000               0.167                      0.226                0.000                      1.0            0.424                    38
+
+SNAPSHOT TIME: 2026-11-30 23:59:56+00:00
+
+INCIDENT FEATURES GENERATED
+Cell 122 elapsed: 0.16s
+
+=== Executing original index 123 ===
+INCIDENT CLASSIFICATION RESULTS
+
+  cluster_id  detections  radius_p90_m  centroid_displacement_m  mean_persistence           incident_decision    recency_status
+CLUSTER-0001        4197      9360.742                18430.040             0.690   VEGETATION_FIRE_CANDIDATE RECENTLY_OBSERVED
+CLUSTER-0007        2800      4894.860                 8289.137             0.776   VEGETATION_FIRE_CANDIDATE RECENTLY_OBSERVED
+CLUSTER-0008        1800      4067.244                 5882.575             0.481   VEGETATION_FIRE_CANDIDATE RECENTLY_OBSERVED
+CLUSTER-0003         686       153.369                   24.543             1.000 STATIONARY_SOURCE_CANDIDATE RECENTLY_OBSERVED
+CLUSTER-0005         662       153.018                    2.920             1.000 STATIONARY_SOURCE_CANDIDATE RECENTLY_OBSERVED
+CLUSTER-0004         645       149.390                   26.993             1.000 STATIONARY_SOURCE_CANDIDATE RECENTLY_OBSERVED
+CLUSTER-0006         632       151.534                   14.601             1.000 STATIONARY_SOURCE_CANDIDATE RECENTLY_OBSERVED
+CLUSTER-0002         575       153.683                   27.600             1.000 STATIONARY_SOURCE_CANDIDATE RECENTLY_OBSERVED
+
+EXPLAINABLE DECISIONS
+
+ CLUSTER-0001
+Decision: VEGETATION_FIRE_CANDIDATE
+Evidence: MULTI_DAY_ACTIVITY | EXTENSIVE_THERMAL_ACTIVITY | HIGH_AI_CANDIDATE_FRACTION
+
+ CLUSTER-0007
+Decision: VEGETATION_FIRE_CANDIDATE
+Evidence: MULTI_DAY_ACTIVITY | EXTENSIVE_THERMAL_ACTIVITY | HIGH_AI_CANDIDATE_FRACTION
+
+ CLUSTER-0008
+Decision: VEGETATION_FIRE_CANDIDATE
+Evidence: MULTI_DAY_ACTIVITY | EXTENSIVE_THERMAL_ACTIVITY | HIGH_AI_CANDIDATE_FRACTION | LIMITED_LAND_COVER_INFORMATION
+
+ CLUSTER-0003
+Decision: STATIONARY_SOURCE_CANDIDATE
+Evidence: COMPACT_THERMAL_EXTENT | LIMITED_CENTROID_MOVEMENT | PERSISTENT_THERMAL_ACTIVITY | MULTI_DAY_ACTIVITY | LIMITED_LAND_COVER_INFORMATION
+
+ CLUSTER-0005
+Decision: STATIONARY_SOURCE_CANDIDATE
+Evidence: COMPACT_THERMAL_EXTENT | LIMITED_CENTROID_MOVEMENT | PERSISTENT_THERMAL_ACTIVITY | MULTI_DAY_ACTIVITY
+
+ CLUSTER-0004
+Decision: STATIONARY_SOURCE_CANDIDATE
+Evidence: COMPACT_THERMAL_EXTENT | LIMITED_CENTROID_MOVEMENT | PERSISTENT_THERMAL_ACTIVITY | MULTI_DAY_ACTIVITY | LIMITED_LAND_COVER_INFORMATION
+
+ CLUSTER-0006
+Decision: STATIONARY_SOURCE_CANDIDATE
+Evidence: COMPACT_THERMAL_EXTENT | LIMITED_CENTROID_MOVEMENT | PERSISTENT_THERMAL_ACTIVITY | MULTI_DAY_ACTIVITY
+
+ CLUSTER-0002
+Decision: STATIONARY_SOURCE_CANDIDATE
+Evidence: COMPACT_THERMAL_EXTENT | LIMITED_CENTROID_MOVEMENT | PERSISTENT_THERMAL_ACTIVITY | MULTI_DAY_ACTIVITY
+
+INCIDENT TYPE DISTRIBUTION
+incident_decision
+STATIONARY_SOURCE_CANDIDATE    5
+VEGETATION_FIRE_CANDIDATE      3
+Name: count, dtype: int64
+Cell 123 elapsed: 0.01s
+
+=== Executing original index 124 ===
+Cell 124 elapsed: 1.06s
+
+=== Executing original index 125 ===
+ALL INCIDENT INTELLIGENCE ARTIFACTS SAVED
+Cell 125 elapsed: 0.05s
+
+=== Executing original index 127 ===
+TOTAL EONET EVENTS: 5000
+WILDFIRE EVENTS: 1288
+
+VALID WILDFIRE GEOMETRIES: 1273
+Invalid geometries: 0
+Future geometries excluded: 15
+
+EONET DATASET READY
+Cell 127 elapsed: 1.41s
+
+=== Executing original index 128 ===
+EONET MATCHING ENGINE READY
+Cell 128 elapsed: 0.00s
+
+=== Executing original index 129 ===
+ALL FOUR EONET MATCHING TESTS PASSED
+Cell 129 elapsed: 0.07s
+
+=== Executing original index 130 ===
+
+Processing: CLUSTER-0001
+Matching geometries: 1
+
+Processing: CLUSTER-0002
+Matching geometries: 2
+
+Processing: CLUSTER-0003
+Matching geometries: 3
+
+Processing: CLUSTER-0004
+Matching geometries: 1
+
+Processing: CLUSTER-0005
+Matching geometries: 8
+
+Processing: CLUSTER-0006
+Matching geometries: 8
+
+Processing: CLUSTER-0007
+Matching geometries: 1
+
+Processing: CLUSTER-0008
+Matching geometries: 5
+
+EONET EVIDENCE MATCHES
+  cluster_id    event_id                 event_title  distance_m  temporal_gap_h   match_status
+CLUSTER-0008 EONET_10526  Wildfires Event Sector 527   11280.276          36.983 POSSIBLE_MATCH
+CLUSTER-0005 EONET_10905  Wildfires Event Sector 906   12840.162           2.474 POSSIBLE_MATCH
+CLUSTER-0006 EONET_10905  Wildfires Event Sector 906   15306.052          20.917 POSSIBLE_MATCH
+CLUSTER-0008 EONET_10716  Wildfires Event Sector 717   16911.230           2.469 POSSIBLE_MATCH
+CLUSTER-0003 EONET_13443 Wildfires Event Sector 3444   20885.582          24.624 POSSIBLE_MATCH
+CLUSTER-0005 EONET_12359 Wildfires Event Sector 2360   22598.283          44.474 POSSIBLE_MATCH
+CLUSTER-0006 EONET_12359 Wildfires Event Sector 2360   24057.386           9.239 POSSIBLE_MATCH
+CLUSTER-0001 EONET_14807 Wildfires Event Sector 4808   25562.529          36.293 POSSIBLE_MATCH
+CLUSTER-0005 EONET_12574 Wildfires Event Sector 2575   26651.771           7.160 POSSIBLE_MATCH
+CLUSTER-0006 EONET_12574 Wildfires Event Sector 2575   28552.024          28.040 POSSIBLE_MATCH
+CLUSTER-0008 EONET_10959  Wildfires Event Sector 960   29827.626          34.015 POSSIBLE_MATCH
+CLUSTER-0003 EONET_11999 Wildfires Event Sector 2000   30928.981          14.934 POSSIBLE_MATCH
+CLUSTER-0007 EONET_13290 Wildfires Event Sector 3291   32257.200           1.210 POSSIBLE_MATCH
+CLUSTER-0005 EONET_14391 Wildfires Event Sector 4392   33531.416          22.458 POSSIBLE_MATCH
+CLUSTER-0006 EONET_14391 Wildfires Event Sector 4392   34823.048          15.506 POSSIBLE_MATCH
+CLUSTER-0005 EONET_14705 Wildfires Event Sector 4706   35301.637          42.458 POSSIBLE_MATCH
+CLUSTER-0006 EONET_14705 Wildfires Event Sector 4706   36712.973          35.506 POSSIBLE_MATCH
+CLUSTER-0006 EONET_10282  Wildfires Event Sector 283   36758.059          15.766 POSSIBLE_MATCH
+CLUSTER-0002 EONET_12188 Wildfires Event Sector 2189   38542.218          36.459 POSSIBLE_MATCH
+CLUSTER-0005 EONET_10282  Wildfires Event Sector 283   39205.837          25.444 POSSIBLE_MATCH
+CLUSTER-0008 EONET_11084 Wildfires Event Sector 1085   41506.791          21.017 POSSIBLE_MATCH
+CLUSTER-0008 EONET_11366 Wildfires Event Sector 1367   43893.070          46.469 POSSIBLE_MATCH
+CLUSTER-0004 EONET_14456 Wildfires Event Sector 4457   44401.226          43.779 POSSIBLE_MATCH
+CLUSTER-0005 EONET_10586  Wildfires Event Sector 587   44486.537          12.444 POSSIBLE_MATCH
+CLUSTER-0006 EONET_10586  Wildfires Event Sector 587   44655.937           2.692 POSSIBLE_MATCH
+CLUSTER-0006 EONET_14505 Wildfires Event Sector 4506   44908.055           2.239 POSSIBLE_MATCH
+CLUSTER-0002 EONET_14042 Wildfires Event Sector 4043   45031.235          19.133 POSSIBLE_MATCH
+CLUSTER-0005 EONET_14505 Wildfires Event Sector 4506   45104.993          37.474 POSSIBLE_MATCH
+CLUSTER-0003 EONET_10952  Wildfires Event Sector 953   46860.887          16.518 POSSIBLE_MATCH
+
+TOTAL DISTINCT CLUSTER-EVENT MATCHES: 29
+Cell 130 elapsed: 17.58s
+
+=== Executing original index 132 ===
+MULTI-SOURCE INCIDENT EVIDENCE REPORT
+
+  cluster_id           incident_decision  detections  mean_fire_score   eonet_status  eonet_match_count  eonet_best_distance_m  eonet_best_temporal_gap_h  eonet_evidence_conflict
+CLUSTER-0001   VEGETATION_FIRE_CANDIDATE        4197            0.923 POSSIBLE_MATCH                  1              25562.529                     36.293                    False
+CLUSTER-0007   VEGETATION_FIRE_CANDIDATE        2800            0.892 POSSIBLE_MATCH                  1              32257.200                      1.210                    False
+CLUSTER-0008   VEGETATION_FIRE_CANDIDATE        1800            0.749 POSSIBLE_MATCH                  5              11280.276                     36.983                    False
+CLUSTER-0003 STATIONARY_SOURCE_CANDIDATE         686            0.414 POSSIBLE_MATCH                  3              20885.582                     24.624                    False
+CLUSTER-0005 STATIONARY_SOURCE_CANDIDATE         662            0.446 POSSIBLE_MATCH                  8              12840.162                      2.474                    False
+CLUSTER-0004 STATIONARY_SOURCE_CANDIDATE         645            0.425 POSSIBLE_MATCH                  1              44401.226                     43.779                    False
+CLUSTER-0006 STATIONARY_SOURCE_CANDIDATE         632            0.229 POSSIBLE_MATCH                  8              15306.052                     20.917                    False
+CLUSTER-0002 STATIONARY_SOURCE_CANDIDATE         575            0.304 POSSIBLE_MATCH                  2              38542.218                     36.459                    False
+
+EVIDENCE DISTRIBUTION
+eonet_status
+POSSIBLE_MATCH    8
+Name: count, dtype: int64
+
+MULTI-SOURCE EVIDENCE FUSION COMPLETED
+Cell 132 elapsed: 0.05s
+
+=== Executing original index 133 ===
+FOOTPRINT CONFIGURATION
+{
+    "recent_window_h": 6,
+    "nearest_neighbors": 3,
+    "alpha_radius_multiplier": 3.0,
+    "minimum_alpha_radius_m": 150,
+    "maximum_alpha_radius_m": 1500,
+    "point_support_buffer_m": 200
+}
+
+INCIDENTS TO PROCESS
+  cluster_id  detections   eonet_status
+CLUSTER-0001        4197 POSSIBLE_MATCH
+CLUSTER-0007        2800 POSSIBLE_MATCH
+CLUSTER-0008        1800 POSSIBLE_MATCH
+Cell 133 elapsed: 0.01s
+
+=== Executing original index 134 ===
+ADAPTIVE ALPHA SHAPE ENGINE READY
+Cell 134 elapsed: 0.00s
+
+=== Executing original index 135 ===
+TEST 1: Ordinary polygon PASSED
+TEST 2: Single point PASSED
+TEST 3: Duplicate coordinates PASSED
+TEST 4: Collinear points PASSED
+TEST 5: Disconnected regions PASSED
+
+ALL FIVE GEOMETRY TESTS PASSED
+Cell 135 elapsed: 0.04s
+
+=== Executing original index 137 ===
+Cell 137 elapsed: 0.00s
+
+=== Executing original index 138 ===
+
+Processing CLUSTER-0001
+Generating historical footprint (4197 points)...
+Traceback (most recent call last):
+  File "C:\Users\yanis\Desktop\track2_earthwatch\recovery\thermosense\run.py", line 273, in run
+    # Scratch outputs and log are scoped to this recovery only.
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "training_recovery.ipynb:138", line 52, in <module>
+  File "training_recovery.ipynb:137", line 80, in generate_footprint
+NameError: name 'transform_geometry' is not defined
+Cell 138 elapsed: 1.18s
+
+=== Executing original index 72 ===
+Training: (99538, 89)
+Validation: (37117, 88)
+Input features: 12
+
+Chronological blocks:
+target      0     1
+block              
+0       25920  5104
+1       12967  2211
+2       14572  5080
+3       14620  4678
+4       11824  2562
+
+DATASET READY
+Cell 72 elapsed: 2.51s
+
+=== Executing original index 73 ===
+SHORT-HISTORY TRAINING ENGINE READY
+Cell 73 elapsed: 0.00s
+
+=== Executing original index 74 ===
+
+============================================================
+SHORT-HISTORY EXPERT — FOLD 1
+Training: 28798
+Prediction: 15178
+Reusing saved CatBoostClassifier fit 1a72a83935
+Reusing saved XGBClassifier fit 6b21c762bc
+Reusing saved LGBMClassifier fit 97aceea95b
+short_history_catboost: AUC=0.7928 AP=0.4748
+short_history_xgboost: AUC=0.7808 AP=0.4595
+short_history_lightgbm: AUC=0.7864 AP=0.4636
+
+============================================================
+SHORT-HISTORY EXPERT — FOLD 2
+Training: 43821
+Prediction: 19652
+Reusing saved CatBoostClassifier fit 593165dc74
+Reusing saved XGBClassifier fit 1b889e09b8
+Reusing saved LGBMClassifier fit 80f3cc39fd
+short_history_catboost: AUC=0.8529 AP=0.7687
+short_history_xgboost: AUC=0.8518 AP=0.7746
+short_history_lightgbm: AUC=0.8537 AP=0.7788
+
+============================================================
+SHORT-HISTORY EXPERT — FOLD 3
+Training: 63946
+Prediction: 19298
+Reusing saved CatBoostClassifier fit c79ea4e787
+Reusing saved XGBClassifier fit 53b904b9af
+Reusing saved LGBMClassifier fit cfebef60dc
+short_history_catboost: AUC=0.8628 AP=0.7864
+short_history_xgboost: AUC=0.8573 AP=0.7816
+short_history_lightgbm: AUC=0.8591 AP=0.7830
+
+============================================================
+SHORT-HISTORY EXPERT — FOLD 4
+Training: 83465
+Prediction: 14386
+Reusing saved CatBoostClassifier fit 7c36c2fbd6
+Reusing saved XGBClassifier fit b5ab7faaee
+Reusing saved LGBMClassifier fit 908a65a5c6
+short_history_catboost: AUC=0.7641 AP=0.5138
+short_history_xgboost: AUC=0.7649 AP=0.5163
+short_history_lightgbm: AUC=0.7638 AP=0.5160
+
+BASE OOF PREDICTIONS VERIFIED
+Cell 74 elapsed: 2.77s
+
+=== Executing original index 75 ===
+Reusing saved Pipeline fit d18cc96945
+
+META FOLD 3
+ROC-AUC: 0.8613964337537116
+Average precision: 0.7852107779131394
+Log loss: 0.3389216703046381
+Reusing saved Pipeline fit 2b3eeecc0f
+
+META FOLD 4
+ROC-AUC: 0.764027655417632
+Average precision: 0.5162891886941773
+Log loss: 0.3891791080691617
+Reusing saved Pipeline fit 1d1ac73f7c
+
+SHORT-HISTORY META-CLASSIFIER READY
+Cell 75 elapsed: 0.14s
+
+=== Executing original index 76 ===
+Reusing saved CatBoostClassifier fit 05686901e5
+Reusing saved XGBClassifier fit 09d2fb51b8
+Reusing saved LGBMClassifier fit 567d8ec107
+FINAL SHORT-HISTORY EXPERT TRAINED
+Cell 76 elapsed: 0.94s
+
+=== Executing original index 77 ===
+SHORT-HISTORY EXPERT — VALIDATION RESULTS
+
+                 precision    recall  f1-score   support
+
+     Stationary       0.86      0.98      0.91     31090
+Vegetation fire       0.57      0.15      0.24      6027
+
+       accuracy                           0.84     37117
+      macro avg       0.71      0.56      0.58     37117
+   weighted avg       0.81      0.84      0.80     37117
+
+Confusion matrix:
+[[30395   695]
+ [ 5113   914]]
+
+SHORT-HISTORY MODEL COMPARISON
+                 model  accuracy  vegetation_f1  roc_auc  average_precision  precision_at_75_recall  log_loss
+Short-history CatBoost    0.7222         0.4076   0.7263             0.3905                  0.2649    0.5453
+ Short-history XGBoost    0.7268         0.4046   0.7249             0.3904                  0.2611    0.5436
+Short-history LightGBM    0.7257         0.4063   0.7252             0.3908                  0.2611    0.5445
+Short-history Stacking    0.8435         0.2394   0.7260             0.3916                  0.2642    0.3957
+
+ALL SHORT-HISTORY ARTIFACTS SAVED
+Cell 77 elapsed: 0.17s
+
+=== Executing original index 78 ===
+Cell 78 elapsed: 0.22s
+
+=== Executing original index 80 ===
+Historical training: 83465
+Organizer observations: 15000
+Domain dataset: (98465, 12)
+Internal evaluation: 14386
+Spatial groups: 2383
+Cell 80 elapsed: 0.19s
+
+=== Executing original index 81 ===
+Reusing saved CatBoostClassifier fit 6b234ada01
+Domain fold 1: AUC=0.9965
+Reusing saved CatBoostClassifier fit f387327d24
+Domain fold 2: AUC=0.9939
+Reusing saved CatBoostClassifier fit af56e115ad
+Domain fold 3: AUC=0.9722
+Reusing saved CatBoostClassifier fit 6a55988a63
+Domain fold 4: AUC=0.9970
+
+GLOBAL DOMAIN ROC-AUC
+0.990328746580403
+
+DOMAIN SHIFT FEATURE IMPORTANCE
+sc_persistence_fraction    21.976
+frp_mw                     20.642
+confidence_level           17.153
+daynight                    7.041
+tree_fraction_9             5.512
+sensor                      5.361
+land_cover                  5.235
+sc_active_0_24h             4.883
+sc_active_bins_72h          4.655
+crop_fraction_9             4.213
+sc_active_48_72h            2.060
+sc_active_24_48h            1.271
+dtype: float64
+Cell 81 elapsed: 1.09s
+
+=== Executing original index 82 ===
+DOMAIN WEIGHT DISTRIBUTION
+count    83465.000000
+mean         1.000000
+std          1.702651
+min          0.778435
+1%           0.778435
+25%          0.778435
+50%          0.778435
+75%          0.778435
+99%          8.882804
+max         19.460869
+Name: domain_weight, dtype: float64
+
+Actual training samples: 83465
+Effective sample size: 21407
+ESS percentage: 25.65
+
+WEIGHTS BY CLASS
+                             count   mean    std  ...    50%    75%     max
+label                                             ...                      
+Presumed vegetation fire   16825.0  1.690  3.447  ...  0.778  0.778  19.461
+Stationary thermal source  66640.0  0.826  0.693  ...  0.778  0.778  19.461
+
+[2 rows x 8 columns]
+Cell 82 elapsed: 0.17s
+
+=== Executing original index 83 ===
+Reusing saved CatBoostClassifier fit 7c36c2fbd6
+SHAE-DA0 training completed
+Reusing saved CatBoostClassifier fit 2ff5599b7e
+SHAE-DA50 training completed
+Reusing saved CatBoostClassifier fit 8fb5425c84
+SHAE-DA100 training completed
+
+DOMAIN ADAPTATION COMPARISON
+     model  accuracy  precision  recall  vegetation_f1  roc_auc  average_precision  precision_at_75_recall  log_loss
+  SHAE-DA0    0.7717     0.4022  0.5796         0.4749   0.7641             0.5138                  0.3111    0.4902
+ SHAE-DA50    0.8120     0.4708  0.4461         0.4581   0.7637             0.5144                  0.3129    0.4320
+SHAE-DA100    0.8407     0.5920  0.3404         0.4322   0.7639             0.5134                  0.3112    0.4022
+Cell 83 elapsed: 0.29s
+
+=== Executing original index 84 ===
+Cell 84 elapsed: 0.14s
+
+=== Executing original index 85 ===
+Internal predictions: (33684, 3)
+External predictions: (37117, 3)
+
+SPECIALIST PREDICTIONS ALIGNED
+Cell 85 elapsed: 0.47s
+
+=== Executing original index 86 ===
+Gating dataset: (73848, 16)
+
+Records by specialist:
+expert
+thermal          33684
+short_history    25265
+geographical     14899
+Name: count, dtype: int64
+
+Average observed loss:
+expert
+geographical     0.479206
+short_history    0.350566
+thermal          0.477941
+Name: observed_loss, dtype: float64
+
+ORGANIZER SPECIALIST ELIGIBILITY
+                   sum    mean
+short_history  12417.0  0.8278
+geographical   10905.0  0.7270
+thermal        15000.0  1.0000
+Cell 86 elapsed: 0.10s
+
+=== Executing original index 87 ===
+Reusing saved CatBoostRegressor fit 0834dcdf49
+
+LIMITED-CONTEXT GATE TRAINED
+Cell 87 elapsed: 0.03s
+
+=== Executing original index 88 ===
+ROUTING ENGINE READY
+Cell 88 elapsed: 0.11s
+
+=== Executing original index 89 ===
+INTERNAL LIMITED-CONTEXT EVALUATION
+             model  accuracy  precision  recall  vegetation_f1  roc_auc  average_precision  precision_at_75_recall  log_loss
+ Limited AMSE Hard    0.8517     0.7086  0.2838         0.4052   0.8112             0.5604                  0.3655    0.3638
+Limited AMSE Top-2    0.8530     0.7566  0.2572         0.3839   0.8004             0.5590                  0.3434    0.3675
+    Fixed priority    0.8494     0.7093  0.2619         0.3826   0.7669             0.5256                  0.3177    0.3849
+      geographical    0.8420     0.6977  0.1991         0.3097   0.7837             0.5215                  0.3211    0.3807
+Eligible averaging    0.8484     0.7664  0.2139         0.3345   0.7748             0.5175                  0.3005    0.3841
+     short_history    0.8482     0.7283  0.2354         0.3558   0.7640             0.5163                  0.3113    0.3892
+           thermal    0.8216     0.4963  0.1319         0.2084   0.6613             0.3269                  0.2297    0.4465
+
+AVERAGE EXPERT WEIGHTS
+short_history    0.392657
+geographical     0.205462
+thermal          0.401881
+dtype: float64
+Cell 89 elapsed: 0.11s
+
+=== Executing original index 90 ===
+Reusing saved CatBoostRegressor fit 3d58912ba7
+EXTERNAL LIMITED-CONTEXT EVALUATION
+             model  accuracy  precision  recall  vegetation_f1  roc_auc  average_precision  precision_at_75_recall  log_loss
+    Fixed priority    0.8383     0.5053  0.1901         0.2763   0.7236             0.3930                  0.2571    0.4004
+     short_history    0.8435     0.5681  0.1517         0.2394   0.7260             0.3916                  0.2642    0.3957
+Limited AMSE Top-2    0.8355     0.4816  0.1691         0.2503   0.7159             0.3698                  0.2437    0.4037
+ Limited AMSE Hard    0.8240     0.4180  0.2135         0.2827   0.7055             0.3678                  0.2307    0.4137
+Eligible averaging    0.8377     0.5009  0.1409         0.2199   0.7087             0.3425                  0.2362    0.4072
+      geographical    0.8187     0.3584  0.1472         0.2087   0.6720             0.3044                  0.2164    0.4288
+           thermal    0.8201     0.2864  0.0725         0.1157   0.6095             0.2282                  0.1902    0.4506
+
+AVERAGE EXPERT WEIGHTS
+short_history    0.368134
+geographical     0.239049
+thermal          0.392817
+dtype: float64
+
+LIMITED-CONTEXT GATE SAVED
+Cell 90 elapsed: 0.70s
+
+=== Executing original index 91 ===
+Cell 91 elapsed: 0.48s
+
+=== Executing original index 93 ===
+Fold 2: train=43821, validation=19652
+Fold 3: train=63946, validation=19298
+
+OPTIMIZATION DATA READY
+Cell 93 elapsed: 0.20s
+
+=== Executing original index 94 ===
+OPTUNA OBJECTIVE READY
+Cell 94 elapsed: 0.00s
+
+=== Executing original index 95 ===
+Reusing saved CatBoostClassifier fit 66df5df008
+Reusing saved CatBoostClassifier fit b15c1c2961
+Trial 00 | AP=0.7722 | AUC=0.8563 | depth=6 | iterations=350
+Reusing saved CatBoostClassifier fit 341009557a
+Reusing saved CatBoostClassifier fit 1bc81cae00
+Trial 01 | AP=0.7542 | AUC=0.8424 | depth=10 | iterations=500
+Reusing saved CatBoostClassifier fit dee0ddd29c
+Reusing saved CatBoostClassifier fit 5d9537bb5d
+Trial 02 | AP=0.7739 | AUC=0.8536 | depth=4 | iterations=800
+Reusing saved CatBoostClassifier fit 97a91bd8c8
+Reusing saved CatBoostClassifier fit b2d043de62
+Trial 03 | AP=0.7771 | AUC=0.8571 | depth=6 | iterations=550
+Reusing saved CatBoostClassifier fit f3c28cc222
+Reusing saved CatBoostClassifier fit f3746b667f
+Trial 04 | AP=0.7811 | AUC=0.8605 | depth=8 | iterations=650
+Reusing saved CatBoostClassifier fit 36d91a6e86
+Reusing saved CatBoostClassifier fit 0bcf92cd1f
+Trial 05 | AP=0.7834 | AUC=0.8612 | depth=4 | iterations=450
+Reusing saved CatBoostClassifier fit a94f48cf29
+Reusing saved CatBoostClassifier fit 44f37785e2
+Trial 06 | AP=0.7769 | AUC=0.8593 | depth=6 | iterations=750
+Reusing saved CatBoostClassifier fit 5161cfdc28
+Reusing saved CatBoostClassifier fit 2fdb576073
+Trial 07 | AP=0.7518 | AUC=0.8435 | depth=10 | iterations=700
+Reusing saved CatBoostClassifier fit 4f08b3fb42
+Reusing saved CatBoostClassifier fit 30bdc7392d
+Trial 08 | AP=0.7862 | AUC=0.8620 | depth=5 | iterations=500
+Reusing saved CatBoostClassifier fit 2b4f7cc959
+Reusing saved CatBoostClassifier fit e701b004bc
+Trial 09 | AP=0.7698 | AUC=0.8537 | depth=9 | iterations=250
+
+BEST HYPERPARAMETERS
+iterations: 500
+depth: 5
+learning_rate: 0.05233441117708831
+l2_leaf_reg: 1.6149614799999181
+random_strength: 1.4625327121207685
+bagging_temperature: 0.22365193103931247
+balance_power: 0.0
+
+Best mean AP: 0.7862408242936728
+Corresponding mean AUC: 0.8620362911665616
+
+Reference mean AP: 0.7722082001872443
+Cell 95 elapsed: 3.26s
+
+=== Executing original index 96 ===
+Cell 96 elapsed: 0.50s
+
+=== Executing original index 97 ===
+Reusing saved CatBoostClassifier fit dc63e63304
+Reusing saved CatBoostClassifier fit 12fae20c98
+HYPERPARAMETER OPTIMIZATION RESULTS
+
+         model  accuracy  precision  recall  vegetation_f1  roc_auc  average_precision  precision_at_75_recall
+SHAE Reference    0.7725     0.4029  0.5761         0.4742   0.7637             0.5138                  0.3125
+SHAE Optimized    0.8483     0.7241  0.2397         0.3601   0.7640             0.5146                  0.3087
+Cell 97 elapsed: 0.51s
+
+=== Executing original index 98 ===
+Reusing saved CatBoostClassifier fit 4099b76be4
+
+REFERENCE MODEL TRAINED
+ROC-AUC: 0.7263379977193869
+Average precision: 0.3913852080155667
+Reusing saved CatBoostClassifier fit 36b2b74a83
+
+OPTIMIZED MODEL TRAINED
+ROC-AUC: 0.7266568320759648
+Average precision: 0.39127213930483185
+
+FINAL CANDIDATES READY
+Cell 98 elapsed: 0.68s
+
+=== Executing original index 99 ===
+FINAL LIMITED-CONTEXT MODEL COMPARISON
+
+             model  accuracy_at_05  roc_auc  average_precision  precision_at_75_recall  actual_recall  threshold  log_loss
+    SHAE Optimized          0.8434   0.7267             0.3913                  0.2670         0.7501     0.1275    0.3951
+    SHAE Reference          0.7225   0.7263             0.3914                  0.2653         0.7501     0.3739    0.5453
+     SHAE Stacking          0.8435   0.7260             0.3916                  0.2642         0.7501     0.1280    0.3957
+Priority Optimized          0.8384   0.7235             0.3919                  0.2590         0.7506     0.1301    0.4001
+ Priority Stacking          0.8383   0.7236             0.3930                  0.2571         0.7503     0.1301    0.4004
+Priority Reference          0.7452   0.7027             0.3800                  0.2487         0.7501     0.2516    0.5100
+
+SELECTED DEPLOYMENT POLICY:
+Priority Optimized
+Cell 99 elapsed: 0.45s
+
+=== Executing original index 100 ===
+
+OPERATIONAL THRESHOLDS
+Lower threshold: 0.13005080244544004
+Upper threshold: 0.7120314733377593
+
+LOWER THRESHOLD METRICS
+Precision: 0.2590175197526623
+Recall: 0.750622200099552
+
+UPPER THRESHOLD METRICS
+Precision: 0.7004264392324094
+Recall: 0.10900945744151319
+Support: 938
+
+DECISION DISTRIBUTION
+col_0            FIRE_CANDIDATE  LOW_FIRE_SCORE  UNCERTAIN    All
+row_0                                                            
+Stationary                  281           18148      12661  31090
+Vegetation fire             657            1503       3867   6027
+All                         938           19651      16528  37117
+
+DEPLOYMENT CONFIGURATION SAVED
+Cell 100 elapsed: 0.15s
+
+=== Executing original index 101 ===
+Cell 101 elapsed: 0.52s
+
+=== Executing original index 102 ===
+Recovered policy: Priority Optimized
+FINAL TEST DATASET
+Shape: (40163, 88)
+
+Temporal coverage:
+Start: 2024-08-01 00:57:00+00:00
+End: 2024-12-31 20:43:00+00:00
+
+Class distribution:
+label
+Stationary thermal source    33825
+Presumed vegetation fire      6338
+Name: count, dtype: int64
+
+FROZEN THRESHOLDS
+Low: 0.13005080244544004
+High: 0.7120314733377593
+
+TEST DATASET VERIFIED
+Cell 102 elapsed: 0.79s
+
+=== Executing original index 103 ===
+C:\Program Files\Odoo 19.0.20261014\python\Lib\pickle.py:1710: UserWarning: [18:00:05] WARNING: C:\actions-runner\_work\xgboost\xgboost\src\data\../common/error_msg.h:82: If you are loading a serialized model (like pickle in Python, RDS in R) or
+configuration generated by an older version of XGBoost, please export the model by calling
+`Booster.save_model` from that version first, then load it back in current version. See:
+
+    https://xgboost.readthedocs.io/en/stable/tutorials/saving_model.html
+
+for more details about differences between saving model and serializing.
+
+  setstate(state)
+C:\Users\yanis\Desktop\track2_earthwatch\.venv\Lib\site-packages\sklearn\base.py:442: InconsistentVersionWarning: Trying to unpickle estimator LabelEncoder from version 1.6.1 when using version 1.7.2. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+  warnings.warn(
+C:\Users\yanis\Desktop\track2_earthwatch\.venv\Lib\site-packages\sklearn\base.py:442: InconsistentVersionWarning: Trying to unpickle estimator StandardScaler from version 1.6.1 when using version 1.7.2. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+  warnings.warn(
+C:\Users\yanis\Desktop\track2_earthwatch\.venv\Lib\site-packages\sklearn\base.py:442: InconsistentVersionWarning: Trying to unpickle estimator LogisticRegression from version 1.6.1 when using version 1.7.2. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+  warnings.warn(
+C:\Users\yanis\Desktop\track2_earthwatch\.venv\Lib\site-packages\sklearn\base.py:442: InconsistentVersionWarning: Trying to unpickle estimator Pipeline from version 1.6.1 when using version 1.7.2. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+  warnings.warn(
+GEOGRAPHICAL EXPERT LOADED
+THERMAL EXPERT LOADED
+
+ALL DEPLOYMENT MODELS LOADED
+Cell 103 elapsed: 0.16s
+
+=== Executing original index 104 ===
+short_history: 30649 observations
+geographical: 4140 observations
+thermal: 5374 observations
+
+FINAL TEST INFERENCE COMPLETED
+
+ROUTING DISTRIBUTION
+short_history    30649
+thermal           5374
+geographical      4140
+Name: count, dtype: int64
+
+SCORE DISTRIBUTION
+count    40163.000000
+mean         0.201264
+std          0.199670
+min          0.002407
+25%          0.063923
+50%          0.122245
+75%          0.265856
+max          0.999897
+dtype: float64
+Cell 104 elapsed: 0.52s
+
+=== Executing original index 105 ===
+THERMOSENSE — FINAL TEST RESULTS
+
+ROC-AUC: 0.7197699093001141
+Average precision: 0.43814805896470593
+Log loss: 0.3958949907577605
+Brier score: 0.12102100909523178
+
+FINAL TEST OPERATING POINTS
+operating_point  threshold  accuracy  precision  recall  vegetation_f1   TP    FP    TN   FN
+        Default     0.5000    0.8427     0.5032  0.2712         0.3525 1719  1697 32128 4619
+      Sensitive     0.1301    0.5953     0.2412  0.7288         0.3624 4619 14533 19292 1719
+ High precision     0.7120    0.8623     0.7460  0.1928         0.3064 1222   416 33409 5116
+
+FINAL TEST DECISION DISTRIBUTION
+col_0            FIRE_CANDIDATE  LOW_FIRE_SCORE  UNCERTAIN    All
+row_0                                                            
+Stationary                  416           19292      14117  33825
+Vegetation fire            1222            1719       3397   6338
+All                        1638           21011      17514  40163
+
+FINAL TEST RESULTS SAVED
+Cell 105 elapsed: 0.19s
+
+=== Executing original index 106 ===
+Original strict test samples: 4548
+
+STRICT TEST RESULTS
+ROC-AUC: 0.7497380529868647
+Average precision: 0.5631013725421875
+
+Sensitive threshold report:
+                 precision    recall  f1-score   support
+
+     Stationary       0.85      0.78      0.81      3532
+Vegetation fire       0.41      0.51      0.45      1016
+
+       accuracy                           0.72      4548
+      macro avg       0.63      0.65      0.63      4548
+   weighted avg       0.75      0.72      0.73      4548
+
+Cell 106 elapsed: 0.09s
+
+=== Executing original index 107 ===
+Cell 107 elapsed: 0.36s
+
+=== Executing original index 108 ===
+ORGANIZER DATASET
+Shape: (15000, 87)
+
+Temporal coverage:
+Start: 2026-11-26 23:07:30+00:00
+End: 2026-11-30 23:59:56+00:00
+
+SPECIALIST ELIGIBILITY
+                   sum    mean
+short_history  12417.0  0.8278
+geographical   10905.0  0.7270
+thermal        15000.0  1.0000
+
+ORGANIZER DATASET READY
+Cell 108 elapsed: 0.10s
+
+=== Executing original index 109 ===
+
+Processing SHORT_HISTORY expert
+Observations: 12417
+Mean score: 0.7077044925126296
+
+Processing GEOGRAPHICAL expert
+Observations: 1561
+Mean score: 0.7229946012137386
+
+Processing THERMAL expert
+Observations: 1022
+Mean score: 0.3945458988841306
+
+ORGANIZER INFERENCE COMPLETED
+
+ROUTING DISTRIBUTION
+short_history    12417
+geographical      1561
+thermal           1022
+Name: count, dtype: int64
+
+DECISION DISTRIBUTION
+FIRE_CANDIDATE    8641
+UNCERTAIN         5190
+LOW_FIRE_SCORE    1169
+Name: count, dtype: int64
+
+FIRE SCORE DISTRIBUTION
+count    15000.000000
+mean         0.687959
+std          0.329721
+min          0.001947
+25%          0.372258
+50%          0.829221
+75%          0.994582
+max          0.999879
+dtype: float64
+Cell 109 elapsed: 0.37s
+
+=== Executing original index 110 ===
+CLASSIFIED DATASET
+Shape: (15000, 26)
+
+First observations:
+     lat      lon  frp_mw  fire_score selected_expert       decision
+36.60026  4.17102   94.37    0.990563    geographical FIRE_CANDIDATE
+36.59664  4.13725   40.77    0.997809    geographical FIRE_CANDIDATE
+31.83578  8.72944    9.93    0.658239    geographical      UNCERTAIN
+36.88154  6.91136   46.09    0.224528    geographical      UNCERTAIN
+36.61321  4.16072   77.17    0.987500    geographical FIRE_CANDIDATE
+36.62543  4.16721   95.74    0.987746    geographical FIRE_CANDIDATE
+38.40498  0.05445    3.28    0.010265         thermal LOW_FIRE_SCORE
+28.12103  9.63359   42.23    0.845580         thermal FIRE_CANDIDATE
+34.21631 10.79814    4.54    0.576038         thermal      UNCERTAIN
+36.60403  4.14782   52.59    0.987289    geographical FIRE_CANDIDATE
+
+CLASSIFIED DETECTIONS SAVED
+Cell 110 elapsed: 0.70s
+
+=== Executing original index 111 ===
+Cell 111 elapsed: 0.80s
+
+=== Executing original index 112 ===
+Cell 112 elapsed: 1.00s
+
+=== Executing original index 113 ===
+DECISIONS BY SPECIALIST
+decision         FIRE_CANDIDATE  LOW_FIRE_SCORE  UNCERTAIN    All
+selected_expert                                                  
+geographical               1067             331        163   1561
+short_history              7204             361       4852  12417
+thermal                     370             477        175   1022
+All                        8641            1169       5190  15000
+
+FRP STATISTICS BY DECISION
+                 count   mean    std   min    25%    50%    75%     max
+decision                                                               
+FIRE_CANDIDATE  8503.0  73.35  52.87  1.22  37.95  60.02  98.75  421.72
+LOW_FIRE_SCORE  1157.0  29.75  24.72  1.22   7.66  39.07  44.51  298.18
+UNCERTAIN       5105.0  36.87  36.93  1.20   9.16  39.82  46.27  397.97
+
+SCORE STATISTICS BY SPECIALIST
+                   count    mean     std  ...     50%     75%     max
+selected_expert                           ...                        
+geographical      1561.0  0.7230  0.3999  ...  0.9926  0.9977  0.9990
+short_history    12417.0  0.7077  0.3029  ...  0.8158  0.9941  0.9999
+thermal           1022.0  0.3945  0.3794  ...  0.2419  0.8456  0.9349
+
+[3 rows x 8 columns]
+
+SCORE DISTRIBUTION
+Cell 113 elapsed: 0.76s
+
+=== Executing original index 114 ===
+CLUSTERING CONFIGURATION
+Observations: 15000
+Spatial radius: 2000 m
+Temporal radius: 6 h
+Minimum samples: 8
+
+CLUSTERING DATASET READY
+Cell 114 elapsed: 0.04s
+
+=== Executing original index 115 ===
+ST-DBSCAN ENGINE READY
+Cell 115 elapsed: 0.00s
+
+=== Executing original index 116 ===
+Valid neighbour pairs: 6
+Core observations: 6
+Clusters discovered: 2
+Test labels: [ 0  0  0  1  1  1 -1]
+
+SPATIOTEMPORAL CLUSTERING TEST PASSED
+Cell 116 elapsed: 0.02s
+
+=== Executing original index 117 ===
+
+Processing stream: ('baseline', 0)
+Observations: 15000
+Valid neighbour pairs: 886107
+Core observations: 11973
+Clusters discovered: 8
+
+ST-DBSCAN RESULTS
+Total observations: 15000
+Clusters: 8
+Clustered observations: 11997
+Isolated observations: 3003
+
+Clustered percentage: 79.98
+
+LARGEST CLUSTERS
+cluster_id
+CLUSTER-0001    4197
+CLUSTER-0007    2800
+CLUSTER-0008    1800
+CLUSTER-0003     686
+CLUSTER-0005     662
+CLUSTER-0004     645
+CLUSTER-0006     632
+CLUSTER-0002     575
+Name: count, dtype: int64[pyarrow]
+
+ISOLATED OBSERVATION DECISIONS
+decision
+UNCERTAIN         1752
+FIRE_CANDIDATE     759
+LOW_FIRE_SCORE     492
+Name: count, dtype: int64
+
+CLUSTERING ARTIFACT SAVED
+Cell 117 elapsed: 0.81s
+
+=== Executing original index 118 ===
+CLUSTER INTELLIGENCE REPORT
+
+  cluster_id  detections  centroid_lat  centroid_lon  duration_h  active_days  active_time_bins  median_frp  mean_fire_score  candidate_fraction  mean_persistence
+CLUSTER-0001        4197       36.6618        4.2265     96.8739            5                17     101.095           0.9234              0.9078            0.6905
+CLUSTER-0007        2800       36.7947        8.3997     71.9844            3                12      52.135           0.8917              0.8504            0.7763
+CLUSTER-0008        1800       36.0712        1.4789     48.2764            3                 9      37.315           0.7490              0.6850            0.4806
+CLUSTER-0003         686       28.1205        9.6340     95.8639            4                16      43.785           0.4144              0.2653            1.0000
+CLUSTER-0005         662       31.7104        6.0921     95.5864            4                16      43.845           0.4464              0.0000            1.0000
+CLUSTER-0004         645       35.8450       -0.3120     95.7992            4                16      43.900           0.4253              0.2744            1.0000
+CLUSTER-0006         632       31.6812        6.0715     95.7178            4                16      43.940           0.2291              0.0047            1.0000
+CLUSTER-0002         575       36.8810        6.9120     96.1639            5                17      44.110           0.3037              0.1670            1.0000
+
+CLUSTER REPORT SAVED
+Cell 118 elapsed: 0.10s
+
+=== Executing original index 119 ===
+Cell 119 elapsed: 1.37s
+
+=== Executing original index 120 ===
+Cell 120 elapsed: 2.71s
+
+=== Executing original index 121 ===
+INCIDENT FEATURE ENGINE READY
+Cell 121 elapsed: 0.00s
+
+=== Executing original index 122 ===
+INCIDENT INTELLIGENCE REPORT
+
+  cluster_id  detections  radius_p90_m  centroid_displacement_m  centroid_trajectory_m  mean_persistence  candidate_fraction  vegetation_fraction_known  crop_fraction_known  land_cover_availability  last_seen_age_h  recent_detections_6h
+CLUSTER-0001        4197      9360.742                18430.040              18603.817             0.690               0.908                      0.931                0.159                      1.0            0.000                   261
+CLUSTER-0007        2800      4894.860                 8289.137               8474.243             0.776               0.850                      0.925                0.077                      1.0            0.012                   213
+CLUSTER-0008        1800      4067.244                 5882.575               6031.770             0.481               0.685                        NaN                  NaN                      0.0            0.094                   222
+CLUSTER-0003         686       153.369                   24.543                356.716             1.000               0.265                        NaN                  NaN                      0.0            0.101                    48
+CLUSTER-0005         662       153.018                    2.920                278.103             1.000               0.000                      0.000                0.000                      1.0            0.300                    47
+CLUSTER-0004         645       149.390                   26.993                394.135             1.000               0.274                        NaN                  NaN                      0.0            0.116                    38
+CLUSTER-0006         632       151.534                   14.601                323.913             1.000               0.005                      0.008                0.000                      1.0            0.002                    43
+CLUSTER-0002         575       153.683                   27.600                309.240             1.000               0.167                      0.226                0.000                      1.0            0.424                    38
+
+SNAPSHOT TIME: 2026-11-30 23:59:56+00:00
+
+INCIDENT FEATURES GENERATED
+Cell 122 elapsed: 0.37s
+
+=== Executing original index 123 ===
+INCIDENT CLASSIFICATION RESULTS
+
+  cluster_id  detections  radius_p90_m  centroid_displacement_m  mean_persistence           incident_decision    recency_status
+CLUSTER-0001        4197      9360.742                18430.040             0.690   VEGETATION_FIRE_CANDIDATE RECENTLY_OBSERVED
+CLUSTER-0007        2800      4894.860                 8289.137             0.776   VEGETATION_FIRE_CANDIDATE RECENTLY_OBSERVED
+CLUSTER-0008        1800      4067.244                 5882.575             0.481   VEGETATION_FIRE_CANDIDATE RECENTLY_OBSERVED
+CLUSTER-0003         686       153.369                   24.543             1.000 STATIONARY_SOURCE_CANDIDATE RECENTLY_OBSERVED
+CLUSTER-0005         662       153.018                    2.920             1.000 STATIONARY_SOURCE_CANDIDATE RECENTLY_OBSERVED
+CLUSTER-0004         645       149.390                   26.993             1.000 STATIONARY_SOURCE_CANDIDATE RECENTLY_OBSERVED
+CLUSTER-0006         632       151.534                   14.601             1.000 STATIONARY_SOURCE_CANDIDATE RECENTLY_OBSERVED
+CLUSTER-0002         575       153.683                   27.600             1.000 STATIONARY_SOURCE_CANDIDATE RECENTLY_OBSERVED
+
+EXPLAINABLE DECISIONS
+
+ CLUSTER-0001
+Decision: VEGETATION_FIRE_CANDIDATE
+Evidence: MULTI_DAY_ACTIVITY | EXTENSIVE_THERMAL_ACTIVITY | HIGH_AI_CANDIDATE_FRACTION
+
+ CLUSTER-0007
+Decision: VEGETATION_FIRE_CANDIDATE
+Evidence: MULTI_DAY_ACTIVITY | EXTENSIVE_THERMAL_ACTIVITY | HIGH_AI_CANDIDATE_FRACTION
+
+ CLUSTER-0008
+Decision: VEGETATION_FIRE_CANDIDATE
+Evidence: MULTI_DAY_ACTIVITY | EXTENSIVE_THERMAL_ACTIVITY | HIGH_AI_CANDIDATE_FRACTION | LIMITED_LAND_COVER_INFORMATION
+
+ CLUSTER-0003
+Decision: STATIONARY_SOURCE_CANDIDATE
+Evidence: COMPACT_THERMAL_EXTENT | LIMITED_CENTROID_MOVEMENT | PERSISTENT_THERMAL_ACTIVITY | MULTI_DAY_ACTIVITY | LIMITED_LAND_COVER_INFORMATION
+
+ CLUSTER-0005
+Decision: STATIONARY_SOURCE_CANDIDATE
+Evidence: COMPACT_THERMAL_EXTENT | LIMITED_CENTROID_MOVEMENT | PERSISTENT_THERMAL_ACTIVITY | MULTI_DAY_ACTIVITY
+
+ CLUSTER-0004
+Decision: STATIONARY_SOURCE_CANDIDATE
+Evidence: COMPACT_THERMAL_EXTENT | LIMITED_CENTROID_MOVEMENT | PERSISTENT_THERMAL_ACTIVITY | MULTI_DAY_ACTIVITY | LIMITED_LAND_COVER_INFORMATION
+
+ CLUSTER-0006
+Decision: STATIONARY_SOURCE_CANDIDATE
+Evidence: COMPACT_THERMAL_EXTENT | LIMITED_CENTROID_MOVEMENT | PERSISTENT_THERMAL_ACTIVITY | MULTI_DAY_ACTIVITY
+
+ CLUSTER-0002
+Decision: STATIONARY_SOURCE_CANDIDATE
+Evidence: COMPACT_THERMAL_EXTENT | LIMITED_CENTROID_MOVEMENT | PERSISTENT_THERMAL_ACTIVITY | MULTI_DAY_ACTIVITY
+
+INCIDENT TYPE DISTRIBUTION
+incident_decision
+STATIONARY_SOURCE_CANDIDATE    5
+VEGETATION_FIRE_CANDIDATE      3
+Name: count, dtype: int64
+Cell 123 elapsed: 0.06s
+
+=== Executing original index 124 ===
+Cell 124 elapsed: 1.44s
+
+=== Executing original index 125 ===
+ALL INCIDENT INTELLIGENCE ARTIFACTS SAVED
+Cell 125 elapsed: 0.15s
+
+=== Executing original index 127 ===
+TOTAL EONET EVENTS: 5000
+WILDFIRE EVENTS: 1288
+
+VALID WILDFIRE GEOMETRIES: 1273
+Invalid geometries: 0
+Future geometries excluded: 15
+
+EONET DATASET READY
+Cell 127 elapsed: 1.38s
+
+=== Executing original index 128 ===
+EONET MATCHING ENGINE READY
+Cell 128 elapsed: 0.00s
+
+=== Executing original index 129 ===
+ALL FOUR EONET MATCHING TESTS PASSED
+Cell 129 elapsed: 0.01s
+
+=== Executing original index 130 ===
+
+Processing: CLUSTER-0001
+Matching geometries: 1
+
+Processing: CLUSTER-0002
+Matching geometries: 2
+
+Processing: CLUSTER-0003
+Matching geometries: 3
+
+Processing: CLUSTER-0004
+Matching geometries: 1
+
+Processing: CLUSTER-0005
+Matching geometries: 8
+
+Processing: CLUSTER-0006
+Matching geometries: 8
+
+Processing: CLUSTER-0007
+Matching geometries: 1
+
+Processing: CLUSTER-0008
+Matching geometries: 5
+
+EONET EVIDENCE MATCHES
+  cluster_id    event_id                 event_title  distance_m  temporal_gap_h   match_status
+CLUSTER-0008 EONET_10526  Wildfires Event Sector 527   11280.276          36.983 POSSIBLE_MATCH
+CLUSTER-0005 EONET_10905  Wildfires Event Sector 906   12840.162           2.474 POSSIBLE_MATCH
+CLUSTER-0006 EONET_10905  Wildfires Event Sector 906   15306.052          20.917 POSSIBLE_MATCH
+CLUSTER-0008 EONET_10716  Wildfires Event Sector 717   16911.230           2.469 POSSIBLE_MATCH
+CLUSTER-0003 EONET_13443 Wildfires Event Sector 3444   20885.582          24.624 POSSIBLE_MATCH
+CLUSTER-0005 EONET_12359 Wildfires Event Sector 2360   22598.283          44.474 POSSIBLE_MATCH
+CLUSTER-0006 EONET_12359 Wildfires Event Sector 2360   24057.386           9.239 POSSIBLE_MATCH
+CLUSTER-0001 EONET_14807 Wildfires Event Sector 4808   25562.529          36.293 POSSIBLE_MATCH
+CLUSTER-0005 EONET_12574 Wildfires Event Sector 2575   26651.771           7.160 POSSIBLE_MATCH
+CLUSTER-0006 EONET_12574 Wildfires Event Sector 2575   28552.024          28.040 POSSIBLE_MATCH
+CLUSTER-0008 EONET_10959  Wildfires Event Sector 960   29827.626          34.015 POSSIBLE_MATCH
+CLUSTER-0003 EONET_11999 Wildfires Event Sector 2000   30928.981          14.934 POSSIBLE_MATCH
+CLUSTER-0007 EONET_13290 Wildfires Event Sector 3291   32257.200           1.210 POSSIBLE_MATCH
+CLUSTER-0005 EONET_14391 Wildfires Event Sector 4392   33531.416          22.458 POSSIBLE_MATCH
+CLUSTER-0006 EONET_14391 Wildfires Event Sector 4392   34823.048          15.506 POSSIBLE_MATCH
+CLUSTER-0005 EONET_14705 Wildfires Event Sector 4706   35301.637          42.458 POSSIBLE_MATCH
+CLUSTER-0006 EONET_14705 Wildfires Event Sector 4706   36712.973          35.506 POSSIBLE_MATCH
+CLUSTER-0006 EONET_10282  Wildfires Event Sector 283   36758.059          15.766 POSSIBLE_MATCH
+CLUSTER-0002 EONET_12188 Wildfires Event Sector 2189   38542.218          36.459 POSSIBLE_MATCH
+CLUSTER-0005 EONET_10282  Wildfires Event Sector 283   39205.837          25.444 POSSIBLE_MATCH
+CLUSTER-0008 EONET_11084 Wildfires Event Sector 1085   41506.791          21.017 POSSIBLE_MATCH
+CLUSTER-0008 EONET_11366 Wildfires Event Sector 1367   43893.070          46.469 POSSIBLE_MATCH
+CLUSTER-0004 EONET_14456 Wildfires Event Sector 4457   44401.226          43.779 POSSIBLE_MATCH
+CLUSTER-0005 EONET_10586  Wildfires Event Sector 587   44486.537          12.444 POSSIBLE_MATCH
+CLUSTER-0006 EONET_10586  Wildfires Event Sector 587   44655.937           2.692 POSSIBLE_MATCH
+CLUSTER-0006 EONET_14505 Wildfires Event Sector 4506   44908.055           2.239 POSSIBLE_MATCH
+CLUSTER-0002 EONET_14042 Wildfires Event Sector 4043   45031.235          19.133 POSSIBLE_MATCH
+CLUSTER-0005 EONET_14505 Wildfires Event Sector 4506   45104.993          37.474 POSSIBLE_MATCH
+CLUSTER-0003 EONET_10952  Wildfires Event Sector 953   46860.887          16.518 POSSIBLE_MATCH
+
+TOTAL DISTINCT CLUSTER-EVENT MATCHES: 29
+Cell 130 elapsed: 15.27s
+
+=== Executing original index 132 ===
+MULTI-SOURCE INCIDENT EVIDENCE REPORT
+
+  cluster_id           incident_decision  detections  mean_fire_score   eonet_status  eonet_match_count  eonet_best_distance_m  eonet_best_temporal_gap_h  eonet_evidence_conflict
+CLUSTER-0001   VEGETATION_FIRE_CANDIDATE        4197            0.923 POSSIBLE_MATCH                  1              25562.529                     36.293                    False
+CLUSTER-0007   VEGETATION_FIRE_CANDIDATE        2800            0.892 POSSIBLE_MATCH                  1              32257.200                      1.210                    False
+CLUSTER-0008   VEGETATION_FIRE_CANDIDATE        1800            0.749 POSSIBLE_MATCH                  5              11280.276                     36.983                    False
+CLUSTER-0003 STATIONARY_SOURCE_CANDIDATE         686            0.414 POSSIBLE_MATCH                  3              20885.582                     24.624                    False
+CLUSTER-0005 STATIONARY_SOURCE_CANDIDATE         662            0.446 POSSIBLE_MATCH                  8              12840.162                      2.474                    False
+CLUSTER-0004 STATIONARY_SOURCE_CANDIDATE         645            0.425 POSSIBLE_MATCH                  1              44401.226                     43.779                    False
+CLUSTER-0006 STATIONARY_SOURCE_CANDIDATE         632            0.229 POSSIBLE_MATCH                  8              15306.052                     20.917                    False
+CLUSTER-0002 STATIONARY_SOURCE_CANDIDATE         575            0.304 POSSIBLE_MATCH                  2              38542.218                     36.459                    False
+
+EVIDENCE DISTRIBUTION
+eonet_status
+POSSIBLE_MATCH    8
+Name: count, dtype: int64
+
+MULTI-SOURCE EVIDENCE FUSION COMPLETED
+Cell 132 elapsed: 0.03s
+
+=== Executing original index 133 ===
+Recovered vegetation-fire candidates: 3
+FOOTPRINT CONFIGURATION
+{
+    "recent_window_h": 6,
+    "nearest_neighbors": 3,
+    "alpha_radius_multiplier": 3.0,
+    "minimum_alpha_radius_m": 150,
+    "maximum_alpha_radius_m": 1500,
+    "point_support_buffer_m": 200
+}
+
+INCIDENTS TO PROCESS
+  cluster_id  detections   eonet_status
+CLUSTER-0001        4197 POSSIBLE_MATCH
+CLUSTER-0007        2800 POSSIBLE_MATCH
+CLUSTER-0008        1800 POSSIBLE_MATCH
+Cell 133 elapsed: 0.01s
+
+=== Executing original index 134 ===
+ADAPTIVE ALPHA SHAPE ENGINE READY
+Cell 134 elapsed: 0.00s
+
+=== Executing original index 135 ===
+TEST 1: Ordinary polygon PASSED
+TEST 2: Single point PASSED
+TEST 3: Duplicate coordinates PASSED
+TEST 4: Collinear points PASSED
+TEST 5: Disconnected regions PASSED
+
+ALL FIVE GEOMETRY TESTS PASSED
+Cell 135 elapsed: 0.02s
+
+=== Executing original index 137 ===
+Cell 137 elapsed: 0.00s
+
+=== Executing original index 138 ===
+
+Processing CLUSTER-0001
+Generating historical footprint (4197 points)...
+Geometry repair area change: 0.0 %
+Area: 186.183 km²
+Perimeter: 174.784 km
+Geometry: MultiPolygon
+Validity: True
+Generating operational footprint (261 points)...
+Geometry repair area change: 0.0 %
+Area: 46.312 km²
+Perimeter: 39.334 km
+Geometry: MultiPolygon
+Validity: True
+
+Processing CLUSTER-0007
+Generating historical footprint (2800 points)...
+Repairing geometry: Too few points in geometry component[8.40090466808495 36.7653802109396]
+Geometry repair area change: 0.0 %
+Area: 83.65 km²
+Perimeter: 117.744 km
+Geometry: MultiPolygon
+Validity: True
+Generating operational footprint (213 points)...
+Geometry repair area change: 0.0 %
+Area: 34.017 km²
+Perimeter: 31.63 km
+Geometry: Polygon
+Validity: True
+
+Processing CLUSTER-0008
+Generating historical footprint (1800 points)...
+Repairing geometry: Too few points in geometry component[1.47921050488716 36.10045807497]
+Geometry repair area change: 0.0 %
+Area: 59.835 km²
+Perimeter: 76.504 km
+Geometry: MultiPolygon
+Validity: True
+Generating operational footprint (222 points)...
+Geometry repair area change: 0.0 %
+Area: 27.633 km²
+Perimeter: 27.876 km
+Geometry: Polygon
+Validity: True
+Recovered validated footprint count: 6
+
+FOOTPRINT SUMMARY
+ incident_id footprint_type  observations  alpha_radius_m  area_km2  perimeter_km  polygon_components  repair_area_change_pct
+CLUSTER-0001     historical          4197        488.1240  186.1834      174.7840                  19                     0.0
+CLUSTER-0001    operational           261       1059.2513   46.3125       39.3338                   2                     0.0
+CLUSTER-0007     historical          2800        383.3602   83.6501      117.7443                  20                     0.0
+CLUSTER-0007    operational           213        901.9927   34.0169       31.6295                   1                     0.0
+CLUSTER-0008     historical          1800        411.2240   59.8353       76.5036                  13                     0.0
+CLUSTER-0008    operational           222        873.9836   27.6333       27.8762                   1                     0.0
+
+ALL SIX FOOTPRINTS GENERATED SUCCESSFULLY
+Cell 138 elapsed: 2.49s
+
+=== Executing original index 139 ===
+Cell 139 elapsed: 1.74s
+
+=== Executing original index 140 ===
+Saved and validated 3 geometries: C:\Users\yanis\Desktop\track2_earthwatch\data\ml\recovery\thermosense_amse\short_history\incidents\footprints\historical_fire_footprints.geojson
+Saved and validated 3 geometries: C:\Users\yanis\Desktop\track2_earthwatch\data\ml\recovery\thermosense_amse\short_history\incidents\footprints\operational_fire_footprints.geojson
+
+ALL GEOJSON EXPORT TESTS PASSED
+Cell 140 elapsed: 0.13s
+
+=== Executing original index 141 ===
+THERMOSENSE DEMONSTRATION
+Reference region: CLUSTER-0001
+Centre: 36.7201 4.29934
+Observations: 261
+Start: 2026-11-30 17:59:56+00:00
+End: 2026-11-30 23:59:56+00:00
+
+RAW SAMPLE
+             id      lat     lon  frp_mw                     as_of
+FIRMS-KAB-01669 36.72763 4.29608  108.71 2026-11-30 18:02:40+00:00
+FIRMS-KAB-03634 36.72979 4.29547  157.55 2026-11-30 18:09:07+00:00
+FIRMS-KAB-00961 36.70104 4.29088  298.18 2026-11-30 18:12:37+00:00
+FIRMS-KAB-01966 36.71218 4.33586  152.07 2026-11-30 18:14:34+00:00
+FIRMS-KAB-00438 36.70789 4.31609  145.90 2026-11-30 18:15:37+00:00
+FIRMS-KAB-03910 36.69811 4.30815  154.83 2026-11-30 18:18:15+00:00
+FIRMS-KAB-03501 36.69114 4.29564  130.07 2026-11-30 18:23:19+00:00
+FIRMS-KAB-00893 36.74383 4.30978  153.28 2026-11-30 18:24:42+00:00
+FIRMS-KAB-01868 36.72609 4.31204     NaN 2026-11-30 18:26:53+00:00
+FIRMS-KAB-01476 36.71866 4.33237   90.36 2026-11-30 18:27:00+00:00
+Cell 141 elapsed: 0.17s
+
+=== Executing original index 144 ===
+Running short_history expert on 261 observations
+
+AI CLASSIFICATION COMPLETED
+
+Decision distribution:
+decision
+FIRE_CANDIDATE    135
+UNCERTAIN         117
+LOW_FIRE_SCORE      9
+Name: count, dtype: int64
+
+Specialist distribution:
+selected_expert
+short_history    261
+Name: count, dtype: int64
+
+Inference duration: 0.0291 seconds
+
+CLASSIFICATION OUTPUT VERIFIED
+Valid neighbour pairs: 10693
+Core observations: 258
+Clusters discovered: 1
+
+ST-DBSCAN COMPLETED
+Clusters: 1
+Clustered observations: 261
+Isolated observations: 0
+
+CLUSTER INTELLIGENCE
+ demo_cluster  detections  mean_fire_score  median_frp  candidate_fraction  geometry_candidate
+            0         261           0.6922     132.505              0.5172                True
+
+Clustering duration: 0.0441 seconds
+
+READY FOR ADAPTIVE ALPHA SHAPE
+Cell 144 elapsed: 0.08s
+
+=== Executing original index 145 ===
+Generating Alpha Shape for cluster 0
+Geometry repair area change: 0.0 %
+
+GEOMETRY RESULTS
+Observations: 261
+Geometry: MultiPolygon
+Area: 46.312 km²
+Perimeter: 39.334 km
+Adaptive radius: 1059.25 m
+Valid: True
+
+GENERATED FOOTPRINTS: 1
+Geometry generation duration: 0.1025 seconds
+
+FOOTPRINT SUMMARY
+ cluster  candidate_fraction  unique_points  median_neighbor_spacing_m  alpha_radius_m  total_triangles  retained_triangles  area_km2  perimeter_km  polygon_components  repair_area_change_pct  max_observation_distance_m  observations                first_seen                 last_seen
+       0              0.5172            261                   353.0837        1059.251              510                 489   46.3125       39.3339                   2                     0.0                         0.0           261 2026-11-30T18:02:40+00:00 2026-11-30T23:59:56+00:00
+
+ALPHA SHAPE RECONSTRUCTION COMPLETED
+Cell 145 elapsed: 0.11s
+
+=== Executing original index 146 ===
+C:\Users\yanis\Desktop\track2_earthwatch\.venv\Lib\site-packages\folium\raster_layers.py:130: UserWarning: CartoDB tiles now require an API key. Please provide one to continue using the tiles. You can request the key at https://carto.com/basemaps/apikey/.
+  tiles = tiles.build_url(fill_subdomain=False, scale_factor="{r}")  # type: ignore
+                                   stage  observations  elapsed_seconds  observations_per_second
+                   fresh model inference           261         0.029134              8958.635795
+ST-DBSCAN clustering and cluster summary           261         0.044067              5922.812825
+ alpha footprint and topology validation           261         0.102524              2545.750353
+Regression deviations: ['demo_candidate_fraction', 'organizer_decisions/FIRE_CANDIDATE', 'organizer_decisions/UNCERTAIN', 'organizer_decisions/LOW_FIRE_SCORE', 'demo_decisions/FIRE_CANDIDATE', 'demo_decisions/UNCERTAIN', 'demo_decisions/LOW_FIRE_SCORE']
+Cell 146 elapsed: 1.63s
+
+=== Executing original index 72 ===
+Training: (99538, 89)
+Validation: (37117, 88)
+Input features: 12
+
+Chronological blocks:
+target      0     1
+block              
+0       25920  5104
+1       12967  2211
+2       14572  5080
+3       14620  4678
+4       11824  2562
+
+DATASET READY
+Cell 72 elapsed: 2.30s
+
+=== Executing original index 73 ===
+SHORT-HISTORY TRAINING ENGINE READY
+Cell 73 elapsed: 0.00s
+
+=== Executing original index 74 ===
+
+============================================================
+SHORT-HISTORY EXPERT — FOLD 1
+Training: 28798
+Prediction: 15178
+Reusing saved CatBoostClassifier fit 1a72a83935
+Reusing saved XGBClassifier fit 6b21c762bc
+Reusing saved LGBMClassifier fit 97aceea95b
+short_history_catboost: AUC=0.7928 AP=0.4748
+short_history_xgboost: AUC=0.7808 AP=0.4595
+short_history_lightgbm: AUC=0.7864 AP=0.4636
+
+============================================================
+SHORT-HISTORY EXPERT — FOLD 2
+Training: 43821
+Prediction: 19652
+Reusing saved CatBoostClassifier fit 593165dc74
+Reusing saved XGBClassifier fit 1b889e09b8
+Reusing saved LGBMClassifier fit 80f3cc39fd
+short_history_catboost: AUC=0.8529 AP=0.7687
+short_history_xgboost: AUC=0.8518 AP=0.7746
+short_history_lightgbm: AUC=0.8537 AP=0.7788
+
+============================================================
+SHORT-HISTORY EXPERT — FOLD 3
+Training: 63946
+Prediction: 19298
+Reusing saved CatBoostClassifier fit c79ea4e787
+Reusing saved XGBClassifier fit 53b904b9af
+Reusing saved LGBMClassifier fit cfebef60dc
+short_history_catboost: AUC=0.8628 AP=0.7864
+short_history_xgboost: AUC=0.8573 AP=0.7816
+short_history_lightgbm: AUC=0.8591 AP=0.7830
+
+============================================================
+SHORT-HISTORY EXPERT — FOLD 4
+Training: 83465
+Prediction: 14386
+Reusing saved CatBoostClassifier fit 7c36c2fbd6
+Reusing saved XGBClassifier fit b5ab7faaee
+Reusing saved LGBMClassifier fit 908a65a5c6
+short_history_catboost: AUC=0.7641 AP=0.5138
+short_history_xgboost: AUC=0.7649 AP=0.5163
+short_history_lightgbm: AUC=0.7638 AP=0.5160
+
+BASE OOF PREDICTIONS VERIFIED
+Cell 74 elapsed: 2.35s
+
+=== Executing original index 75 ===
+Reusing saved Pipeline fit d18cc96945
+
+META FOLD 3
+ROC-AUC: 0.8613964337537116
+Average precision: 0.7852107779131394
+Log loss: 0.3389216703046381
+Reusing saved Pipeline fit 2b3eeecc0f
+
+META FOLD 4
+ROC-AUC: 0.764027655417632
+Average precision: 0.5162891886941773
+Log loss: 0.3891791080691617
+Reusing saved Pipeline fit 1d1ac73f7c
+
+SHORT-HISTORY META-CLASSIFIER READY
+Cell 75 elapsed: 0.10s
+
+=== Executing original index 76 ===
+Reusing saved CatBoostClassifier fit 05686901e5
+Reusing saved XGBClassifier fit 09d2fb51b8
+Reusing saved LGBMClassifier fit 567d8ec107
+FINAL SHORT-HISTORY EXPERT TRAINED
+Cell 76 elapsed: 0.78s
+
+=== Executing original index 77 ===
+SHORT-HISTORY EXPERT — VALIDATION RESULTS
+
+                 precision    recall  f1-score   support
+
+     Stationary       0.86      0.98      0.91     31090
+Vegetation fire       0.57      0.15      0.24      6027
+
+       accuracy                           0.84     37117
+      macro avg       0.71      0.56      0.58     37117
+   weighted avg       0.81      0.84      0.80     37117
+
+Confusion matrix:
+[[30395   695]
+ [ 5113   914]]
+
+SHORT-HISTORY MODEL COMPARISON
+                 model  accuracy  vegetation_f1  roc_auc  average_precision  precision_at_75_recall  log_loss
+Short-history CatBoost    0.7222         0.4076   0.7263             0.3905                  0.2649    0.5453
+ Short-history XGBoost    0.7268         0.4046   0.7249             0.3904                  0.2611    0.5436
+Short-history LightGBM    0.7257         0.4063   0.7252             0.3908                  0.2611    0.5445
+Short-history Stacking    0.8435         0.2394   0.7260             0.3916                  0.2642    0.3957
+
+ALL SHORT-HISTORY ARTIFACTS SAVED
+Cell 77 elapsed: 0.12s
+
+=== Executing original index 78 ===
+Cell 78 elapsed: 0.21s
+
+=== Executing original index 80 ===
+Historical training: 83465
+Organizer observations: 15000
+Domain dataset: (98465, 12)
+Internal evaluation: 14386
+Spatial groups: 2383
+Cell 80 elapsed: 0.19s
+
+=== Executing original index 81 ===
+Reusing saved CatBoostClassifier fit 6b234ada01
+Domain fold 1: AUC=0.9965
+Reusing saved CatBoostClassifier fit f387327d24
+Domain fold 2: AUC=0.9939
+Reusing saved CatBoostClassifier fit af56e115ad
+Domain fold 3: AUC=0.9722
+Reusing saved CatBoostClassifier fit 6a55988a63
+Domain fold 4: AUC=0.9970
+
+GLOBAL DOMAIN ROC-AUC
+0.990328746580403
+
+DOMAIN SHIFT FEATURE IMPORTANCE
+sc_persistence_fraction    21.976
+frp_mw                     20.642
+confidence_level           17.153
+daynight                    7.041
+tree_fraction_9             5.512
+sensor                      5.361
+land_cover                  5.235
+sc_active_0_24h             4.883
+sc_active_bins_72h          4.655
+crop_fraction_9             4.213
+sc_active_48_72h            2.060
+sc_active_24_48h            1.271
+dtype: float64
+Cell 81 elapsed: 1.00s
+
+=== Executing original index 82 ===
+DOMAIN WEIGHT DISTRIBUTION
+count    83465.000000
+mean         1.000000
+std          1.702651
+min          0.778435
+1%           0.778435
+25%          0.778435
+50%          0.778435
+75%          0.778435
+99%          8.882804
+max         19.460869
+Name: domain_weight, dtype: float64
+
+Actual training samples: 83465
+Effective sample size: 21407
+ESS percentage: 25.65
+
+WEIGHTS BY CLASS
+                             count   mean    std  ...    50%    75%     max
+label                                             ...                      
+Presumed vegetation fire   16825.0  1.690  3.447  ...  0.778  0.778  19.461
+Stationary thermal source  66640.0  0.826  0.693  ...  0.778  0.778  19.461
+
+[2 rows x 8 columns]
+Cell 82 elapsed: 0.18s
+
+=== Executing original index 83 ===
+Reusing saved CatBoostClassifier fit 7c36c2fbd6
+SHAE-DA0 training completed
+Reusing saved CatBoostClassifier fit 2ff5599b7e
+SHAE-DA50 training completed
+Reusing saved CatBoostClassifier fit 8fb5425c84
+SHAE-DA100 training completed
+
+DOMAIN ADAPTATION COMPARISON
+     model  accuracy  precision  recall  vegetation_f1  roc_auc  average_precision  precision_at_75_recall  log_loss
+  SHAE-DA0    0.7717     0.4022  0.5796         0.4749   0.7641             0.5138                  0.3111    0.4902
+ SHAE-DA50    0.8120     0.4708  0.4461         0.4581   0.7637             0.5144                  0.3129    0.4320
+SHAE-DA100    0.8407     0.5920  0.3404         0.4322   0.7639             0.5134                  0.3112    0.4022
+Cell 83 elapsed: 0.27s
+
+=== Executing original index 84 ===
+Cell 84 elapsed: 0.18s
+
+=== Executing original index 85 ===
+Internal predictions: (33684, 3)
+External predictions: (37117, 3)
+
+SPECIALIST PREDICTIONS ALIGNED
+Cell 85 elapsed: 0.52s
+
+=== Executing original index 86 ===
+Gating dataset: (73848, 16)
+
+Records by specialist:
+expert
+thermal          33684
+short_history    25265
+geographical     14899
+Name: count, dtype: int64
+
+Average observed loss:
+expert
+geographical     0.479206
+short_history    0.350566
+thermal          0.477941
+Name: observed_loss, dtype: float64
+
+ORGANIZER SPECIALIST ELIGIBILITY
+                   sum    mean
+short_history  12417.0  0.8278
+geographical   10905.0  0.7270
+thermal        15000.0  1.0000
+Cell 86 elapsed: 0.09s
+
+=== Executing original index 87 ===
+Reusing saved CatBoostRegressor fit 0834dcdf49
+
+LIMITED-CONTEXT GATE TRAINED
+Cell 87 elapsed: 0.04s
+
+=== Executing original index 88 ===
+ROUTING ENGINE READY
+Cell 88 elapsed: 0.10s
+
+=== Executing original index 89 ===
+INTERNAL LIMITED-CONTEXT EVALUATION
+             model  accuracy  precision  recall  vegetation_f1  roc_auc  average_precision  precision_at_75_recall  log_loss
+ Limited AMSE Hard    0.8517     0.7086  0.2838         0.4052   0.8112             0.5604                  0.3655    0.3638
+Limited AMSE Top-2    0.8530     0.7566  0.2572         0.3839   0.8004             0.5590                  0.3434    0.3675
+    Fixed priority    0.8494     0.7093  0.2619         0.3826   0.7669             0.5256                  0.3177    0.3849
+      geographical    0.8420     0.6977  0.1991         0.3097   0.7837             0.5215                  0.3211    0.3807
+Eligible averaging    0.8484     0.7664  0.2139         0.3345   0.7748             0.5175                  0.3005    0.3841
+     short_history    0.8482     0.7283  0.2354         0.3558   0.7640             0.5163                  0.3113    0.3892
+           thermal    0.8216     0.4963  0.1319         0.2084   0.6613             0.3269                  0.2297    0.4465
+
+AVERAGE EXPERT WEIGHTS
+short_history    0.392657
+geographical     0.205462
+thermal          0.401881
+dtype: float64
+Cell 89 elapsed: 0.11s
+
+=== Executing original index 90 ===
+Reusing saved CatBoostRegressor fit 3d58912ba7
+EXTERNAL LIMITED-CONTEXT EVALUATION
+             model  accuracy  precision  recall  vegetation_f1  roc_auc  average_precision  precision_at_75_recall  log_loss
+    Fixed priority    0.8383     0.5053  0.1901         0.2763   0.7236             0.3930                  0.2571    0.4004
+     short_history    0.8435     0.5681  0.1517         0.2394   0.7260             0.3916                  0.2642    0.3957
+Limited AMSE Top-2    0.8355     0.4816  0.1691         0.2503   0.7159             0.3698                  0.2437    0.4037
+ Limited AMSE Hard    0.8240     0.4180  0.2135         0.2827   0.7055             0.3678                  0.2307    0.4137
+Eligible averaging    0.8377     0.5009  0.1409         0.2199   0.7087             0.3425                  0.2362    0.4072
+      geographical    0.8187     0.3584  0.1472         0.2087   0.6720             0.3044                  0.2164    0.4288
+           thermal    0.8201     0.2864  0.0725         0.1157   0.6095             0.2282                  0.1902    0.4506
+
+AVERAGE EXPERT WEIGHTS
+short_history    0.368134
+geographical     0.239049
+thermal          0.392817
+dtype: float64
+
+LIMITED-CONTEXT GATE SAVED
+Cell 90 elapsed: 0.62s
+
+=== Executing original index 91 ===
+Cell 91 elapsed: 0.43s
+
+=== Executing original index 93 ===
+Fold 2: train=43821, validation=19652
+Fold 3: train=63946, validation=19298
+
+OPTIMIZATION DATA READY
+Cell 93 elapsed: 0.16s
+
+=== Executing original index 94 ===
+OPTUNA OBJECTIVE READY
+Cell 94 elapsed: 0.00s
+
+=== Executing original index 95 ===
+Reusing saved CatBoostClassifier fit 66df5df008
+Reusing saved CatBoostClassifier fit b15c1c2961
+Trial 00 | AP=0.7722 | AUC=0.8563 | depth=6 | iterations=350
+Reusing saved CatBoostClassifier fit 341009557a
+Reusing saved CatBoostClassifier fit 1bc81cae00
+Trial 01 | AP=0.7542 | AUC=0.8424 | depth=10 | iterations=500
+Reusing saved CatBoostClassifier fit dee0ddd29c
+Reusing saved CatBoostClassifier fit 5d9537bb5d
+Trial 02 | AP=0.7739 | AUC=0.8536 | depth=4 | iterations=800
+Reusing saved CatBoostClassifier fit 97a91bd8c8
+Reusing saved CatBoostClassifier fit b2d043de62
+Trial 03 | AP=0.7771 | AUC=0.8571 | depth=6 | iterations=550
+Reusing saved CatBoostClassifier fit f3c28cc222
+Reusing saved CatBoostClassifier fit f3746b667f
+Trial 04 | AP=0.7811 | AUC=0.8605 | depth=8 | iterations=650
+Reusing saved CatBoostClassifier fit 36d91a6e86
+Reusing saved CatBoostClassifier fit 0bcf92cd1f
+Trial 05 | AP=0.7834 | AUC=0.8612 | depth=4 | iterations=450
+Reusing saved CatBoostClassifier fit a94f48cf29
+Reusing saved CatBoostClassifier fit 44f37785e2
+Trial 06 | AP=0.7769 | AUC=0.8593 | depth=6 | iterations=750
+Reusing saved CatBoostClassifier fit 5161cfdc28
+Reusing saved CatBoostClassifier fit 2fdb576073
+Trial 07 | AP=0.7518 | AUC=0.8435 | depth=10 | iterations=700
+Reusing saved CatBoostClassifier fit 4f08b3fb42
+Reusing saved CatBoostClassifier fit 30bdc7392d
+Trial 08 | AP=0.7862 | AUC=0.8620 | depth=5 | iterations=500
+Reusing saved CatBoostClassifier fit 2b4f7cc959
+Reusing saved CatBoostClassifier fit e701b004bc
+Trial 09 | AP=0.7698 | AUC=0.8537 | depth=9 | iterations=250
+
+BEST HYPERPARAMETERS
+iterations: 500
+depth: 5
+learning_rate: 0.05233441117708831
+l2_leaf_reg: 1.6149614799999181
+random_strength: 1.4625327121207685
+bagging_temperature: 0.22365193103931247
+balance_power: 0.0
+
+Best mean AP: 0.7862408242936728
+Corresponding mean AUC: 0.8620362911665616
+
+Reference mean AP: 0.7722082001872443
+Cell 95 elapsed: 2.97s
+
+=== Executing original index 96 ===
+Cell 96 elapsed: 0.15s
+
+=== Executing original index 97 ===
+Reusing saved CatBoostClassifier fit dc63e63304
+Reusing saved CatBoostClassifier fit 12fae20c98
+HYPERPARAMETER OPTIMIZATION RESULTS
+
+         model  accuracy  precision  recall  vegetation_f1  roc_auc  average_precision  precision_at_75_recall
+SHAE Reference    0.7725     0.4029  0.5761         0.4742   0.7637             0.5138                  0.3125
+SHAE Optimized    0.8483     0.7241  0.2397         0.3601   0.7640             0.5146                  0.3087
+Cell 97 elapsed: 0.29s
+
+=== Executing original index 98 ===
+Reusing saved CatBoostClassifier fit 4099b76be4
+
+REFERENCE MODEL TRAINED
+ROC-AUC: 0.7263379977193869
+Average precision: 0.3913852080155667
+Reusing saved CatBoostClassifier fit 36b2b74a83
+
+OPTIMIZED MODEL TRAINED
+ROC-AUC: 0.7266568320759648
+Average precision: 0.39127213930483185
+
+FINAL CANDIDATES READY
+Cell 98 elapsed: 0.30s
+
+=== Executing original index 99 ===
+FINAL LIMITED-CONTEXT MODEL COMPARISON
+
+             model  accuracy_at_05  roc_auc  average_precision  precision_at_75_recall  actual_recall  threshold  log_loss
+    SHAE Optimized          0.8434   0.7267             0.3913                  0.2670         0.7501     0.1275    0.3951
+    SHAE Reference          0.7225   0.7263             0.3914                  0.2653         0.7501     0.3739    0.5453
+     SHAE Stacking          0.8435   0.7260             0.3916                  0.2642         0.7501     0.1280    0.3957
+Priority Optimized          0.8384   0.7235             0.3919                  0.2590         0.7506     0.1301    0.4001
+ Priority Stacking          0.8383   0.7236             0.3930                  0.2571         0.7503     0.1301    0.4004
+Priority Reference          0.7452   0.7027             0.3800                  0.2487         0.7501     0.2516    0.5100
+
+SELECTED DEPLOYMENT POLICY:
+Priority Optimized
+Cell 99 elapsed: 0.29s
+
+=== Executing original index 100 ===
+
+OPERATIONAL THRESHOLDS
+Lower threshold: 0.13005080244544004
+Upper threshold: 0.7120314733377593
+
+LOWER THRESHOLD METRICS
+Precision: 0.2590175197526623
+Recall: 0.750622200099552
+
+UPPER THRESHOLD METRICS
+Precision: 0.7004264392324094
+Recall: 0.10900945744151319
+Support: 938
+
+DECISION DISTRIBUTION
+col_0            FIRE_CANDIDATE  LOW_FIRE_SCORE  UNCERTAIN    All
+row_0                                                            
+Stationary                  281           18148      12661  31090
+Vegetation fire             657            1503       3867   6027
+All                         938           19651      16528  37117
+
+DEPLOYMENT CONFIGURATION SAVED
+Cell 100 elapsed: 0.07s
+
+=== Executing original index 101 ===
+Cell 101 elapsed: 0.20s
+
+=== Executing original index 102 ===
+Recovered policy: Priority Optimized
+FINAL TEST DATASET
+Shape: (40163, 88)
+
+Temporal coverage:
+Start: 2024-08-01 00:57:00+00:00
+End: 2024-12-31 20:43:00+00:00
+
+Class distribution:
+label
+Stationary thermal source    33825
+Presumed vegetation fire      6338
+Name: count, dtype: int64
+
+FROZEN THRESHOLDS
+Low: 0.13005080244544004
+High: 0.7120314733377593
+
+TEST DATASET VERIFIED
+Cell 102 elapsed: 0.25s
+
+=== Executing original index 103 ===
+C:\Program Files\Odoo 19.0.20261014\python\Lib\pickle.py:1710: UserWarning: [18:03:15] WARNING: C:\actions-runner\_work\xgboost\xgboost\src\data\../common/error_msg.h:82: If you are loading a serialized model (like pickle in Python, RDS in R) or
+configuration generated by an older version of XGBoost, please export the model by calling
+`Booster.save_model` from that version first, then load it back in current version. See:
+
+    https://xgboost.readthedocs.io/en/stable/tutorials/saving_model.html
+
+for more details about differences between saving model and serializing.
+
+  setstate(state)
+C:\Users\yanis\Desktop\track2_earthwatch\.venv\Lib\site-packages\sklearn\base.py:442: InconsistentVersionWarning: Trying to unpickle estimator LabelEncoder from version 1.6.1 when using version 1.7.2. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+  warnings.warn(
+C:\Users\yanis\Desktop\track2_earthwatch\.venv\Lib\site-packages\sklearn\base.py:442: InconsistentVersionWarning: Trying to unpickle estimator StandardScaler from version 1.6.1 when using version 1.7.2. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+  warnings.warn(
+C:\Users\yanis\Desktop\track2_earthwatch\.venv\Lib\site-packages\sklearn\base.py:442: InconsistentVersionWarning: Trying to unpickle estimator LogisticRegression from version 1.6.1 when using version 1.7.2. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+  warnings.warn(
+C:\Users\yanis\Desktop\track2_earthwatch\.venv\Lib\site-packages\sklearn\base.py:442: InconsistentVersionWarning: Trying to unpickle estimator Pipeline from version 1.6.1 when using version 1.7.2. This might lead to breaking code or invalid results. Use at your own risk. For more info please refer to:
+https://scikit-learn.org/stable/model_persistence.html#security-maintainability-limitations
+  warnings.warn(
+GEOGRAPHICAL EXPERT LOADED
+THERMAL EXPERT LOADED
+
+ALL DEPLOYMENT MODELS LOADED
+Cell 103 elapsed: 0.16s
+
+=== Executing original index 104 ===
+short_history: 30649 observations
+geographical: 4140 observations
+thermal: 5374 observations
+
+FINAL TEST INFERENCE COMPLETED
+
+ROUTING DISTRIBUTION
+short_history    30649
+thermal           5374
+geographical      4140
+Name: count, dtype: int64
+
+SCORE DISTRIBUTION
+count    40163.000000
+mean         0.201264
+std          0.199670
+min          0.002407
+25%          0.063923
+50%          0.122245
+75%          0.265856
+max          0.999897
+dtype: float64
+Cell 104 elapsed: 0.32s
+
+=== Executing original index 105 ===
+THERMOSENSE — FINAL TEST RESULTS
+
+ROC-AUC: 0.7197699093001141
+Average precision: 0.43814805896470593
+Log loss: 0.3958949907577605
+Brier score: 0.12102100909523178
+
+FINAL TEST OPERATING POINTS
+operating_point  threshold  accuracy  precision  recall  vegetation_f1   TP    FP    TN   FN
+        Default     0.5000    0.8427     0.5032  0.2712         0.3525 1719  1697 32128 4619
+      Sensitive     0.1301    0.5953     0.2412  0.7288         0.3624 4619 14533 19292 1719
+ High precision     0.7120    0.8623     0.7460  0.1928         0.3064 1222   416 33409 5116
+
+FINAL TEST DECISION DISTRIBUTION
+col_0            FIRE_CANDIDATE  LOW_FIRE_SCORE  UNCERTAIN    All
+row_0                                                            
+Stationary                  416           19292      14117  33825
+Vegetation fire            1222            1719       3397   6338
+All                        1638           21011      17514  40163
+
+FINAL TEST RESULTS SAVED
+Cell 105 elapsed: 0.11s
+
+=== Executing original index 106 ===
+Original strict test samples: 4548
+
+STRICT TEST RESULTS
+ROC-AUC: 0.7497380529868647
+Average precision: 0.5631013725421875
+
+Sensitive threshold report:
+                 precision    recall  f1-score   support
+
+     Stationary       0.85      0.78      0.81      3532
+Vegetation fire       0.41      0.51      0.45      1016
+
+       accuracy                           0.72      4548
+      macro avg       0.63      0.65      0.63      4548
+   weighted avg       0.75      0.72      0.73      4548
+
+Cell 106 elapsed: 0.01s
+
+=== Executing original index 107 ===
+Cell 107 elapsed: 0.17s
+
+=== Executing original index 108 ===
+ORGANIZER DATASET
+Shape: (15000, 87)
+
+Temporal coverage:
+Start: 2026-11-26 23:07:30+00:00
+End: 2026-11-30 23:59:56+00:00
+
+SPECIALIST ELIGIBILITY
+                   sum    mean
+short_history  12417.0  0.8278
+geographical   10905.0  0.7270
+thermal        15000.0  1.0000
+
+ORGANIZER DATASET READY
+Cell 108 elapsed: 0.08s
+
+=== Executing original index 109 ===
+
+Processing SHORT_HISTORY expert
+Observations: 12417
+Mean score: 0.7077044925126296
+
+Processing GEOGRAPHICAL expert
+Observations: 1561
+Mean score: 0.7229946012137386
+
+Processing THERMAL expert
+Observations: 1022
+Mean score: 0.3945458988841306
+
+ORGANIZER INFERENCE COMPLETED
+
+ROUTING DISTRIBUTION
+short_history    12417
+geographical      1561
+thermal           1022
+Name: count, dtype: int64
+
+DECISION DISTRIBUTION
+FIRE_CANDIDATE    8641
+UNCERTAIN         5190
+LOW_FIRE_SCORE    1169
+Name: count, dtype: int64
+
+FIRE SCORE DISTRIBUTION
+count    15000.000000
+mean         0.687959
+std          0.329721
+min          0.001947
+25%          0.372258
+50%          0.829221
+75%          0.994582
+max          0.999879
+dtype: float64
+Cell 109 elapsed: 0.12s
+
+=== Executing original index 110 ===
+CLASSIFIED DATASET
+Shape: (15000, 26)
+
+First observations:
+     lat      lon  frp_mw  fire_score selected_expert       decision
+36.60026  4.17102   94.37    0.990563    geographical FIRE_CANDIDATE
+36.59664  4.13725   40.77    0.997809    geographical FIRE_CANDIDATE
+31.83578  8.72944    9.93    0.658239    geographical      UNCERTAIN
+36.88154  6.91136   46.09    0.224528    geographical      UNCERTAIN
+36.61321  4.16072   77.17    0.987500    geographical FIRE_CANDIDATE
+36.62543  4.16721   95.74    0.987746    geographical FIRE_CANDIDATE
+38.40498  0.05445    3.28    0.010265         thermal LOW_FIRE_SCORE
+28.12103  9.63359   42.23    0.845580         thermal FIRE_CANDIDATE
+34.21631 10.79814    4.54    0.576038         thermal      UNCERTAIN
+36.60403  4.14782   52.59    0.987289    geographical FIRE_CANDIDATE
+
+CLASSIFIED DETECTIONS SAVED
+Cell 110 elapsed: 0.31s
+
+=== Executing original index 111 ===
+Cell 111 elapsed: 0.40s
+
+=== Executing original index 112 ===
+Cell 112 elapsed: 0.53s
+
+=== Executing original index 113 ===
+DECISIONS BY SPECIALIST
+decision         FIRE_CANDIDATE  LOW_FIRE_SCORE  UNCERTAIN    All
+selected_expert                                                  
+geographical               1067             331        163   1561
+short_history              7204             361       4852  12417
+thermal                     370             477        175   1022
+All                        8641            1169       5190  15000
+
+FRP STATISTICS BY DECISION
+                 count   mean    std   min    25%    50%    75%     max
+decision                                                               
+FIRE_CANDIDATE  8503.0  73.35  52.87  1.22  37.95  60.02  98.75  421.72
+LOW_FIRE_SCORE  1157.0  29.75  24.72  1.22   7.66  39.07  44.51  298.18
+UNCERTAIN       5105.0  36.87  36.93  1.20   9.16  39.82  46.27  397.97
+
+SCORE STATISTICS BY SPECIALIST
+                   count    mean     std  ...     50%     75%     max
+selected_expert                           ...                        
+geographical      1561.0  0.7230  0.3999  ...  0.9926  0.9977  0.9990
+short_history    12417.0  0.7077  0.3029  ...  0.8158  0.9941  0.9999
+thermal           1022.0  0.3945  0.3794  ...  0.2419  0.8456  0.9349
+
+[3 rows x 8 columns]
+
+SCORE DISTRIBUTION
+Cell 113 elapsed: 0.31s
+
+=== Executing original index 114 ===
+CLUSTERING CONFIGURATION
+Observations: 15000
+Spatial radius: 2000 m
+Temporal radius: 6 h
+Minimum samples: 8
+
+CLUSTERING DATASET READY
+Cell 114 elapsed: 0.01s
+
+=== Executing original index 115 ===
+ST-DBSCAN ENGINE READY
+Cell 115 elapsed: 0.00s
+
+=== Executing original index 116 ===
+Valid neighbour pairs: 6
+Core observations: 6
+Clusters discovered: 2
+Test labels: [ 0  0  0  1  1  1 -1]
+
+SPATIOTEMPORAL CLUSTERING TEST PASSED
+Cell 116 elapsed: 0.01s
+
+=== Executing original index 117 ===
+
+Processing stream: ('baseline', 0)
+Observations: 15000
+Valid neighbour pairs: 886107
+Core observations: 11973
+Clusters discovered: 8
+
+ST-DBSCAN RESULTS
+Total observations: 15000
+Clusters: 8
+Clustered observations: 11997
+Isolated observations: 3003
+
+Clustered percentage: 79.98
+
+LARGEST CLUSTERS
+cluster_id
+CLUSTER-0001    4197
+CLUSTER-0007    2800
+CLUSTER-0008    1800
+CLUSTER-0003     686
+CLUSTER-0005     662
+CLUSTER-0004     645
+CLUSTER-0006     632
+CLUSTER-0002     575
+Name: count, dtype: int64[pyarrow]
+
+ISOLATED OBSERVATION DECISIONS
+decision
+UNCERTAIN         1752
+FIRE_CANDIDATE     759
+LOW_FIRE_SCORE     492
+Name: count, dtype: int64
+
+CLUSTERING ARTIFACT SAVED
+Cell 117 elapsed: 0.39s
+
+=== Executing original index 118 ===
+CLUSTER INTELLIGENCE REPORT
+
+  cluster_id  detections  centroid_lat  centroid_lon  duration_h  active_days  active_time_bins  median_frp  mean_fire_score  candidate_fraction  mean_persistence
+CLUSTER-0001        4197       36.6618        4.2265     96.8739            5                17     101.095           0.9234              0.9078            0.6905
+CLUSTER-0007        2800       36.7947        8.3997     71.9844            3                12      52.135           0.8917              0.8504            0.7763
+CLUSTER-0008        1800       36.0712        1.4789     48.2764            3                 9      37.315           0.7490              0.6850            0.4806
+CLUSTER-0003         686       28.1205        9.6340     95.8639            4                16      43.785           0.4144              0.2653            1.0000
+CLUSTER-0005         662       31.7104        6.0921     95.5864            4                16      43.845           0.4464              0.0000            1.0000
+CLUSTER-0004         645       35.8450       -0.3120     95.7992            4                16      43.900           0.4253              0.2744            1.0000
+CLUSTER-0006         632       31.6812        6.0715     95.7178            4                16      43.940           0.2291              0.0047            1.0000
+CLUSTER-0002         575       36.8810        6.9120     96.1639            5                17      44.110           0.3037              0.1670            1.0000
+
+CLUSTER REPORT SAVED
+Cell 118 elapsed: 0.03s
+
+=== Executing original index 119 ===
+Cell 119 elapsed: 0.50s
+
+=== Executing original index 120 ===
+Cell 120 elapsed: 0.91s
+
+=== Executing original index 121 ===
+INCIDENT FEATURE ENGINE READY
+Cell 121 elapsed: 0.00s
+
+=== Executing original index 122 ===
+INCIDENT INTELLIGENCE REPORT
+
+  cluster_id  detections  radius_p90_m  centroid_displacement_m  centroid_trajectory_m  mean_persistence  candidate_fraction  vegetation_fraction_known  crop_fraction_known  land_cover_availability  last_seen_age_h  recent_detections_6h
+CLUSTER-0001        4197      9360.742                18430.040              18603.817             0.690               0.908                      0.931                0.159                      1.0            0.000                   261
+CLUSTER-0007        2800      4894.860                 8289.137               8474.243             0.776               0.850                      0.925                0.077                      1.0            0.012                   213
+CLUSTER-0008        1800      4067.244                 5882.575               6031.770             0.481               0.685                        NaN                  NaN                      0.0            0.094                   222
+CLUSTER-0003         686       153.369                   24.543                356.716             1.000               0.265                        NaN                  NaN                      0.0            0.101                    48
+CLUSTER-0005         662       153.018                    2.920                278.103             1.000               0.000                      0.000                0.000                      1.0            0.300                    47
+CLUSTER-0004         645       149.390                   26.993                394.135             1.000               0.274                        NaN                  NaN                      0.0            0.116                    38
+CLUSTER-0006         632       151.534                   14.601                323.913             1.000               0.005                      0.008                0.000                      1.0            0.002                    43
+CLUSTER-0002         575       153.683                   27.600                309.240             1.000               0.167                      0.226                0.000                      1.0            0.424                    38
+
+SNAPSHOT TIME: 2026-11-30 23:59:56+00:00
+
+INCIDENT FEATURES GENERATED
+Cell 122 elapsed: 0.10s
+
+=== Executing original index 123 ===
+INCIDENT CLASSIFICATION RESULTS
+
+  cluster_id  detections  radius_p90_m  centroid_displacement_m  mean_persistence           incident_decision    recency_status
+CLUSTER-0001        4197      9360.742                18430.040             0.690   VEGETATION_FIRE_CANDIDATE RECENTLY_OBSERVED
+CLUSTER-0007        2800      4894.860                 8289.137             0.776   VEGETATION_FIRE_CANDIDATE RECENTLY_OBSERVED
+CLUSTER-0008        1800      4067.244                 5882.575             0.481   VEGETATION_FIRE_CANDIDATE RECENTLY_OBSERVED
+CLUSTER-0003         686       153.369                   24.543             1.000 STATIONARY_SOURCE_CANDIDATE RECENTLY_OBSERVED
+CLUSTER-0005         662       153.018                    2.920             1.000 STATIONARY_SOURCE_CANDIDATE RECENTLY_OBSERVED
+CLUSTER-0004         645       149.390                   26.993             1.000 STATIONARY_SOURCE_CANDIDATE RECENTLY_OBSERVED
+CLUSTER-0006         632       151.534                   14.601             1.000 STATIONARY_SOURCE_CANDIDATE RECENTLY_OBSERVED
+CLUSTER-0002         575       153.683                   27.600             1.000 STATIONARY_SOURCE_CANDIDATE RECENTLY_OBSERVED
+
+EXPLAINABLE DECISIONS
+
+ CLUSTER-0001
+Decision: VEGETATION_FIRE_CANDIDATE
+Evidence: MULTI_DAY_ACTIVITY | EXTENSIVE_THERMAL_ACTIVITY | HIGH_AI_CANDIDATE_FRACTION
+
+ CLUSTER-0007
+Decision: VEGETATION_FIRE_CANDIDATE
+Evidence: MULTI_DAY_ACTIVITY | EXTENSIVE_THERMAL_ACTIVITY | HIGH_AI_CANDIDATE_FRACTION
+
+ CLUSTER-0008
+Decision: VEGETATION_FIRE_CANDIDATE
+Evidence: MULTI_DAY_ACTIVITY | EXTENSIVE_THERMAL_ACTIVITY | HIGH_AI_CANDIDATE_FRACTION | LIMITED_LAND_COVER_INFORMATION
+
+ CLUSTER-0003
+Decision: STATIONARY_SOURCE_CANDIDATE
+Evidence: COMPACT_THERMAL_EXTENT | LIMITED_CENTROID_MOVEMENT | PERSISTENT_THERMAL_ACTIVITY | MULTI_DAY_ACTIVITY | LIMITED_LAND_COVER_INFORMATION
+
+ CLUSTER-0005
+Decision: STATIONARY_SOURCE_CANDIDATE
+Evidence: COMPACT_THERMAL_EXTENT | LIMITED_CENTROID_MOVEMENT | PERSISTENT_THERMAL_ACTIVITY | MULTI_DAY_ACTIVITY
+
+ CLUSTER-0004
+Decision: STATIONARY_SOURCE_CANDIDATE
+Evidence: COMPACT_THERMAL_EXTENT | LIMITED_CENTROID_MOVEMENT | PERSISTENT_THERMAL_ACTIVITY | MULTI_DAY_ACTIVITY | LIMITED_LAND_COVER_INFORMATION
+
+ CLUSTER-0006
+Decision: STATIONARY_SOURCE_CANDIDATE
+Evidence: COMPACT_THERMAL_EXTENT | LIMITED_CENTROID_MOVEMENT | PERSISTENT_THERMAL_ACTIVITY | MULTI_DAY_ACTIVITY
+
+ CLUSTER-0002
+Decision: STATIONARY_SOURCE_CANDIDATE
+Evidence: COMPACT_THERMAL_EXTENT | LIMITED_CENTROID_MOVEMENT | PERSISTENT_THERMAL_ACTIVITY | MULTI_DAY_ACTIVITY
+
+INCIDENT TYPE DISTRIBUTION
+incident_decision
+STATIONARY_SOURCE_CANDIDATE    5
+VEGETATION_FIRE_CANDIDATE      3
+Name: count, dtype: int64
+Cell 123 elapsed: 0.03s
+
+=== Executing original index 124 ===
+Cell 124 elapsed: 0.43s
+
+=== Executing original index 125 ===
+ALL INCIDENT INTELLIGENCE ARTIFACTS SAVED
+Cell 125 elapsed: 0.03s
+
+=== Executing original index 127 ===
+TOTAL EONET EVENTS: 5000
+WILDFIRE EVENTS: 1288
+
+VALID WILDFIRE GEOMETRIES: 1273
+Invalid geometries: 0
+Future geometries excluded: 15
+
+EONET DATASET READY
+Cell 127 elapsed: 0.70s
+
+=== Executing original index 128 ===
+EONET MATCHING ENGINE READY
+Cell 128 elapsed: 0.00s
+
+=== Executing original index 129 ===
+ALL FOUR EONET MATCHING TESTS PASSED
+Cell 129 elapsed: 0.01s
+
+=== Executing original index 130 ===
+
+Processing: CLUSTER-0001
+Matching geometries: 1
+
+Processing: CLUSTER-0002
+Matching geometries: 2
+
+Processing: CLUSTER-0003
+Matching geometries: 3
+
+Processing: CLUSTER-0004
+Matching geometries: 1
+
+Processing: CLUSTER-0005
+Matching geometries: 8
+
+Processing: CLUSTER-0006
+Matching geometries: 8
+
+Processing: CLUSTER-0007
+Matching geometries: 1
+
+Processing: CLUSTER-0008
+Matching geometries: 5
+
+EONET EVIDENCE MATCHES
+  cluster_id    event_id                 event_title  distance_m  temporal_gap_h   match_status
+CLUSTER-0008 EONET_10526  Wildfires Event Sector 527   11280.276          36.983 POSSIBLE_MATCH
+CLUSTER-0005 EONET_10905  Wildfires Event Sector 906   12840.162           2.474 POSSIBLE_MATCH
+CLUSTER-0006 EONET_10905  Wildfires Event Sector 906   15306.052          20.917 POSSIBLE_MATCH
+CLUSTER-0008 EONET_10716  Wildfires Event Sector 717   16911.230           2.469 POSSIBLE_MATCH
+CLUSTER-0003 EONET_13443 Wildfires Event Sector 3444   20885.582          24.624 POSSIBLE_MATCH
+CLUSTER-0005 EONET_12359 Wildfires Event Sector 2360   22598.283          44.474 POSSIBLE_MATCH
+CLUSTER-0006 EONET_12359 Wildfires Event Sector 2360   24057.386           9.239 POSSIBLE_MATCH
+CLUSTER-0001 EONET_14807 Wildfires Event Sector 4808   25562.529          36.293 POSSIBLE_MATCH
+CLUSTER-0005 EONET_12574 Wildfires Event Sector 2575   26651.771           7.160 POSSIBLE_MATCH
+CLUSTER-0006 EONET_12574 Wildfires Event Sector 2575   28552.024          28.040 POSSIBLE_MATCH
+CLUSTER-0008 EONET_10959  Wildfires Event Sector 960   29827.626          34.015 POSSIBLE_MATCH
+CLUSTER-0003 EONET_11999 Wildfires Event Sector 2000   30928.981          14.934 POSSIBLE_MATCH
+CLUSTER-0007 EONET_13290 Wildfires Event Sector 3291   32257.200           1.210 POSSIBLE_MATCH
+CLUSTER-0005 EONET_14391 Wildfires Event Sector 4392   33531.416          22.458 POSSIBLE_MATCH
+CLUSTER-0006 EONET_14391 Wildfires Event Sector 4392   34823.048          15.506 POSSIBLE_MATCH
+CLUSTER-0005 EONET_14705 Wildfires Event Sector 4706   35301.637          42.458 POSSIBLE_MATCH
+CLUSTER-0006 EONET_14705 Wildfires Event Sector 4706   36712.973          35.506 POSSIBLE_MATCH
+CLUSTER-0006 EONET_10282  Wildfires Event Sector 283   36758.059          15.766 POSSIBLE_MATCH
+CLUSTER-0002 EONET_12188 Wildfires Event Sector 2189   38542.218          36.459 POSSIBLE_MATCH
+CLUSTER-0005 EONET_10282  Wildfires Event Sector 283   39205.837          25.444 POSSIBLE_MATCH
+CLUSTER-0008 EONET_11084 Wildfires Event Sector 1085   41506.791          21.017 POSSIBLE_MATCH
+CLUSTER-0008 EONET_11366 Wildfires Event Sector 1367   43893.070          46.469 POSSIBLE_MATCH
+CLUSTER-0004 EONET_14456 Wildfires Event Sector 4457   44401.226          43.779 POSSIBLE_MATCH
+CLUSTER-0005 EONET_10586  Wildfires Event Sector 587   44486.537          12.444 POSSIBLE_MATCH
+CLUSTER-0006 EONET_10586  Wildfires Event Sector 587   44655.937           2.692 POSSIBLE_MATCH
+CLUSTER-0006 EONET_14505 Wildfires Event Sector 4506   44908.055           2.239 POSSIBLE_MATCH
+CLUSTER-0002 EONET_14042 Wildfires Event Sector 4043   45031.235          19.133 POSSIBLE_MATCH
+CLUSTER-0005 EONET_14505 Wildfires Event Sector 4506   45104.993          37.474 POSSIBLE_MATCH
+CLUSTER-0003 EONET_10952  Wildfires Event Sector 953   46860.887          16.518 POSSIBLE_MATCH
+
+TOTAL DISTINCT CLUSTER-EVENT MATCHES: 29
+Cell 130 elapsed: 14.66s
+
+=== Executing original index 132 ===
+MULTI-SOURCE INCIDENT EVIDENCE REPORT
+
+  cluster_id           incident_decision  detections  mean_fire_score   eonet_status  eonet_match_count  eonet_best_distance_m  eonet_best_temporal_gap_h  eonet_evidence_conflict
+CLUSTER-0001   VEGETATION_FIRE_CANDIDATE        4197            0.923 POSSIBLE_MATCH                  1              25562.529                     36.293                    False
+CLUSTER-0007   VEGETATION_FIRE_CANDIDATE        2800            0.892 POSSIBLE_MATCH                  1              32257.200                      1.210                    False
+CLUSTER-0008   VEGETATION_FIRE_CANDIDATE        1800            0.749 POSSIBLE_MATCH                  5              11280.276                     36.983                    False
+CLUSTER-0003 STATIONARY_SOURCE_CANDIDATE         686            0.414 POSSIBLE_MATCH                  3              20885.582                     24.624                    False
+CLUSTER-0005 STATIONARY_SOURCE_CANDIDATE         662            0.446 POSSIBLE_MATCH                  8              12840.162                      2.474                    False
+CLUSTER-0004 STATIONARY_SOURCE_CANDIDATE         645            0.425 POSSIBLE_MATCH                  1              44401.226                     43.779                    False
+CLUSTER-0006 STATIONARY_SOURCE_CANDIDATE         632            0.229 POSSIBLE_MATCH                  8              15306.052                     20.917                    False
+CLUSTER-0002 STATIONARY_SOURCE_CANDIDATE         575            0.304 POSSIBLE_MATCH                  2              38542.218                     36.459                    False
+
+EVIDENCE DISTRIBUTION
+eonet_status
+POSSIBLE_MATCH    8
+Name: count, dtype: int64
+
+MULTI-SOURCE EVIDENCE FUSION COMPLETED
+Cell 132 elapsed: 0.06s
+
+=== Executing original index 133 ===
+Recovered vegetation-fire candidates: 3
+FOOTPRINT CONFIGURATION
+{
+    "recent_window_h": 6,
+    "nearest_neighbors": 3,
+    "alpha_radius_multiplier": 3.0,
+    "minimum_alpha_radius_m": 150,
+    "maximum_alpha_radius_m": 1500,
+    "point_support_buffer_m": 200
+}
+
+INCIDENTS TO PROCESS
+  cluster_id  detections   eonet_status
+CLUSTER-0001        4197 POSSIBLE_MATCH
+CLUSTER-0007        2800 POSSIBLE_MATCH
+CLUSTER-0008        1800 POSSIBLE_MATCH
+Cell 133 elapsed: 0.01s
+
+=== Executing original index 134 ===
+ADAPTIVE ALPHA SHAPE ENGINE READY
+Cell 134 elapsed: 0.00s
+
+=== Executing original index 135 ===
+TEST 1: Ordinary polygon PASSED
+TEST 2: Single point PASSED
+TEST 3: Duplicate coordinates PASSED
+TEST 4: Collinear points PASSED
+TEST 5: Disconnected regions PASSED
+
+ALL FIVE GEOMETRY TESTS PASSED
+Cell 135 elapsed: 0.01s
+
+=== Executing original index 137 ===
+Cell 137 elapsed: 0.00s
+
+=== Executing original index 138 ===
+
+Processing CLUSTER-0001
+Generating historical footprint (4197 points)...
+Geometry repair area change: 0.0 %
+Area: 186.183 km²
+Perimeter: 174.784 km
+Geometry: MultiPolygon
+Validity: True
+Generating operational footprint (261 points)...
+Geometry repair area change: 0.0 %
+Area: 46.312 km²
+Perimeter: 39.334 km
+Geometry: MultiPolygon
+Validity: True
+
+Processing CLUSTER-0007
+Generating historical footprint (2800 points)...
+Repairing geometry: Too few points in geometry component[8.40090466808495 36.7653802109396]
+Geometry repair area change: 0.0 %
+Area: 83.65 km²
+Perimeter: 117.744 km
+Geometry: MultiPolygon
+Validity: True
+Generating operational footprint (213 points)...
+Geometry repair area change: 0.0 %
+Area: 34.017 km²
+Perimeter: 31.63 km
+Geometry: Polygon
+Validity: True
+
+Processing CLUSTER-0008
+Generating historical footprint (1800 points)...
+Repairing geometry: Too few points in geometry component[1.47921050488716 36.10045807497]
+Geometry repair area change: 0.0 %
+Area: 59.835 km²
+Perimeter: 76.504 km
+Geometry: MultiPolygon
+Validity: True
+Generating operational footprint (222 points)...
+Geometry repair area change: 0.0 %
+Area: 27.633 km²
+Perimeter: 27.876 km
+Geometry: Polygon
+Validity: True
+Recovered validated footprint count: 6
+
+FOOTPRINT SUMMARY
+ incident_id footprint_type  observations  alpha_radius_m  area_km2  perimeter_km  polygon_components  repair_area_change_pct
+CLUSTER-0001     historical          4197        488.1240  186.1834      174.7840                  19                     0.0
+CLUSTER-0001    operational           261       1059.2513   46.3125       39.3338                   2                     0.0
+CLUSTER-0007     historical          2800        383.3602   83.6501      117.7443                  20                     0.0
+CLUSTER-0007    operational           213        901.9927   34.0169       31.6295                   1                     0.0
+CLUSTER-0008     historical          1800        411.2240   59.8353       76.5036                  13                     0.0
+CLUSTER-0008    operational           222        873.9836   27.6333       27.8762                   1                     0.0
+
+ALL SIX FOOTPRINTS GENERATED SUCCESSFULLY
+Cell 138 elapsed: 2.68s
+
+=== Executing original index 139 ===
+Cell 139 elapsed: 1.24s
+
+=== Executing original index 140 ===
+Saved and validated 3 geometries: C:\Users\yanis\Desktop\track2_earthwatch\data\ml\recovery\thermosense_amse\short_history\incidents\footprints\historical_fire_footprints.geojson
+Saved and validated 3 geometries: C:\Users\yanis\Desktop\track2_earthwatch\data\ml\recovery\thermosense_amse\short_history\incidents\footprints\operational_fire_footprints.geojson
+
+ALL GEOJSON EXPORT TESTS PASSED
+Cell 140 elapsed: 0.18s
+
+=== Executing original index 141 ===
+THERMOSENSE DEMONSTRATION
+Reference region: CLUSTER-0001
+Centre: 36.7201 4.29934
+Observations: 261
+Start: 2026-11-30 17:59:56+00:00
+End: 2026-11-30 23:59:56+00:00
+
+RAW SAMPLE
+             id      lat     lon  frp_mw                     as_of
+FIRMS-KAB-01669 36.72763 4.29608  108.71 2026-11-30 18:02:40+00:00
+FIRMS-KAB-03634 36.72979 4.29547  157.55 2026-11-30 18:09:07+00:00
+FIRMS-KAB-00961 36.70104 4.29088  298.18 2026-11-30 18:12:37+00:00
+FIRMS-KAB-01966 36.71218 4.33586  152.07 2026-11-30 18:14:34+00:00
+FIRMS-KAB-00438 36.70789 4.31609  145.90 2026-11-30 18:15:37+00:00
+FIRMS-KAB-03910 36.69811 4.30815  154.83 2026-11-30 18:18:15+00:00
+FIRMS-KAB-03501 36.69114 4.29564  130.07 2026-11-30 18:23:19+00:00
+FIRMS-KAB-00893 36.74383 4.30978  153.28 2026-11-30 18:24:42+00:00
+FIRMS-KAB-01868 36.72609 4.31204     NaN 2026-11-30 18:26:53+00:00
+FIRMS-KAB-01476 36.71866 4.33237   90.36 2026-11-30 18:27:00+00:00
+Cell 141 elapsed: 0.12s
+
+=== Executing original index 144 ===
+Running short_history expert on 261 observations
+
+AI CLASSIFICATION COMPLETED
+
+Decision distribution:
+decision
+FIRE_CANDIDATE    135
+UNCERTAIN         117
+LOW_FIRE_SCORE      9
+Name: count, dtype: int64
+
+Specialist distribution:
+selected_expert
+short_history    261
+Name: count, dtype: int64
+
+Inference duration: 0.0264 seconds
+
+CLASSIFICATION OUTPUT VERIFIED
+Valid neighbour pairs: 10693
+Core observations: 258
+Clusters discovered: 1
+
+ST-DBSCAN COMPLETED
+Clusters: 1
+Clustered observations: 261
+Isolated observations: 0
+
+CLUSTER INTELLIGENCE
+ demo_cluster  detections  mean_fire_score  median_frp  candidate_fraction  geometry_candidate
+            0         261           0.6922     132.505              0.5172                True
+
+Clustering duration: 0.0259 seconds
+
+READY FOR ADAPTIVE ALPHA SHAPE
+Cell 144 elapsed: 0.06s
+
+=== Executing original index 145 ===
+Generating Alpha Shape for cluster 0
+Geometry repair area change: 0.0 %
+
+GEOMETRY RESULTS
+Observations: 261
+Geometry: MultiPolygon
+Area: 46.312 km²
+Perimeter: 39.334 km
+Adaptive radius: 1059.25 m
+Valid: True
+
+GENERATED FOOTPRINTS: 1
+Geometry generation duration: 0.0739 seconds
+
+FOOTPRINT SUMMARY
+ cluster  candidate_fraction  unique_points  median_neighbor_spacing_m  alpha_radius_m  total_triangles  retained_triangles  area_km2  perimeter_km  polygon_components  repair_area_change_pct  max_observation_distance_m  observations                first_seen                 last_seen
+       0              0.5172            261                   353.0837        1059.251              510                 489   46.3125       39.3339                   2                     0.0                         0.0           261 2026-11-30T18:02:40+00:00 2026-11-30T23:59:56+00:00
+
+ALPHA SHAPE RECONSTRUCTION COMPLETED
+Cell 145 elapsed: 0.08s
+
+=== Executing original index 146 ===
+                                   stage  observations  elapsed_seconds  observations_per_second
+                   fresh model inference           261         0.026412              9881.871896
+ST-DBSCAN clustering and cluster summary           261         0.025872             10088.126240
+ alpha footprint and topology validation           261         0.073875              3532.990136
+Regression deviations: ['demo_candidate_fraction', 'organizer_decisions/FIRE_CANDIDATE', 'organizer_decisions/UNCERTAIN', 'organizer_decisions/LOW_FIRE_SCORE', 'demo_decisions/FIRE_CANDIDATE', 'demo_decisions/UNCERTAIN', 'demo_decisions/LOW_FIRE_SCORE']
+Cell 146 elapsed: 1.48s

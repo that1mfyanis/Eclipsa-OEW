@@ -1,0 +1,8 @@
+{
+    "recent_window_h": 6,
+    "nearest_neighbors": 3,
+    "alpha_radius_multiplier": 3.0,
+    "minimum_alpha_radius_m": 150,
+    "maximum_alpha_radius_m": 1500,
+    "point_support_buffer_m": 200
+}
