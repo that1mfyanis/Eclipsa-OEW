@@ -1,0 +1,341 @@
+{
+ "description": "Example coverage requests on real terrain for the demo and the tests. Ground elevation is real (Copernicus DEM GLO-90 via Open-Meteo, data/external/dem_kabylie_0p02.json). Fire polygons placed here, depot launch readiness (available, 100 % battery), the ceilings and the terrain-following parameters are SYNTHETIC. Simulation only: never flight authorization.",
+ "data_classification": "SYNTHETIC",
+ "terrain_snapshot": {
+  "bundled_name": "dem_kabylie_0p02",
+  "snapshot_id": "TR-a5698d97853c",
+  "load": "POST /api/v1/terrain/snapshots/bundled/dem_kabylie_0p02"
+ },
+ "endpoint": "POST /api/v1/coverage/plan",
+ "examples": [
+  {
+   "id": "EX-T1",
+   "title": "Valley fire, terrain clear (INC-SYN-001)",
+   "story": "Fire in the Sebaou valley 8 km east of the depot. All ground stays below the ceiling, so the route is the usual lawnmower; terrain following adds climb and descent time.",
+   "expect": {
+    "status": "SIMULATION_FEASIBLE",
+    "codes": [
+     "ALL_MODELED_CHECKS_PASSED"
+    ]
+   },
+   "request": {
+    "incident_id": "INC-SYN-001",
+    "depot_id": "DEPOT-TIZI",
+    "overrides": {
+     "DEPOT-TIZI": {
+      "available": true,
+      "battery_pct": 100,
+      "source": "example:synthetic-launch-readiness"
+     }
+    },
+    "feasibility_config": {
+     "terrain": {
+      "snapshot_id": "TR-a5698d97853c",
+      "ceiling_amsl_m": 1500
+     }
+    }
+   }
+  },
+  {
+   "id": "EX-T2",
+   "title": "Ridge between depot and fire: outbound detour",
+   "story": "Fire placed north-east of the depot behind a ridge reaching ~720 m. With a 700 m ceiling and 120 m above ground the drone cannot cross ground above 580 m, so the outbound leg and the transits go around the ridge. A corner sliver of a few m² next to the keep-out clearance stays uncovered (COVERAGE_INCOMPLETE is reported, never rounded away).",
+   "expect": {
+    "status": "SIMULATION_FEASIBLE",
+    "codes": [
+     "ALL_MODELED_CHECKS_PASSED"
+    ],
+    "min_outbound_legs": 2
+   },
+   "request": {
+    "incident_geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        4.1,
+        36.782
+       ],
+       [
+        4.12,
+        36.782
+       ],
+       [
+        4.12,
+        36.798
+       ],
+       [
+        4.1,
+        36.798
+       ],
+       [
+        4.1,
+        36.782
+       ]
+      ]
+     ]
+    },
+    "depot_id": "DEPOT-TIZI",
+    "overrides": {
+     "DEPOT-TIZI": {
+      "available": true,
+      "battery_pct": 100,
+      "source": "example:synthetic-launch-readiness"
+     }
+    },
+    "feasibility_config": {
+     "terrain": {
+      "snapshot_id": "TR-a5698d97853c",
+      "ceiling_amsl_m": 700
+     }
+    }
+   }
+  },
+  {
+   "id": "EX-T3",
+   "title": "Hills south-west of the depot: detour both ways",
+   "story": "Fire placed in the hills south-west of the depot. The 700 m ceiling blocks the direct line; the planner finds a path around the high ground both ways (outbound and return each have several legs) and covers the polygon except a few m² at the keep-out clearance.",
+   "expect": {
+    "status": "SIMULATION_FEASIBLE",
+    "codes": [
+     "ALL_MODELED_CHECKS_PASSED"
+    ],
+    "min_outbound_legs": 2,
+    "min_return_legs": 2
+   },
+   "request": {
+    "incident_geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        3.98,
+        36.622
+       ],
+       [
+        4.0,
+        36.622
+       ],
+       [
+        4.0,
+        36.638
+       ],
+       [
+        3.98,
+        36.638
+       ],
+       [
+        3.98,
+        36.622
+       ]
+      ]
+     ]
+    },
+    "depot_id": "DEPOT-TIZI",
+    "overrides": {
+     "DEPOT-TIZI": {
+      "available": true,
+      "battery_pct": 100,
+      "source": "example:synthetic-launch-readiness"
+     }
+    },
+    "feasibility_config": {
+     "terrain": {
+      "snapshot_id": "TR-a5698d97853c",
+      "ceiling_amsl_m": 700
+     }
+    }
+   }
+  },
+  {
+   "id": "EX-T4",
+   "title": "Hillside fire partly above the ceiling (INC-SYN-002)",
+   "story": "Same incident as INC-SYN-002, with a low 700 m ceiling: the highest part of the polygon is a keep-out area, so it is excluded from the survey and reported as uncovered.",
+   "expect": {
+    "status": "SIMULATION_FEASIBLE",
+    "codes": [
+     "COVERAGE_INCOMPLETE",
+     "TARGET_PARTLY_IN_KEEP_OUT"
+    ]
+   },
+   "request": {
+    "incident_id": "INC-SYN-002",
+    "depot_id": "DEPOT-TIZI",
+    "overrides": {
+     "DEPOT-TIZI": {
+      "available": true,
+      "battery_pct": 100,
+      "source": "example:synthetic-launch-readiness"
+     }
+    },
+    "feasibility_config": {
+     "terrain": {
+      "snapshot_id": "TR-a5698d97853c",
+      "ceiling_amsl_m": 700
+     }
+    }
+   }
+  },
+  {
+   "id": "EX-T5",
+   "title": "Large ridge fire: NO_GO (INC-SYN-007)",
+   "story": "43 km² fire on the ridges south-east of the depot, 1000 m ceiling. Valleys closed in by high ground cannot be reached, and even the shortest partial route does not fit the battery budget once the climbs are counted.",
+   "expect": {
+    "status": "SIMULATION_INFEASIBLE",
+    "codes": [
+     "RETURN_RESERVE_VIOLATED",
+     "TARGET_PARTLY_IN_KEEP_OUT"
+    ]
+   },
+   "request": {
+    "incident_id": "INC-SYN-007",
+    "depot_id": "DEPOT-TIZI",
+    "overrides": {
+     "DEPOT-TIZI": {
+      "available": true,
+      "battery_pct": 100,
+      "source": "example:synthetic-launch-readiness"
+     }
+    },
+    "feasibility_config": {
+     "terrain": {
+      "snapshot_id": "TR-a5698d97853c",
+      "ceiling_amsl_m": 1000
+     }
+    }
+   }
+  },
+  {
+   "id": "EX-T6",
+   "title": "Djurdjura crest: planning refused",
+   "story": "Fire placed on the north flank of the Djurdjura (ground rising from ~950 m to over 1700 m) with a 1500 m ceiling: every part of the polygon is inside the keep-out area or its clearance, so the planner refuses with TARGET_INSIDE_KEEP_OUT instead of inventing a route.",
+   "expect": {
+    "http_status": 422,
+    "reason": "TARGET_INSIDE_KEEP_OUT"
+   },
+   "request": {
+    "incident_geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        4.2,
+        36.47
+       ],
+       [
+        4.24,
+        36.47
+       ],
+       [
+        4.24,
+        36.49
+       ],
+       [
+        4.2,
+        36.49
+       ],
+       [
+        4.2,
+        36.47
+       ]
+      ]
+     ]
+    },
+    "depot_id": "DEPOT-TIZI",
+    "overrides": {
+     "DEPOT-TIZI": {
+      "available": true,
+      "battery_pct": 100,
+      "source": "example:synthetic-launch-readiness"
+     }
+    },
+    "feasibility_config": {
+     "terrain": {
+      "snapshot_id": "TR-a5698d97853c",
+      "ceiling_amsl_m": 1500
+     }
+    }
+   }
+  },
+  {
+   "id": "EX-T7",
+   "title": "Route leaves the terrain snapshot: UNKNOWN (INC-SYN-004)",
+   "story": "INC-SYN-004 extends west of the DEM snapshot (3.94°E). Where there is no elevation the terrain check cannot be made, so the result stays UNKNOWN (TERRAIN_DATA_UNAVAILABLE): missing data is never filled in.",
+   "expect": {
+    "status": "UNKNOWN",
+    "codes": [
+     "TERRAIN_DATA_UNAVAILABLE"
+    ]
+   },
+   "request": {
+    "incident_id": "INC-SYN-004",
+    "depot_id": "DEPOT-TIZI",
+    "overrides": {
+     "DEPOT-TIZI": {
+      "available": true,
+      "battery_pct": 100,
+      "source": "example:synthetic-launch-readiness"
+     }
+    },
+    "feasibility_config": {
+     "terrain": {
+      "snapshot_id": "TR-a5698d97853c",
+      "ceiling_amsl_m": 1500
+     }
+    }
+   }
+  },
+  {
+   "id": "EX-G1",
+   "title": "El Kala geofence treated as keep-out (assumption)",
+   "story": "Fire placed on the west edge of the El Kala protected zone (GF-03). With geofences_as_keep_out=true the zone is avoided as if it were a no-fly zone; the part of the fire inside it is reported as uncovered. Without the flag the same fire is planned normally.",
+   "expect": {
+    "status": "SIMULATION_FEASIBLE",
+    "codes": [
+     "COVERAGE_INCOMPLETE",
+     "TARGET_PARTLY_IN_KEEP_OUT"
+    ]
+   },
+   "request": {
+    "incident_geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        8.385,
+        36.8
+       ],
+       [
+        8.415,
+        36.8
+       ],
+       [
+        8.415,
+        36.82
+       ],
+       [
+        8.385,
+        36.82
+       ],
+       [
+        8.385,
+        36.8
+       ]
+      ]
+     ]
+    },
+    "depot_id": "DEPOT-TARF",
+    "overrides": {
+     "DEPOT-TARF": {
+      "available": true,
+      "battery_pct": 100,
+      "source": "example:synthetic-launch-readiness"
+     }
+    },
+    "feasibility_config": {
+     "geofences_as_keep_out": true
+    }
+   }
+  }
+ ]
+}

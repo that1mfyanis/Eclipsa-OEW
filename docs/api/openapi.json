@@ -1,0 +1,7280 @@
+{
+  "components": {
+    "schemas": {
+      "AdverseComparison": {
+        "additionalProperties": false,
+        "properties": {
+          "added_reason_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Added Reason Codes",
+            "type": "array"
+          },
+          "adverse": {
+            "$ref": "#/components/schemas/FeasibilityResult"
+          },
+          "adverse_parameters": {
+            "additionalProperties": true,
+            "title": "Adverse Parameters",
+            "type": "object"
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/FeasibilityResult"
+          },
+          "config_version": {
+            "title": "Config Version",
+            "type": "string"
+          },
+          "data_classification": {
+            "$ref": "#/components/schemas/DataClassification"
+          },
+          "depot_id": {
+            "title": "Depot Id",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "incident_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Id"
+          },
+          "margin_delta_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Delta S"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Quality Flags",
+            "type": "array"
+          },
+          "removed_reason_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Removed Reason Codes",
+            "type": "array"
+          },
+          "revision_id": {
+            "default": "baseline:0",
+            "title": "Revision Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "default": "baseline",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "status_changed": {
+            "title": "Status Changed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "generated_at",
+          "provenance",
+          "data_classification",
+          "model_version",
+          "config_version",
+          "depot_id",
+          "incident_id",
+          "adverse_parameters",
+          "baseline",
+          "adverse",
+          "status_changed",
+          "margin_delta_s",
+          "added_reason_codes",
+          "removed_reason_codes"
+        ],
+        "title": "AdverseComparison",
+        "type": "object"
+      },
+      "AdverseWeatherConfig": {
+        "additionalProperties": false,
+        "description": "Configured unfavourable conditions for robustness comparison (prototype values).",
+        "properties": {
+          "gust_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gust Ms"
+          },
+          "label": {
+            "default": "adverse-wind-x1.5",
+            "title": "Label",
+            "type": "string"
+          },
+          "wind_bearing_shift_rad": {
+            "default": 0.0,
+            "title": "Wind Bearing Shift Rad",
+            "type": "number"
+          },
+          "wind_speed_add_ms": {
+            "default": 0.0,
+            "title": "Wind Speed Add Ms",
+            "type": "number"
+          },
+          "wind_speed_multiplier": {
+            "default": 1.5,
+            "minimum": 0.0,
+            "title": "Wind Speed Multiplier",
+            "type": "number"
+          }
+        },
+        "title": "AdverseWeatherConfig",
+        "type": "object"
+      },
+      "BatteryBudget": {
+        "additionalProperties": false,
+        "description": "Battery-time proxy: available_s = max_battery_s * max(0, b - reserve). Not an energy model.",
+        "properties": {
+          "available_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available S"
+          },
+          "end_battery_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Battery Pct"
+          },
+          "initial_battery_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Initial Battery Pct"
+          },
+          "margin_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin S"
+          },
+          "required_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required S"
+          },
+          "reserve_fraction": {
+            "title": "Reserve Fraction",
+            "type": "number"
+          },
+          "reserve_satisfied": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserve Satisfied"
+          }
+        },
+        "required": [
+          "initial_battery_pct",
+          "reserve_fraction",
+          "available_s",
+          "required_s",
+          "margin_s",
+          "end_battery_pct",
+          "reserve_satisfied"
+        ],
+        "title": "BatteryBudget",
+        "type": "object"
+      },
+      "CompareResponse": {
+        "properties": {
+          "disclaimer": {
+            "default": "Offline software simulation only. Not flight authorization, not a safety assessment, not a command to any aircraft.",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "ranking_method": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ranking Method",
+            "type": "array"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/CoverageResult"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ranking_method",
+          "results"
+        ],
+        "title": "CompareResponse",
+        "type": "object"
+      },
+      "CoverageCandidate": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate_id": {
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "config_version": {
+            "title": "Config Version",
+            "type": "string"
+          },
+          "coverage_fraction": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Coverage Fraction",
+            "type": "number"
+          },
+          "covered_area_m2": {
+            "title": "Covered Area M2",
+            "type": "number"
+          },
+          "data_classification": {
+            "$ref": "#/components/schemas/DataClassification"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/SimulatedDecision"
+          },
+          "depot_id": {
+            "title": "Depot Id",
+            "type": "string"
+          },
+          "energy_wh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Energy Wh"
+          },
+          "feasibility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeasibilityResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "feasibility_status": {
+            "$ref": "#/components/schemas/FeasibilityStatus"
+          },
+          "full_coverage": {
+            "title": "Full Coverage",
+            "type": "boolean"
+          },
+          "gap_count": {
+            "title": "Gap Count",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "keep_out_target_area_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keep Out Target Area M2"
+          },
+          "line_count": {
+            "title": "Line Count",
+            "type": "integer"
+          },
+          "line_spacing_m": {
+            "title": "Line Spacing M",
+            "type": "number"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "orientation_deg": {
+            "title": "Orientation Deg",
+            "type": "number"
+          },
+          "outbound_distance_m": {
+            "title": "Outbound Distance M",
+            "type": "number"
+          },
+          "partial": {
+            "default": false,
+            "title": "Partial",
+            "type": "boolean"
+          },
+          "planned_survey_piece_count": {
+            "title": "Planned Survey Piece Count",
+            "type": "integer"
+          },
+          "priority_area_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority Area M2"
+          },
+          "priority_coverage_fraction": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority Coverage Fraction"
+          },
+          "priority_covered_area_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority Covered Area M2"
+          },
+          "priority_uncovered_area_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority Uncovered Area M2"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Quality Flags",
+            "type": "array"
+          },
+          "reason_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reason Codes",
+            "type": "array"
+          },
+          "return_distance_m": {
+            "title": "Return Distance M",
+            "type": "number"
+          },
+          "revision_id": {
+            "default": "baseline:0",
+            "title": "Revision Id",
+            "type": "string"
+          },
+          "route": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MissionRoute"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scenario_id": {
+            "default": "baseline",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "start_direction": {
+            "title": "Start Direction",
+            "type": "integer"
+          },
+          "survey_distance_m": {
+            "title": "Survey Distance M",
+            "type": "number"
+          },
+          "survey_duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Survey Duration S"
+          },
+          "survey_piece_count": {
+            "title": "Survey Piece Count",
+            "type": "integer"
+          },
+          "target_area_m2": {
+            "title": "Target Area M2",
+            "type": "number"
+          },
+          "total_distance_m": {
+            "title": "Total Distance M",
+            "type": "number"
+          },
+          "total_duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Duration S"
+          },
+          "transit_distance_m": {
+            "title": "Transit Distance M",
+            "type": "number"
+          },
+          "transit_duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transit Duration S"
+          },
+          "turn_count": {
+            "title": "Turn Count",
+            "type": "integer"
+          },
+          "turn_distance_m": {
+            "title": "Turn Distance M",
+            "type": "number"
+          },
+          "turn_duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn Duration S"
+          },
+          "uncovered_area_m2": {
+            "title": "Uncovered Area M2",
+            "type": "number"
+          }
+        },
+        "required": [
+          "generated_at",
+          "provenance",
+          "data_classification",
+          "model_version",
+          "config_version",
+          "candidate_id",
+          "depot_id",
+          "orientation_deg",
+          "start_direction",
+          "line_count",
+          "survey_piece_count",
+          "planned_survey_piece_count",
+          "turn_count",
+          "line_spacing_m",
+          "survey_distance_m",
+          "outbound_distance_m",
+          "return_distance_m",
+          "turn_distance_m",
+          "transit_distance_m",
+          "total_distance_m",
+          "survey_duration_s",
+          "transit_duration_s",
+          "turn_duration_s",
+          "total_duration_s",
+          "target_area_m2",
+          "covered_area_m2",
+          "uncovered_area_m2",
+          "coverage_fraction",
+          "full_coverage",
+          "gap_count",
+          "feasibility_status",
+          "decision"
+        ],
+        "title": "CoverageCandidate",
+        "type": "object"
+      },
+      "CoverageConfig": {
+        "additionalProperties": false,
+        "properties": {
+          "buffer_cap_style": {
+            "default": "flat",
+            "enum": [
+              "flat",
+              "square",
+              "round"
+            ],
+            "title": "Buffer Cap Style",
+            "type": "string"
+          },
+          "buffer_join_style": {
+            "default": "mitre",
+            "enum": [
+              "mitre",
+              "round",
+              "bevel"
+            ],
+            "title": "Buffer Join Style",
+            "type": "string"
+          },
+          "buffer_mitre_limit": {
+            "default": 5.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Buffer Mitre Limit",
+            "type": "number"
+          },
+          "buffer_quad_segs": {
+            "default": 8,
+            "minimum": 1.0,
+            "title": "Buffer Quad Segs",
+            "type": "integer"
+          },
+          "include_candidate_routes": {
+            "default": false,
+            "title": "Include Candidate Routes",
+            "type": "boolean"
+          },
+          "line_extension_m": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Extension M"
+          },
+          "min_piece_length_m": {
+            "default": 1.0,
+            "minimum": 0.0,
+            "title": "Min Piece Length M",
+            "type": "number"
+          },
+          "numeric_area_tolerance_m2": {
+            "default": 0.001,
+            "maximum": 0.01,
+            "minimum": 0.0,
+            "title": "Numeric Area Tolerance M2",
+            "type": "number"
+          },
+          "orientations_deg": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Orientations Deg",
+            "type": "array"
+          },
+          "overlap_fraction": {
+            "default": 0.2,
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.0,
+            "title": "Overlap Fraction",
+            "type": "number"
+          },
+          "partial_planning": {
+            "default": true,
+            "title": "Partial Planning",
+            "type": "boolean"
+          },
+          "start_directions": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Start Directions",
+            "type": "array"
+          },
+          "turn_model": {
+            "const": "semicircle_on_chord",
+            "default": "semicircle_on_chord",
+            "title": "Turn Model",
+            "type": "string"
+          }
+        },
+        "title": "CoverageConfig",
+        "type": "object"
+      },
+      "CoverageRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoverageConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "depot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Depot Id"
+          },
+          "depot_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Depot Ids"
+          },
+          "feasibility_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeasibilityConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "incident_geometry": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Geometry"
+          },
+          "incident_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Id"
+          },
+          "overrides": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SimulationOverrides"
+            },
+            "description": "per depot_id",
+            "title": "Overrides",
+            "type": "object"
+          },
+          "priority_geometry": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority Geometry"
+          },
+          "weather_snapshot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Open-Meteo snapshot id; default: baseline grid",
+            "title": "Weather Snapshot Id"
+          }
+        },
+        "title": "CoverageRequest",
+        "type": "object"
+      },
+      "CoverageResult": {
+        "additionalProperties": false,
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/CoverageCandidate"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "config_version": {
+            "title": "Config Version",
+            "type": "string"
+          },
+          "covered_geometry": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Covered Geometry"
+          },
+          "data_classification": {
+            "$ref": "#/components/schemas/DataClassification"
+          },
+          "depot_id": {
+            "title": "Depot Id",
+            "type": "string"
+          },
+          "disclaimer": {
+            "default": "Offline software simulation only. Not flight authorization, not a safety assessment, not a command to any aircraft.",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "full_coverage": {
+            "title": "Full Coverage",
+            "type": "boolean"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "incident_id": {
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "keep_out_geometry": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keep Out Geometry"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "title": "Parameters",
+            "type": "object"
+          },
+          "preliminary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeasibilityResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Quality Flags",
+            "type": "array"
+          },
+          "ranking_method": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ranking Method",
+            "type": "array"
+          },
+          "revision_id": {
+            "default": "baseline:0",
+            "title": "Revision Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "default": "baseline",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "selected": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoverageCandidate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "survey_lines_geometry": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Survey Lines Geometry"
+          },
+          "uncovered_geometry": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uncovered Geometry"
+          }
+        },
+        "required": [
+          "generated_at",
+          "provenance",
+          "data_classification",
+          "model_version",
+          "config_version",
+          "incident_id",
+          "depot_id",
+          "selected",
+          "candidates",
+          "ranking_method",
+          "full_coverage"
+        ],
+        "title": "CoverageResult",
+        "type": "object"
+      },
+      "CreateMissionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "coverage_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoverageConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "depot_id": {
+            "title": "Depot Id",
+            "type": "string"
+          },
+          "feasibility_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeasibilityConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "incident_geometry": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Geometry"
+          },
+          "incident_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Id"
+          },
+          "overrides": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimulationOverrides"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "priority_geometry": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority Geometry"
+          },
+          "simulation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimulationConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weather_snapshot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Open-Meteo snapshot id; default: baseline grid",
+            "title": "Weather Snapshot Id"
+          }
+        },
+        "required": [
+          "depot_id"
+        ],
+        "title": "CreateMissionRequest",
+        "type": "object"
+      },
+      "CreateScenarioRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "coverage_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoverageConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/EventRequest"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "feasibility_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeasibilityConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scenario_id": {
+            "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "seed": {
+            "default": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/Target"
+            },
+            "title": "Targets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "scenario_id"
+        ],
+        "title": "CreateScenarioRequest",
+        "type": "object"
+      },
+      "DataClassification": {
+        "enum": [
+          "OBSERVED",
+          "ESTIMATED",
+          "FORECAST",
+          "SYNTHETIC",
+          "SIMULATED"
+        ],
+        "title": "DataClassification",
+        "type": "string"
+      },
+      "Depot": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available"
+          },
+          "battery_pct": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery Pct"
+          },
+          "data_classification": {
+            "$ref": "#/components/schemas/DataClassification",
+            "default": "SYNTHETIC"
+          },
+          "depot_id": {
+            "title": "Depot Id",
+            "type": "string"
+          },
+          "lat": {
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/UAVProfile"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          }
+        },
+        "required": [
+          "depot_id",
+          "name",
+          "lon",
+          "lat",
+          "profile",
+          "provenance"
+        ],
+        "title": "Depot",
+        "type": "object"
+      },
+      "DepotRanking": {
+        "additionalProperties": false,
+        "properties": {
+          "config_version": {
+            "title": "Config Version",
+            "type": "string"
+          },
+          "data_classification": {
+            "$ref": "#/components/schemas/DataClassification"
+          },
+          "disclaimer": {
+            "default": "Offline software simulation only. Not flight authorization, not a safety assessment, not a command to any aircraft.",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "incident_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Id"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Quality Flags",
+            "type": "array"
+          },
+          "ranked": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Ranked",
+            "type": "array"
+          },
+          "ranking_method": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ranking Method",
+            "type": "array"
+          },
+          "revision_id": {
+            "default": "baseline:0",
+            "title": "Revision Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "default": "baseline",
+            "title": "Scenario Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "generated_at",
+          "provenance",
+          "data_classification",
+          "model_version",
+          "config_version",
+          "incident_id",
+          "ranking_method",
+          "ranked"
+        ],
+        "title": "DepotRanking",
+        "type": "object"
+      },
+      "DurationBreakdown": {
+        "additionalProperties": false,
+        "properties": {
+          "outbound_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outbound S"
+          },
+          "return_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return S"
+          },
+          "survey_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Survey S"
+          },
+          "total_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total S"
+          },
+          "transit_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transit S"
+          },
+          "turn_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn S"
+          }
+        },
+        "title": "DurationBreakdown",
+        "type": "object"
+      },
+      "EnergyBreakdown": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "by_kind_wh": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "By Kind Wh",
+            "type": "object"
+          },
+          "capacity_wh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity Wh"
+          },
+          "data_classification": {
+            "$ref": "#/components/schemas/DataClassification",
+            "default": "SYNTHETIC"
+          },
+          "initial_wh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Initial Wh"
+          },
+          "margin_wh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Wh"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "remaining_wh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Wh"
+          },
+          "reserve_wh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserve Wh"
+          },
+          "total_wh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Wh"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "title": "EnergyBreakdown",
+        "type": "object"
+      },
+      "EventRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "data_classification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Classification"
+          },
+          "effective_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective At"
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_.:\\-]{1,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Id"
+          },
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "expected_revision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Revision Id"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "who/what injected the event",
+            "title": "Provenance"
+          }
+        },
+        "required": [
+          "event_type",
+          "payload"
+        ],
+        "title": "EventRequest",
+        "type": "object"
+      },
+      "FeasibilityConfig": {
+        "additionalProperties": false,
+        "properties": {
+          "continuity_tolerance_m": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Continuity Tolerance M",
+            "type": "number"
+          },
+          "energy_model": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SyntheticEnergyModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "geofences_as_keep_out": {
+            "default": false,
+            "description": "ASSUMPTION: treat the organizer protected geofences as no-fly zones",
+            "title": "Geofences As Keep Out",
+            "type": "boolean"
+          },
+          "max_weather_age_s": {
+            "default": 10800.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Max Weather Age S",
+            "type": "number"
+          },
+          "max_weather_distance_m": {
+            "default": 75000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Max Weather Distance M",
+            "type": "number"
+          },
+          "require_gust_check": {
+            "default": false,
+            "title": "Require Gust Check",
+            "type": "boolean"
+          },
+          "survey_overlap_fraction": {
+            "default": 0.2,
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.0,
+            "title": "Survey Overlap Fraction",
+            "type": "number"
+          },
+          "terrain": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TerrainFlightConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "turn_samples": {
+            "default": 12,
+            "minimum": 2.0,
+            "title": "Turn Samples",
+            "type": "integer"
+          }
+        },
+        "title": "FeasibilityConfig",
+        "type": "object"
+      },
+      "FeasibilityResult": {
+        "additionalProperties": false,
+        "properties": {
+          "battery": {
+            "$ref": "#/components/schemas/BatteryBudget"
+          },
+          "config_version": {
+            "title": "Config Version",
+            "type": "string"
+          },
+          "data_classification": {
+            "$ref": "#/components/schemas/DataClassification"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/SimulatedDecision"
+          },
+          "depot_id": {
+            "title": "Depot Id",
+            "type": "string"
+          },
+          "disclaimer": {
+            "default": "Offline software simulation only. Not flight authorization, not a safety assessment, not a command to any aircraft.",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "durations": {
+            "$ref": "#/components/schemas/DurationBreakdown"
+          },
+          "energy": {
+            "$ref": "#/components/schemas/EnergyBreakdown"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "gust_constraints": {
+            "additionalProperties": true,
+            "title": "Gust Constraints",
+            "type": "object"
+          },
+          "incident_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Id"
+          },
+          "informational": {
+            "additionalProperties": true,
+            "title": "Informational",
+            "type": "object"
+          },
+          "inputs_used": {
+            "additionalProperties": true,
+            "title": "Inputs Used",
+            "type": "object"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "obstacles": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Obstacles"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Quality Flags",
+            "type": "array"
+          },
+          "reason_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reason Codes",
+            "type": "array"
+          },
+          "revision_id": {
+            "default": "baseline:0",
+            "title": "Revision Id",
+            "type": "string"
+          },
+          "route": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MissionRoute"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scenario_id": {
+            "default": "baseline",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentEvaluation"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/FeasibilityStage"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FeasibilityStatus"
+          },
+          "weather_quality": {
+            "$ref": "#/components/schemas/WeatherQuality"
+          },
+          "wind_constraints": {
+            "additionalProperties": true,
+            "title": "Wind Constraints",
+            "type": "object"
+          }
+        },
+        "required": [
+          "generated_at",
+          "provenance",
+          "data_classification",
+          "model_version",
+          "config_version",
+          "incident_id",
+          "depot_id",
+          "stage",
+          "status",
+          "decision",
+          "reason_codes",
+          "durations",
+          "energy",
+          "battery",
+          "wind_constraints",
+          "gust_constraints",
+          "weather_quality",
+          "inputs_used"
+        ],
+        "title": "FeasibilityResult",
+        "type": "object"
+      },
+      "FeasibilityStage": {
+        "enum": [
+          "PRELIMINARY",
+          "FINAL"
+        ],
+        "title": "FeasibilityStage",
+        "type": "string"
+      },
+      "FeasibilityStatus": {
+        "enum": [
+          "SIMULATION_FEASIBLE",
+          "SIMULATION_INFEASIBLE",
+          "UNKNOWN"
+        ],
+        "title": "FeasibilityStatus",
+        "type": "string"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "InjectResponse": {
+        "properties": {
+          "disclaimer": {
+            "default": "Offline software simulation only. Not flight authorization, not a safety assessment, not a command to any aircraft.",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "event": {
+            "$ref": "#/components/schemas/ScenarioEvent"
+          },
+          "recalculated": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Recalculated",
+            "type": "object"
+          },
+          "revision": {
+            "$ref": "#/components/schemas/ScenarioRevision"
+          }
+        },
+        "required": [
+          "revision",
+          "event",
+          "recalculated"
+        ],
+        "title": "InjectResponse",
+        "type": "object"
+      },
+      "Lattice": {
+        "additionalProperties": false,
+        "properties": {
+          "bbox": {
+            "description": "[min_lon, min_lat, max_lon, max_lat]",
+            "maxItems": 4,
+            "minItems": 4,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Bbox",
+            "type": "array"
+          },
+          "spacing_deg": {
+            "maximum": 5.0,
+            "minimum": 0.05,
+            "title": "Spacing Deg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "bbox",
+          "spacing_deg"
+        ],
+        "title": "Lattice",
+        "type": "object"
+      },
+      "LaunchWindowRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "coverage_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoverageConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "depot_id": {
+            "title": "Depot Id",
+            "type": "string"
+          },
+          "feasibility_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeasibilityConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "horizon_h": {
+            "default": 6.0,
+            "maximum": 48.0,
+            "minimum": 0.0,
+            "title": "Horizon H",
+            "type": "number"
+          },
+          "incident_geometry": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Geometry"
+          },
+          "incident_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Id"
+          },
+          "overrides": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimulationOverrides"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "launch state of this depot (SYNTHETIC)"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "first launch time; default: baseline as_of",
+            "title": "Start"
+          },
+          "step_min": {
+            "default": 60.0,
+            "maximum": 720.0,
+            "minimum": 10.0,
+            "title": "Step Min",
+            "type": "number"
+          },
+          "weather_snapshot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weather Snapshot Id"
+          }
+        },
+        "required": [
+          "depot_id"
+        ],
+        "title": "LaunchWindowRequest",
+        "type": "object"
+      },
+      "Mission": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Candidate Id"
+          },
+          "config_version": {
+            "title": "Config Version",
+            "type": "string"
+          },
+          "data_classification": {
+            "$ref": "#/components/schemas/DataClassification"
+          },
+          "depot_id": {
+            "title": "Depot Id",
+            "type": "string"
+          },
+          "disclaimer": {
+            "default": "Offline software simulation only. Not flight authorization, not a safety assessment, not a command to any aircraft.",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "feasibility": {
+            "$ref": "#/components/schemas/FeasibilityResult"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "incident_id": {
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "mission_id": {
+            "title": "Mission Id",
+            "type": "string"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "parent_mission_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Mission Id"
+          },
+          "partial": {
+            "default": false,
+            "title": "Partial",
+            "type": "boolean"
+          },
+          "planned_covered_area_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Covered Area M2"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Quality Flags",
+            "type": "array"
+          },
+          "revision_id": {
+            "default": "baseline:0",
+            "title": "Revision Id",
+            "type": "string"
+          },
+          "route": {
+            "$ref": "#/components/schemas/MissionRoute"
+          },
+          "scenario_id": {
+            "default": "baseline",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "simulation_config": {
+            "additionalProperties": true,
+            "title": "Simulation Config",
+            "type": "object"
+          },
+          "state": {
+            "$ref": "#/components/schemas/MissionState",
+            "default": "PLANNED"
+          },
+          "target_area_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Area M2"
+          }
+        },
+        "required": [
+          "generated_at",
+          "provenance",
+          "data_classification",
+          "model_version",
+          "config_version",
+          "mission_id",
+          "incident_id",
+          "depot_id",
+          "route",
+          "feasibility"
+        ],
+        "title": "Mission",
+        "type": "object"
+      },
+      "MissionRoute": {
+        "additionalProperties": false,
+        "properties": {
+          "config_version": {
+            "title": "Config Version",
+            "type": "string"
+          },
+          "data_classification": {
+            "$ref": "#/components/schemas/DataClassification"
+          },
+          "depot_id": {
+            "title": "Depot Id",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "incident_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Id"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Quality Flags",
+            "type": "array"
+          },
+          "revision_id": {
+            "default": "baseline:0",
+            "title": "Revision Id",
+            "type": "string"
+          },
+          "route_id": {
+            "title": "Route Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "default": "baseline",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/RouteSegment"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "virtual": {
+            "default": false,
+            "title": "Virtual",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "generated_at",
+          "provenance",
+          "data_classification",
+          "model_version",
+          "config_version",
+          "route_id",
+          "depot_id",
+          "segments"
+        ],
+        "title": "MissionRoute",
+        "type": "object"
+      },
+      "MissionState": {
+        "enum": [
+          "PLANNED",
+          "OUTBOUND",
+          "SURVEY",
+          "RETURN",
+          "COMPLETED",
+          "PAUSED",
+          "ABORTED",
+          "REPLAN_REQUIRED",
+          "SIMULATED_MISSION_FAILURE"
+        ],
+        "title": "MissionState",
+        "type": "string"
+      },
+      "MissionView": {
+        "properties": {
+          "command_log": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Command Log",
+            "type": "array"
+          },
+          "disclaimer": {
+            "default": "Offline software simulation only. Not flight authorization, not a safety assessment, not a command to any aircraft.",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "elapsed_s": {
+            "title": "Elapsed S",
+            "type": "number"
+          },
+          "latest": {
+            "$ref": "#/components/schemas/TelemetrySnapshot"
+          },
+          "mission": {
+            "$ref": "#/components/schemas/Mission"
+          },
+          "realtime_runner_active": {
+            "title": "Realtime Runner Active",
+            "type": "boolean"
+          },
+          "run": {
+            "title": "Run",
+            "type": "integer"
+          },
+          "speed": {
+            "description": "current real-time pacing (simulated s per wall s); never affects results",
+            "title": "Speed",
+            "type": "number"
+          },
+          "speed_log": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Speed Log",
+            "type": "array"
+          },
+          "state": {
+            "$ref": "#/components/schemas/MissionState"
+          },
+          "step": {
+            "title": "Step",
+            "type": "integer"
+          },
+          "subscribers": {
+            "title": "Subscribers",
+            "type": "integer"
+          },
+          "transitions": {
+            "items": {
+              "$ref": "#/components/schemas/StateTransition"
+            },
+            "title": "Transitions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "mission",
+          "state",
+          "run",
+          "step",
+          "elapsed_s",
+          "latest",
+          "transitions",
+          "command_log",
+          "realtime_runner_active",
+          "subscribers",
+          "speed"
+        ],
+        "title": "MissionView",
+        "type": "object"
+      },
+      "Point": {
+        "additionalProperties": false,
+        "properties": {
+          "lat": {
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon",
+            "type": "number"
+          },
+          "point_id": {
+            "pattern": "^[A-Za-z0-9_.:\\-]{1,64}$",
+            "title": "Point Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "point_id",
+          "lon",
+          "lat"
+        ],
+        "title": "Point",
+        "type": "object"
+      },
+      "PreliminaryRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "adverse": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdverseWeatherConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeasibilityConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "depot_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Depot Ids"
+          },
+          "incident_geometry": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "GeoJSON Polygon/MultiPolygon [lon,lat]",
+            "title": "Incident Geometry"
+          },
+          "incident_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ID from data/synthetic/incident_polygons.geojson",
+            "title": "Incident Id"
+          },
+          "overrides": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SimulationOverrides"
+            },
+            "description": "per depot_id",
+            "title": "Overrides",
+            "type": "object"
+          },
+          "weather_snapshot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Open-Meteo snapshot id; default: baseline grid",
+            "title": "Weather Snapshot Id"
+          }
+        },
+        "title": "PreliminaryRequest",
+        "type": "object"
+      },
+      "PreliminaryResponse": {
+        "properties": {
+          "adverse": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AdverseComparison"
+            },
+            "title": "Adverse",
+            "type": "object"
+          },
+          "disclaimer": {
+            "default": "Offline software simulation only. Not flight authorization, not a safety assessment, not a command to any aircraft.",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "ranking": {
+            "$ref": "#/components/schemas/DepotRanking"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/FeasibilityResult"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results",
+          "ranking"
+        ],
+        "title": "PreliminaryResponse",
+        "type": "object"
+      },
+      "Provenance": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "additionalProperties": true,
+            "title": "Detail",
+            "type": "object"
+          },
+          "inputs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Inputs",
+            "type": "array"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "Provenance",
+        "type": "object"
+      },
+      "ReachabilityRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "bearing_step_deg": {
+            "default": 10,
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Bearing Step Deg",
+            "type": "integer"
+          },
+          "config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeasibilityConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "overrides": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimulationOverrides"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "survey_allowance_s": {
+            "default": 0.0,
+            "minimum": 0.0,
+            "title": "Survey Allowance S",
+            "type": "number"
+          },
+          "weather_snapshot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Open-Meteo snapshot id; default: baseline grid",
+            "title": "Weather Snapshot Id"
+          }
+        },
+        "title": "ReachabilityRequest",
+        "type": "object"
+      },
+      "ReachabilityResult": {
+        "additionalProperties": false,
+        "properties": {
+          "config_version": {
+            "title": "Config Version",
+            "type": "string"
+          },
+          "data_classification": {
+            "$ref": "#/components/schemas/DataClassification"
+          },
+          "depot_id": {
+            "title": "Depot Id",
+            "type": "string"
+          },
+          "disclaimer": {
+            "default": "Offline software simulation only. Not flight authorization, not a safety assessment, not a command to any aircraft.",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "geometry": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geometry"
+          },
+          "label": {
+            "default": "MODELED_REACHABILITY_NOT_A_SAFE_FLIGHT_BOUNDARY",
+            "title": "Label",
+            "type": "string"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "title": "Parameters",
+            "type": "object"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Quality Flags",
+            "type": "array"
+          },
+          "reason_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reason Codes",
+            "type": "array"
+          },
+          "revision_id": {
+            "default": "baseline:0",
+            "title": "Revision Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "default": "baseline",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FeasibilityStatus"
+          }
+        },
+        "required": [
+          "generated_at",
+          "provenance",
+          "data_classification",
+          "model_version",
+          "config_version",
+          "depot_id",
+          "geometry",
+          "status",
+          "reason_codes",
+          "limitations",
+          "parameters"
+        ],
+        "title": "ReachabilityResult",
+        "type": "object"
+      },
+      "ReasonRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z0-9_:\\-]{1,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "title": "ReasonRequest",
+        "type": "object"
+      },
+      "ReplayResult": {
+        "properties": {
+          "commands": {
+            "title": "Commands",
+            "type": "integer"
+          },
+          "equivalent": {
+            "title": "Equivalent",
+            "type": "boolean"
+          },
+          "first_mismatch_sequence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Mismatch Sequence"
+          },
+          "mission_id": {
+            "title": "Mission Id",
+            "type": "string"
+          },
+          "run": {
+            "title": "Run",
+            "type": "integer"
+          },
+          "snapshots": {
+            "title": "Snapshots",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mission_id",
+          "run",
+          "commands",
+          "snapshots",
+          "equivalent"
+        ],
+        "title": "ReplayResult",
+        "type": "object"
+      },
+      "RouteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeasibilityConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "overrides": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimulationOverrides"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "route": {
+            "$ref": "#/components/schemas/MissionRoute"
+          },
+          "weather_snapshot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Open-Meteo snapshot id; default: baseline grid",
+            "title": "Weather Snapshot Id"
+          }
+        },
+        "required": [
+          "route"
+        ],
+        "title": "RouteRequest",
+        "type": "object"
+      },
+      "RouteSegment": {
+        "additionalProperties": false,
+        "properties": {
+          "course_end_rad": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course End Rad"
+          },
+          "course_rad": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Rad"
+          },
+          "end": {
+            "$ref": "#/components/schemas/Waypoint"
+          },
+          "index": {
+            "minimum": 0.0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SegmentKind"
+          },
+          "path_length_m": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path Length M"
+          },
+          "start": {
+            "$ref": "#/components/schemas/Waypoint"
+          },
+          "turn_direction": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "+1 clockwise, -1 counter-clockwise",
+            "title": "Turn Direction"
+          }
+        },
+        "required": [
+          "index",
+          "kind",
+          "start",
+          "end"
+        ],
+        "title": "RouteSegment",
+        "type": "object"
+      },
+      "RtbRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "feasibility_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeasibilityConfig"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "default: rebuilt from the mission record (terrain / geofence keep-out)"
+          },
+          "weather_snapshot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "default: baseline grid",
+            "title": "Weather Snapshot Id"
+          }
+        },
+        "title": "RtbRequest",
+        "type": "object"
+      },
+      "RtbResponse": {
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "boolean"
+          },
+          "battery_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery Pct"
+          },
+          "decision": {
+            "title": "Decision",
+            "type": "string"
+          },
+          "disclaimer": {
+            "default": "Offline software simulation only. Not flight authorization, not a safety assessment, not a command to any aircraft.",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "feasibility": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feasibility"
+          },
+          "mission_id": {
+            "title": "Mission Id",
+            "type": "string"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "preserved_covered_area_m2": {
+            "title": "Preserved Covered Area M2",
+            "type": "number"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Quality Flags",
+            "type": "array"
+          },
+          "reason_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reason Codes",
+            "type": "array"
+          },
+          "successor_mission_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Successor Mission Id"
+          }
+        },
+        "required": [
+          "mission_id",
+          "accepted",
+          "outcome",
+          "decision",
+          "reason_codes",
+          "preserved_covered_area_m2",
+          "quality_flags"
+        ],
+        "title": "RtbResponse",
+        "type": "object"
+      },
+      "SampleRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "lat": {
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon",
+            "type": "number"
+          },
+          "weather_snapshot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weather Snapshot Id"
+          }
+        },
+        "required": [
+          "lon",
+          "lat"
+        ],
+        "title": "SampleRequest",
+        "type": "object"
+      },
+      "SaveRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "overwrite": {
+            "default": false,
+            "title": "Overwrite",
+            "type": "boolean"
+          }
+        },
+        "title": "SaveRequest",
+        "type": "object"
+      },
+      "Scenario": {
+        "additionalProperties": false,
+        "properties": {
+          "baseline_manifest_sha256": {
+            "title": "Baseline Manifest Sha256",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "scenario_id": {
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "seed": {
+            "default": 0,
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "baseline_manifest_sha256",
+          "created_at"
+        ],
+        "title": "Scenario",
+        "type": "object"
+      },
+      "ScenarioEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "affected_entities": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Affected Entities",
+            "type": "array"
+          },
+          "config_version": {
+            "title": "Config Version",
+            "type": "string"
+          },
+          "data_classification": {
+            "$ref": "#/components/schemas/DataClassification"
+          },
+          "effective_at": {
+            "format": "date-time",
+            "title": "Effective At",
+            "type": "string"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Quality Flags",
+            "type": "array"
+          },
+          "required_recalculations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Required Recalculations",
+            "type": "array"
+          },
+          "revision_id": {
+            "default": "baseline:0",
+            "title": "Revision Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "default": "baseline",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "sequence": {
+            "minimum": 0.0,
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "unsupported_recalculations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unsupported Recalculations",
+            "type": "array"
+          },
+          "validation": {
+            "additionalProperties": true,
+            "title": "Validation",
+            "type": "object"
+          }
+        },
+        "required": [
+          "generated_at",
+          "provenance",
+          "data_classification",
+          "model_version",
+          "config_version",
+          "event_id",
+          "sequence",
+          "event_type",
+          "effective_at",
+          "affected_entities",
+          "payload"
+        ],
+        "title": "ScenarioEvent",
+        "type": "object"
+      },
+      "ScenarioMissionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "coverage_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoverageConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "depot_id": {
+            "title": "Depot Id",
+            "type": "string"
+          },
+          "feasibility_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeasibilityConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "incident_id": {
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "simulation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimulationConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "incident_id",
+          "depot_id"
+        ],
+        "title": "ScenarioMissionRequest",
+        "type": "object"
+      },
+      "ScenarioRevision": {
+        "additionalProperties": false,
+        "properties": {
+          "affected_dependencies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Affected Dependencies",
+            "type": "array"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "carried_over_outputs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Carried Over Outputs",
+            "type": "array"
+          },
+          "config_version": {
+            "title": "Config Version",
+            "type": "string"
+          },
+          "data_classification": {
+            "$ref": "#/components/schemas/DataClassification"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "mission_effects": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Mission Effects",
+            "type": "array"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "previous_revision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Revision Id"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Quality Flags",
+            "type": "array"
+          },
+          "recalculated_outputs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Recalculated Outputs",
+            "type": "array"
+          },
+          "revision_id": {
+            "default": "baseline:0",
+            "title": "Revision Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "default": "baseline",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "sequence": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "triggering_event_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Triggering Event Id"
+          },
+          "unsupported_outputs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unsupported Outputs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "generated_at",
+          "provenance",
+          "data_classification",
+          "model_version",
+          "config_version",
+          "previous_revision_id",
+          "triggering_event_id",
+          "affected_dependencies",
+          "recalculated_outputs",
+          "unsupported_outputs"
+        ],
+        "title": "ScenarioRevision",
+        "type": "object"
+      },
+      "ScenarioView": {
+        "properties": {
+          "current_revision": {
+            "$ref": "#/components/schemas/ScenarioRevision"
+          },
+          "disclaimer": {
+            "default": "Offline software simulation only. Not flight authorization, not a safety assessment, not a command to any aircraft.",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "failed_recalculations": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Failed Recalculations",
+            "type": "array"
+          },
+          "missions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missions",
+            "type": "array"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "outputs": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Outputs",
+            "type": "object"
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/Scenario"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/Target"
+            },
+            "title": "Targets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "scenario",
+          "targets",
+          "current_revision",
+          "outputs",
+          "missions",
+          "failed_recalculations"
+        ],
+        "title": "ScenarioView",
+        "type": "object"
+      },
+      "SegmentEvaluation": {
+        "additionalProperties": false,
+        "properties": {
+          "airspeed_ms": {
+            "title": "Airspeed Ms",
+            "type": "number"
+          },
+          "along_wind_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Along Wind Ms"
+          },
+          "climb_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Climb M"
+          },
+          "course_rad": {
+            "title": "Course Rad",
+            "type": "number"
+          },
+          "cross_wind_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cross Wind Ms"
+          },
+          "descent_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descent M"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "ground_speed_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ground Speed Ms"
+          },
+          "gust_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gust Ms"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SegmentKind"
+          },
+          "length_m": {
+            "title": "Length M",
+            "type": "number"
+          },
+          "reason_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reason Codes",
+            "type": "array"
+          },
+          "terrain_max_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terrain Max M"
+          },
+          "vertical_time_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vertical Time S"
+          },
+          "weather_grid_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weather Grid Id"
+          },
+          "wind_speed_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wind Speed Ms"
+          }
+        },
+        "required": [
+          "index",
+          "kind",
+          "length_m",
+          "course_rad",
+          "airspeed_ms",
+          "ground_speed_ms",
+          "along_wind_ms",
+          "cross_wind_ms",
+          "wind_speed_ms",
+          "gust_ms",
+          "duration_s",
+          "weather_grid_id"
+        ],
+        "title": "SegmentEvaluation",
+        "type": "object"
+      },
+      "SegmentKind": {
+        "enum": [
+          "OUTBOUND",
+          "SURVEY",
+          "TURN",
+          "TRANSIT",
+          "RETURN"
+        ],
+        "title": "SegmentKind",
+        "type": "string"
+      },
+      "SimulatedDecision": {
+        "enum": [
+          "SIMULATED_GO",
+          "SIMULATED_NO_GO",
+          "SIMULATED_UNDETERMINED"
+        ],
+        "title": "SimulatedDecision",
+        "type": "string"
+      },
+      "SimulationConfig": {
+        "additionalProperties": false,
+        "properties": {
+          "allow_non_feasible": {
+            "default": false,
+            "title": "Allow Non Feasible",
+            "type": "boolean"
+          },
+          "dt_s": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 60.0,
+            "title": "Dt S",
+            "type": "number"
+          },
+          "max_steps": {
+            "default": 500000,
+            "minimum": 1.0,
+            "title": "Max Steps",
+            "type": "integer"
+          },
+          "speed": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Speed",
+            "type": "number"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "telemetry_interval_s": {
+            "default": 10.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Telemetry Interval S",
+            "type": "number"
+          },
+          "tick_wall_s": {
+            "default": 0.05,
+            "maximum": 1.0,
+            "minimum": 0.01,
+            "title": "Tick Wall S",
+            "type": "number"
+          }
+        },
+        "title": "SimulationConfig",
+        "type": "object"
+      },
+      "SimulationOverrides": {
+        "additionalProperties": false,
+        "description": "Explicit simulation inputs for a depot. Labelled SYNTHETIC; never inferred.",
+        "properties": {
+          "available": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available"
+          },
+          "battery_pct": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery Pct"
+          },
+          "data_classification": {
+            "$ref": "#/components/schemas/DataClassification",
+            "default": "SYNTHETIC"
+          },
+          "max_gust_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Gust Ms"
+          },
+          "max_sustained_wind_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Sustained Wind Ms"
+          },
+          "source": {
+            "default": "explicit_simulation_input",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "title": "SimulationOverrides",
+        "type": "object"
+      },
+      "SnapshotRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "end_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "default: baseline as_of date",
+            "title": "End Date"
+          },
+          "include_depots": {
+            "default": true,
+            "title": "Include Depots",
+            "type": "boolean"
+          },
+          "include_incidents": {
+            "default": true,
+            "title": "Include Incidents",
+            "type": "boolean"
+          },
+          "lattice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Lattice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "responses": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "raw Open-Meteo responses in point order: import without network",
+            "title": "Responses"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "default: baseline as_of date minus 1 day",
+            "title": "Start Date"
+          }
+        },
+        "title": "SnapshotRequest",
+        "type": "object"
+      },
+      "SortieRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "coverage_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoverageConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "depot_id": {
+            "title": "Depot Id",
+            "type": "string"
+          },
+          "feasibility_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeasibilityConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "incident_geometry": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Geometry"
+          },
+          "incident_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Id"
+          },
+          "include_routes": {
+            "default": true,
+            "title": "Include Routes",
+            "type": "boolean"
+          },
+          "max_sorties": {
+            "default": 6,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Max Sorties",
+            "type": "integer"
+          },
+          "min_part_area_m2": {
+            "default": 1000.0,
+            "minimum": 0.0,
+            "title": "Min Part Area M2",
+            "type": "number"
+          },
+          "overrides": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimulationOverrides"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "launch state of this depot (SYNTHETIC)"
+          },
+          "turnaround_battery_pct": {
+            "default": 100.0,
+            "description": "SYNTHETIC battery at relaunch",
+            "exclusiveMinimum": 0.0,
+            "maximum": 100.0,
+            "title": "Turnaround Battery Pct",
+            "type": "number"
+          },
+          "turnaround_min": {
+            "default": 20.0,
+            "description": "SYNTHETIC landing-to-relaunch time",
+            "maximum": 600.0,
+            "minimum": 0.0,
+            "title": "Turnaround Min",
+            "type": "number"
+          },
+          "weather_policy": {
+            "default": "CONSTANT_AT_AS_OF",
+            "enum": [
+              "CONSTANT_AT_AS_OF",
+              "AT_LAUNCH_TIME"
+            ],
+            "title": "Weather Policy",
+            "type": "string"
+          },
+          "weather_snapshot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weather Snapshot Id"
+          }
+        },
+        "required": [
+          "depot_id"
+        ],
+        "title": "SortieRequest",
+        "type": "object"
+      },
+      "SpeedRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "speed": {
+            "description": "simulated seconds per wall second (pacing only)",
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Speed",
+            "type": "number"
+          }
+        },
+        "required": [
+          "speed"
+        ],
+        "title": "SpeedRequest",
+        "type": "object"
+      },
+      "StartRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "realtime": {
+            "default": false,
+            "title": "Realtime",
+            "type": "boolean"
+          }
+        },
+        "title": "StartRequest",
+        "type": "object"
+      },
+      "StateTransition": {
+        "additionalProperties": false,
+        "properties": {
+          "elapsed_s": {
+            "title": "Elapsed S",
+            "type": "number"
+          },
+          "from_state": {
+            "$ref": "#/components/schemas/MissionState"
+          },
+          "reason_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reason Codes",
+            "type": "array"
+          },
+          "run": {
+            "title": "Run",
+            "type": "integer"
+          },
+          "step": {
+            "title": "Step",
+            "type": "integer"
+          },
+          "to_state": {
+            "$ref": "#/components/schemas/MissionState"
+          },
+          "trigger": {
+            "title": "Trigger",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run",
+          "step",
+          "elapsed_s",
+          "from_state",
+          "to_state",
+          "trigger"
+        ],
+        "title": "StateTransition",
+        "type": "object"
+      },
+      "StepRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "steps": {
+            "default": 1,
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Steps",
+            "type": "integer"
+          }
+        },
+        "title": "StepRequest",
+        "type": "object"
+      },
+      "SyntheticEnergyModel": {
+        "additionalProperties": false,
+        "description": "Optional SYNTHETIC Wh model. Used only when every field is supplied.\n\nenergy_Wh = power_W * duration_s / 3600 per segment kind.",
+        "properties": {
+          "capacity_wh": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity Wh"
+          },
+          "initial_pct": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Initial Pct"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "power_w": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Power W",
+            "type": "object"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provenance"
+          },
+          "reserve_pct": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserve Pct"
+          }
+        },
+        "title": "SyntheticEnergyModel",
+        "type": "object"
+      },
+      "Target": {
+        "additionalProperties": false,
+        "properties": {
+          "depot_id": {
+            "title": "Depot Id",
+            "type": "string"
+          },
+          "incident_id": {
+            "title": "Incident Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "incident_id",
+          "depot_id"
+        ],
+        "title": "Target",
+        "type": "object"
+      },
+      "TelemetrySnapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "altitude_amsl_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Altitude Amsl M"
+          },
+          "battery_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery Pct"
+          },
+          "battery_time_remaining_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery Time Remaining S"
+          },
+          "config_version": {
+            "title": "Config Version",
+            "type": "string"
+          },
+          "course_rad": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Rad"
+          },
+          "coverage_fraction": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage Fraction"
+          },
+          "covered_area_m2": {
+            "title": "Covered Area M2",
+            "type": "number"
+          },
+          "data_classification": {
+            "$ref": "#/components/schemas/DataClassification"
+          },
+          "distance_flown_m": {
+            "default": 0.0,
+            "title": "Distance Flown M",
+            "type": "number"
+          },
+          "elapsed_s": {
+            "title": "Elapsed S",
+            "type": "number"
+          },
+          "energy_remaining_wh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Energy Remaining Wh"
+          },
+          "feasibility_status": {
+            "$ref": "#/components/schemas/FeasibilityStatus"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "ground_elevation_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ground Elevation M"
+          },
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "title": "Lon",
+            "type": "number"
+          },
+          "mission_id": {
+            "title": "Mission Id",
+            "type": "string"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Quality Flags",
+            "type": "array"
+          },
+          "reason_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reason Codes",
+            "type": "array"
+          },
+          "remaining_survey_area_m2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Survey Area M2"
+          },
+          "revision_id": {
+            "default": "baseline:0",
+            "title": "Revision Id",
+            "type": "string"
+          },
+          "run": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Run",
+            "type": "integer"
+          },
+          "scenario_id": {
+            "default": "baseline",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "segment_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segment Index"
+          },
+          "segment_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SegmentKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sequence": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "sim_time": {
+            "format": "date-time",
+            "title": "Sim Time",
+            "type": "string"
+          },
+          "speed_ms": {
+            "title": "Speed Ms",
+            "type": "number"
+          },
+          "state": {
+            "$ref": "#/components/schemas/MissionState"
+          },
+          "step": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Step",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "generated_at",
+          "provenance",
+          "data_classification",
+          "model_version",
+          "config_version",
+          "mission_id",
+          "sim_time",
+          "elapsed_s",
+          "state",
+          "lon",
+          "lat",
+          "segment_index",
+          "speed_ms",
+          "battery_pct",
+          "battery_time_remaining_s",
+          "covered_area_m2",
+          "remaining_survey_area_m2",
+          "feasibility_status"
+        ],
+        "title": "TelemetrySnapshot",
+        "type": "object"
+      },
+      "TerrainFlightConfig": {
+        "additionalProperties": false,
+        "description": "Terrain-following flight over a REAL DEM snapshot, with SYNTHETIC flight assumptions.\n\nThe drone holds ``height_agl_m`` above the ground and may never exceed ``ceiling_amsl_m``\n(an operating ceiling: an airspace limit or an assumed aircraft limit; not a real\nspecification of the fictional profile). Ground higher than ``ceiling - height_agl``\nis an obstacle. Climbs and descents are limited by the vertical rates and add time.",
+        "properties": {
+          "ceiling_amsl_m": {
+            "description": "SYNTHETIC operating ceiling, metres above sea level",
+            "exclusiveMinimum": 0.0,
+            "title": "Ceiling Amsl M",
+            "type": "number"
+          },
+          "height_agl_m": {
+            "default": 120.0,
+            "description": "SYNTHETIC terrain-following height",
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000.0,
+            "title": "Height Agl M",
+            "type": "number"
+          },
+          "lateral_margin_m": {
+            "default": 100.0,
+            "description": "planning clearance around obstacles",
+            "maximum": 5000.0,
+            "minimum": 0.0,
+            "title": "Lateral Margin M",
+            "type": "number"
+          },
+          "max_climb_rate_ms": {
+            "default": 3.0,
+            "description": "SYNTHETIC",
+            "exclusiveMinimum": 0.0,
+            "title": "Max Climb Rate Ms",
+            "type": "number"
+          },
+          "max_descent_rate_ms": {
+            "default": 4.0,
+            "description": "SYNTHETIC",
+            "exclusiveMinimum": 0.0,
+            "title": "Max Descent Rate Ms",
+            "type": "number"
+          },
+          "sample_spacing_m": {
+            "default": 100.0,
+            "description": "terrain profile sampling step",
+            "maximum": 1000.0,
+            "minimum": 10.0,
+            "title": "Sample Spacing M",
+            "type": "number"
+          },
+          "snapshot_id": {
+            "description": "terrain snapshot id (POST /api/v1/terrain/snapshots)",
+            "title": "Snapshot Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "snapshot_id",
+          "ceiling_amsl_m"
+        ],
+        "title": "TerrainFlightConfig",
+        "type": "object"
+      },
+      "TerrainSnapshotRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "bbox": {
+            "description": "[min_lon, min_lat, max_lon, max_lat]",
+            "maxItems": 4,
+            "minItems": 4,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Bbox",
+            "type": "array"
+          },
+          "responses": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "raw elevation responses, one per batch of 100 grid nodes: import without network",
+            "title": "Responses"
+          },
+          "spacing_deg": {
+            "description": "grid step in degrees (0.02 \u2248 2 km)",
+            "maximum": 0.1,
+            "minimum": 0.002,
+            "title": "Spacing Deg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "bbox",
+          "spacing_deg"
+        ],
+        "title": "TerrainSnapshotRequest",
+        "type": "object"
+      },
+      "UAVProfile": {
+        "additionalProperties": false,
+        "description": "Configurable SYNTHETIC UAV profile. Simulation parameters, not aircraft specifications.",
+        "properties": {
+          "cruise_airspeed_ms": {
+            "exclusiveMinimum": 0.0,
+            "title": "Cruise Airspeed Ms",
+            "type": "number"
+          },
+          "data_classification": {
+            "$ref": "#/components/schemas/DataClassification",
+            "default": "SYNTHETIC"
+          },
+          "disclaimer": {
+            "default": "Offline software simulation only. Not flight authorization, not a safety assessment, not a command to any aircraft.",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "max_airspeed_ms": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Airspeed Ms"
+          },
+          "max_battery_s": {
+            "exclusiveMinimum": 0.0,
+            "title": "Max Battery S",
+            "type": "number"
+          },
+          "max_ground_speed_ms": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Ground Speed Ms"
+          },
+          "max_gust_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Gust Ms"
+          },
+          "max_sustained_wind_ms": {
+            "minimum": 0.0,
+            "title": "Max Sustained Wind Ms",
+            "type": "number"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "return_reserve_fraction": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Return Reserve Fraction",
+            "type": "number"
+          },
+          "sensor_swath_m": {
+            "exclusiveMinimum": 0.0,
+            "title": "Sensor Swath M",
+            "type": "number"
+          }
+        },
+        "required": [
+          "model",
+          "max_battery_s",
+          "cruise_airspeed_ms",
+          "sensor_swath_m",
+          "max_sustained_wind_ms",
+          "return_reserve_fraction",
+          "provenance"
+        ],
+        "title": "UAVProfile",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "Waypoint": {
+        "additionalProperties": false,
+        "properties": {
+          "alt_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt M"
+          },
+          "lat": {
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon",
+            "type": "number"
+          }
+        },
+        "required": [
+          "lon",
+          "lat"
+        ],
+        "title": "Waypoint",
+        "type": "object"
+      },
+      "WeatherQuality": {
+        "additionalProperties": false,
+        "properties": {
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "grid_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Grid Ids",
+            "type": "array"
+          },
+          "max_age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Age S"
+          },
+          "max_distance_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Distance M"
+          },
+          "max_wind_speed_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Wind Speed Ms"
+          },
+          "missing": {
+            "default": false,
+            "title": "Missing",
+            "type": "boolean"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "too_far": {
+            "default": false,
+            "title": "Too Far",
+            "type": "boolean"
+          }
+        },
+        "title": "WeatherQuality",
+        "type": "object"
+      },
+      "WeatherSnapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "age_s": {
+            "title": "Age S",
+            "type": "number"
+          },
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "data_classification": {
+            "$ref": "#/components/schemas/DataClassification",
+            "default": "ESTIMATED"
+          },
+          "distance_m": {
+            "title": "Distance M",
+            "type": "number"
+          },
+          "grid_id": {
+            "title": "Grid Id",
+            "type": "string"
+          },
+          "grid_lat": {
+            "title": "Grid Lat",
+            "type": "number"
+          },
+          "grid_lon": {
+            "title": "Grid Lon",
+            "type": "number"
+          },
+          "gust_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gust Ms"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Quality Flags",
+            "type": "array"
+          },
+          "query_lat": {
+            "title": "Query Lat",
+            "type": "number"
+          },
+          "query_lon": {
+            "title": "Query Lon",
+            "type": "number"
+          },
+          "source_wind_from_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Wind From Deg"
+          },
+          "source_wind_speed_kmh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Wind Speed Kmh"
+          },
+          "u_ms": {
+            "title": "U Ms",
+            "type": "number"
+          },
+          "v_ms": {
+            "title": "V Ms",
+            "type": "number"
+          },
+          "valid_at": {
+            "format": "date-time",
+            "title": "Valid At",
+            "type": "string"
+          },
+          "wind_from_rad": {
+            "title": "Wind From Rad",
+            "type": "number"
+          },
+          "wind_speed_ms": {
+            "minimum": 0.0,
+            "title": "Wind Speed Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "grid_id",
+          "grid_lon",
+          "grid_lat",
+          "query_lon",
+          "query_lat",
+          "valid_at",
+          "as_of",
+          "age_s",
+          "distance_m",
+          "wind_speed_ms",
+          "wind_from_rad",
+          "u_ms",
+          "v_ms",
+          "provenance"
+        ],
+        "title": "WeatherSnapshot",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Offline software simulation only. Not flight authorization, not a safety assessment, not a command to any aircraft.",
+    "title": "OEW \u2014 Orbital Early Warning backend",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/coverage/compare": {
+      "post": {
+        "operationId": "compare_api_v1_coverage_compare_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoverageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompareResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compare",
+        "tags": [
+          "coverage (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/coverage/plan": {
+      "post": {
+        "operationId": "plan_api_v1_coverage_plan_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoverageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverageResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Plan",
+        "tags": [
+          "coverage (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/coverage/sorties": {
+      "post": {
+        "operationId": "multi_sortie_api_v1_coverage_sorties_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SortieRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Multi Sortie",
+        "tags": [
+          "drone operations (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/depots": {
+      "get": {
+        "operationId": "list_depots_api_v1_depots_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Depot"
+                  },
+                  "title": "Response List Depots Api V1 Depots Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Depots",
+        "tags": [
+          "feasibility (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/depots/{depot_id}/reachability": {
+      "post": {
+        "operationId": "depot_reachability_api_v1_depots__depot_id__reachability_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "depot_id",
+            "required": true,
+            "schema": {
+              "title": "Depot Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReachabilityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReachabilityResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Depot Reachability",
+        "tags": [
+          "feasibility (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/feasibility/launch-windows": {
+      "post": {
+        "operationId": "launch_window_search_api_v1_feasibility_launch_windows_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LaunchWindowRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Launch Window Search",
+        "tags": [
+          "drone operations (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/feasibility/preliminary": {
+      "post": {
+        "operationId": "preliminary_api_v1_feasibility_preliminary_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreliminaryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreliminaryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preliminary",
+        "tags": [
+          "feasibility (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/feasibility/route": {
+      "post": {
+        "operationId": "route_feasibility_api_v1_feasibility_route_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeasibilityResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Route Feasibility",
+        "tags": [
+          "feasibility (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/geofences": {
+      "get": {
+        "description": "The organizer geofences (protected zones for early warning). They are NOT no-fly\nzones in the data; ``geofences_as_keep_out`` treats them as such only on request.",
+        "operationId": "geofences_api_v1_geofences_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Geofences",
+        "tags": [
+          "terrain & obstacles (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "feasibility (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/incidents": {
+      "get": {
+        "description": "The SYNTHETIC incident polygons (data/synthetic/incident_polygons.geojson), read-only.",
+        "operationId": "list_incidents_api_v1_incidents_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response List Incidents Api V1 Incidents Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Incidents",
+        "tags": [
+          "feasibility (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/missions": {
+      "get": {
+        "operationId": "list_missions_api_v1_missions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response List Missions Api V1 Missions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Missions",
+        "tags": [
+          "missions (simulation only)"
+        ]
+      },
+      "post": {
+        "operationId": "create_mission_api_v1_missions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMissionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Mission",
+        "tags": [
+          "missions (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/missions/{mission_id}": {
+      "get": {
+        "operationId": "get_mission_api_v1_missions__mission_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mission_id",
+            "required": true,
+            "schema": {
+              "title": "Mission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Mission",
+        "tags": [
+          "missions (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/missions/{mission_id}/abort": {
+      "post": {
+        "operationId": "abort_api_v1_missions__mission_id__abort_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mission_id",
+            "required": true,
+            "schema": {
+              "title": "Mission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ReasonRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Req"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Abort",
+        "tags": [
+          "missions (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/missions/{mission_id}/coverage": {
+      "get": {
+        "operationId": "coverage_api_v1_missions__mission_id__coverage_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mission_id",
+            "required": true,
+            "schema": {
+              "title": "Mission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Coverage",
+        "tags": [
+          "missions (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/missions/{mission_id}/pause": {
+      "post": {
+        "operationId": "pause_api_v1_missions__mission_id__pause_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mission_id",
+            "required": true,
+            "schema": {
+              "title": "Mission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ReasonRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Req"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pause",
+        "tags": [
+          "missions (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/missions/{mission_id}/replay": {
+      "post": {
+        "operationId": "replay_api_v1_missions__mission_id__replay_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mission_id",
+            "required": true,
+            "schema": {
+              "title": "Mission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Replay",
+        "tags": [
+          "missions (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/missions/{mission_id}/require-replan": {
+      "post": {
+        "operationId": "require_replan_api_v1_missions__mission_id__require_replan_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mission_id",
+            "required": true,
+            "schema": {
+              "title": "Mission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ReasonRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Req"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Require Replan",
+        "tags": [
+          "missions (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/missions/{mission_id}/restart": {
+      "post": {
+        "operationId": "restart_api_v1_missions__mission_id__restart_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mission_id",
+            "required": true,
+            "schema": {
+              "title": "Mission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ReasonRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Req"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Restart",
+        "tags": [
+          "missions (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/missions/{mission_id}/resume": {
+      "post": {
+        "operationId": "resume_api_v1_missions__mission_id__resume_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mission_id",
+            "required": true,
+            "schema": {
+              "title": "Mission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ReasonRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Req"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resume",
+        "tags": [
+          "missions (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/missions/{mission_id}/return-to-base": {
+      "post": {
+        "description": "Simulated return to base from the current simulated position. If the FINAL M8 check of\nthe return passes, a successor mission flies home (coverage kept) and this mission ends\nABORTED with ``RETURN_TO_BASE:<id>``; otherwise nothing changes and the result says why.",
+        "operationId": "return_to_base_api_v1_missions__mission_id__return_to_base_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mission_id",
+            "required": true,
+            "schema": {
+              "title": "Mission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RtbRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Req"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RtbResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Return To Base",
+        "tags": [
+          "drone operations (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/missions/{mission_id}/run": {
+      "post": {
+        "operationId": "run_to_end_api_v1_missions__mission_id__run_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mission_id",
+            "required": true,
+            "schema": {
+              "title": "Mission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run To End",
+        "tags": [
+          "missions (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/missions/{mission_id}/speed": {
+      "post": {
+        "description": "Change the real-time playback speed, also while the runner is active.",
+        "operationId": "set_speed_api_v1_missions__mission_id__speed_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mission_id",
+            "required": true,
+            "schema": {
+              "title": "Mission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Speed",
+        "tags": [
+          "missions (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/missions/{mission_id}/start": {
+      "post": {
+        "operationId": "start_api_v1_missions__mission_id__start_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mission_id",
+            "required": true,
+            "schema": {
+              "title": "Mission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/StartRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Req"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start",
+        "tags": [
+          "missions (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/missions/{mission_id}/step": {
+      "post": {
+        "operationId": "step_api_v1_missions__mission_id__step_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mission_id",
+            "required": true,
+            "schema": {
+              "title": "Mission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/StepRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Req"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Step",
+        "tags": [
+          "missions (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/missions/{mission_id}/telemetry": {
+      "get": {
+        "operationId": "telemetry_api_v1_missions__mission_id__telemetry_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mission_id",
+            "required": true,
+            "schema": {
+              "title": "Mission Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "Since",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10000,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TelemetrySnapshot"
+                  },
+                  "title": "Response Telemetry Api V1 Missions  Mission Id  Telemetry Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Telemetry",
+        "tags": [
+          "missions (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/scenarios": {
+      "get": {
+        "operationId": "list_scenarios_api_v1_scenarios_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response List Scenarios Api V1 Scenarios Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Scenarios",
+        "tags": [
+          "scenarios (simulation only)"
+        ]
+      },
+      "post": {
+        "operationId": "create_api_v1_scenarios_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateScenarioRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create",
+        "tags": [
+          "scenarios (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/scenarios/compare": {
+      "get": {
+        "operationId": "compare_api_v1_scenarios_compare_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "left",
+            "required": true,
+            "schema": {
+              "title": "Left",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "right",
+            "required": true,
+            "schema": {
+              "title": "Right",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compare",
+        "tags": [
+          "scenarios (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/scenarios/dependency-graph": {
+      "get": {
+        "operationId": "dependency_graph_api_v1_scenarios_dependency_graph_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Dependency Graph",
+        "tags": [
+          "scenarios (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/scenarios/import": {
+      "post": {
+        "description": "Load a document produced by ``GET /{scenario_id}/export`` (same verification as a file load).",
+        "operationId": "import_document_api_v1_scenarios_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Doc",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Document",
+        "tags": [
+          "scenarios (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/scenarios/saved": {
+      "get": {
+        "description": "Scenario files in the save directory ($OEW_SCENARIO_DIR, default data/scenarios).",
+        "operationId": "saved_scenarios_api_v1_scenarios_saved_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Saved Scenarios Api V1 Scenarios Saved Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Saved Scenarios",
+        "tags": [
+          "scenarios (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/scenarios/saved/{scenario_id}/load": {
+      "post": {
+        "description": "Load ``<dir>/<scenario_id>.json``: replay its events on the baseline and verify every revision hash.",
+        "operationId": "load_saved_api_v1_scenarios_saved__scenario_id__load_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scenario_id",
+            "required": true,
+            "schema": {
+              "title": "Scenario Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Load Saved",
+        "tags": [
+          "scenarios (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/scenarios/{scenario_id}": {
+      "get": {
+        "operationId": "get_scenario_api_v1_scenarios__scenario_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scenario_id",
+            "required": true,
+            "schema": {
+              "title": "Scenario Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Scenario",
+        "tags": [
+          "scenarios (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/scenarios/{scenario_id}/diff": {
+      "get": {
+        "description": "Before/after comparison of two revisions of one scenario. Defaults: ``after`` = current\nrevision, ``before`` = the revision ``after`` was derived from.",
+        "operationId": "diff_api_v1_scenarios__scenario_id__diff_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scenario_id",
+            "required": true,
+            "schema": {
+              "title": "Scenario Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Diff",
+        "tags": [
+          "scenarios (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/scenarios/{scenario_id}/events": {
+      "post": {
+        "operationId": "inject_api_v1_scenarios__scenario_id__events_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scenario_id",
+            "required": true,
+            "schema": {
+              "title": "Scenario Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InjectResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Inject",
+        "tags": [
+          "scenarios (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/scenarios/{scenario_id}/export": {
+      "get": {
+        "description": "Deterministic JSON document of the scenario (definition, ordered events, revision hashes).",
+        "operationId": "export_api_v1_scenarios__scenario_id__export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scenario_id",
+            "required": true,
+            "schema": {
+              "title": "Scenario Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export",
+        "tags": [
+          "scenarios (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/scenarios/{scenario_id}/hotspots": {
+      "get": {
+        "operationId": "hotspots_api_v1_scenarios__scenario_id__hotspots_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scenario_id",
+            "required": true,
+            "schema": {
+              "title": "Scenario Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hotspots",
+        "tags": [
+          "scenarios (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/scenarios/{scenario_id}/missions": {
+      "post": {
+        "operationId": "create_mission_api_v1_scenarios__scenario_id__missions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scenario_id",
+            "required": true,
+            "schema": {
+              "title": "Scenario Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioMissionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Mission",
+        "tags": [
+          "scenarios (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/scenarios/{scenario_id}/replay": {
+      "post": {
+        "operationId": "replay_api_v1_scenarios__scenario_id__replay_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scenario_id",
+            "required": true,
+            "schema": {
+              "title": "Scenario Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Replay",
+        "tags": [
+          "scenarios (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/scenarios/{scenario_id}/revisions": {
+      "get": {
+        "operationId": "revisions_api_v1_scenarios__scenario_id__revisions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scenario_id",
+            "required": true,
+            "schema": {
+              "title": "Scenario Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ScenarioRevision"
+                  },
+                  "title": "Response Revisions Api V1 Scenarios  Scenario Id  Revisions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revisions",
+        "tags": [
+          "scenarios (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/scenarios/{scenario_id}/revisions/{revision_id}": {
+      "get": {
+        "operationId": "revision_api_v1_scenarios__scenario_id__revisions__revision_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scenario_id",
+            "required": true,
+            "schema": {
+              "title": "Scenario Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "revision_id",
+            "required": true,
+            "schema": {
+              "title": "Revision Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revision",
+        "tags": [
+          "scenarios (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/scenarios/{scenario_id}/save": {
+      "post": {
+        "description": "Write the export document to ``<dir>/<scenario_id>.json`` (refuses to overwrite unless asked).",
+        "operationId": "save_api_v1_scenarios__scenario_id__save_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scenario_id",
+            "required": true,
+            "schema": {
+              "title": "Scenario Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Req"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save",
+        "tags": [
+          "scenarios (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/terrain/examples": {
+      "get": {
+        "description": "Example coverage requests on real terrain (fire placements and flight limits are SYNTHETIC).",
+        "operationId": "examples_api_v1_terrain_examples_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Examples",
+        "tags": [
+          "terrain & obstacles (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/terrain/snapshots": {
+      "get": {
+        "operationId": "list_snapshots_api_v1_terrain_snapshots_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Snapshots",
+        "tags": [
+          "terrain & obstacles (simulation only)"
+        ]
+      },
+      "post": {
+        "operationId": "create_snapshot_api_v1_terrain_snapshots_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TerrainSnapshotRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Snapshot",
+        "tags": [
+          "terrain & obstacles (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/terrain/snapshots/bundled/{name}": {
+      "post": {
+        "operationId": "load_bundled_api_v1_terrain_snapshots_bundled__name__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Load Bundled",
+        "tags": [
+          "terrain & obstacles (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/terrain/snapshots/{snapshot_id}": {
+      "get": {
+        "operationId": "get_snapshot_api_v1_terrain_snapshots__snapshot_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "snapshot_id",
+            "required": true,
+            "schema": {
+              "title": "Snapshot Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_grid",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Grid",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_raw",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Raw",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Snapshot",
+        "tags": [
+          "terrain & obstacles (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/terrain/snapshots/{snapshot_id}/elevation": {
+      "get": {
+        "operationId": "elevation_api_v1_terrain_snapshots__snapshot_id__elevation_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "snapshot_id",
+            "required": true,
+            "schema": {
+              "title": "Snapshot Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lon",
+            "required": true,
+            "schema": {
+              "title": "Lon",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lat",
+            "required": true,
+            "schema": {
+              "title": "Lat",
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Elevation",
+        "tags": [
+          "terrain & obstacles (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/terrain/snapshots/{snapshot_id}/keep-out": {
+      "get": {
+        "description": "Terrain keep-out polygon for a ceiling: ground above ``ceiling \u2212 height_agl`` (and missing\nnodes), each node widened to its bilinear neighbourhood. GeoJSON, EPSG:4326.",
+        "operationId": "keep_out_api_v1_terrain_snapshots__snapshot_id__keep_out_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "snapshot_id",
+            "required": true,
+            "schema": {
+              "title": "Snapshot Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ceiling_amsl_m",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "title": "Ceiling Amsl M",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "height_agl_m",
+            "required": false,
+            "schema": {
+              "default": 120.0,
+              "exclusiveMinimum": 0,
+              "title": "Height Agl M",
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Keep Out",
+        "tags": [
+          "terrain & obstacles (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/weather/open-meteo/snapshots": {
+      "post": {
+        "operationId": "create_snapshot_api_v1_weather_open_meteo_snapshots_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SnapshotRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Snapshot",
+        "tags": [
+          "weather"
+        ]
+      }
+    },
+    "/api/v1/weather/sample": {
+      "post": {
+        "description": "The wind sample M8 would use at one point (None when no value at or before as_of).",
+        "operationId": "sample_api_v1_weather_sample_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SampleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/WeatherSnapshot"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Sample Api V1 Weather Sample Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sample",
+        "tags": [
+          "weather"
+        ]
+      }
+    },
+    "/api/v1/weather/snapshots": {
+      "get": {
+        "operationId": "list_snapshots_api_v1_weather_snapshots_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response List Snapshots Api V1 Weather Snapshots Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Snapshots",
+        "tags": [
+          "weather"
+        ]
+      }
+    },
+    "/api/v1/weather/snapshots/{snapshot_id}": {
+      "get": {
+        "operationId": "get_snapshot_api_v1_weather_snapshots__snapshot_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "snapshot_id",
+            "required": true,
+            "schema": {
+              "title": "Snapshot Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_raw",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Raw",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_series",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Series",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Snapshot",
+        "tags": [
+          "weather"
+        ]
+      }
+    }
+  }
+}
