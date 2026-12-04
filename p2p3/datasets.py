@@ -174,9 +174,13 @@ class DatasetImporter:
     def import_geofences(self) -> dict[str, Any]:
         payload = json.loads((self.source_dir / "geofences_and_uav_depots.json").read_text(encoding="utf-8"))
         service = ProtectedZoneService(self.database)
-        imported, errors = [], []
+        existing_ids = {zone["id"] for zone in service.list()}
+        imported, skipped, errors = [], [], []
         for raw in payload.get("protected_geofences", []):
             try:
+                if raw["zone_id"] in existing_ids:
+                    skipped.append(raw["zone_id"])
+                    continue
                 coordinates = [[lon, lat] for lat, lon in raw["polygon"]]
                 category = "FOREST_RESERVE" if raw["category"] == "Forest" else "HOSPITAL"
                 zone = ProtectedZoneInput(
@@ -186,9 +190,15 @@ class DatasetImporter:
                     source="supplied-geofences",
                 )
                 imported.append(service.create(zone))
+                existing_ids.add(raw["zone_id"])
             except Exception as exc:
                 errors.append({"id": raw.get("zone_id"), "error": str(exc)})
-        return {"imported": len(imported), "errors": errors, "uav_depots_ignored_out_of_scope": len(payload.get("uav_depots", []))}
+        return {
+            "imported": len(imported),
+            "skipped_existing": skipped,
+            "errors": errors,
+            "uav_depots_ignored_out_of_scope": len(payload.get("uav_depots", [])),
+        }
 
     def _reject(self, source: str, source_key: str | None, reason: str, raw: Any) -> None:
         self.database.execute(

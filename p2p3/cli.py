@@ -36,6 +36,12 @@ def main() -> None:
         print(json.dumps({"validation": importer.validate_all(persist_rejections=True), "geofences": importer.import_geofences()}, indent=2, default=str))
     elif args.command == "serve":
         import uvicorn
+        try:
+            seeded = DatasetImporter(service.database, "data/raw").import_geofences()
+            if seeded["imported"]:
+                logging.getLogger("p2p3").info("Imported %d organizer protected zones", seeded["imported"])
+        except (FileNotFoundError, ValueError) as exc:
+            logging.getLogger("p2p3").warning("Organizer geofences were not auto-imported: %s", exc)
         uvicorn.run(create_app(settings), host=args.host, port=args.port)
 
 

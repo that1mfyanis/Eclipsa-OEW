@@ -96,10 +96,21 @@ class P2P3Service:
         projections = self.propagation.run(request, provider)
         run_id = projections[0].run_id
         milestones = [projection for projection in projections if projection.horizon_minutes in {60, 180, 360}]
+        assessments = self.threats.assess(request.incident_id, run_id) if self.zones.list() else []
+        eti_by_zone: dict[str, dict[str, Any]] = {}
+        for assessment in assessments:
+            eti_by_zone.setdefault(assessment.protected_zone_id, {})[assessment.scenario.value] = {
+                "eti_minutes": assessment.eti_minutes,
+                "status": assessment.eti_status,
+                "threat_level": assessment.threat_level.value,
+                "intersects_observed": assessment.intersects_observed,
+            }
         return {
             "run_id": run_id,
             "projection_count": len(projections),
             "milestones": [projection.model_dump(mode="json") for projection in milestones],
+            "threats": [assessment.model_dump(mode="json") for assessment in assessments],
+            "eti_by_zone": eti_by_zone,
             "warning": "SIMULATED planning output; not a verified burned area.",
         }
 

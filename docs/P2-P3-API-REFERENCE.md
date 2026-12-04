@@ -17,7 +17,7 @@ GeoJSON is EPSG:4326 with `[longitude, latitude]`. All timestamps must include a
 | GET | `/api/v1/weather/incidents/{id}` | Fetch the nine-point spatial weather field around an incident. |
 | GET | `/api/v1/terrain/point` | Fetch elevation and DEM-derived slope/aspect. |
 | GET | `/api/v1/terrain/incidents/{id}` | Terrain at incident centroid. |
-| POST | `/api/v1/simulations` | Run selected scenarios and return 1/3/6-hour milestones. |
+| POST | `/api/v1/simulations` | Run selected scenarios, return 1/3/6-hour milestones, and automatically calculate threats/ETI for stored zones. |
 | GET | `/api/v1/simulations/{id}/projections` | Retrieve latest/specified run projections; set `milestones_only=false` for internal steps. |
 | GET | `/api/v1/simulations/{id}/compare` | Compare metric area at 1/3/6 hours across scenarios. |
 | POST / GET | `/api/v1/zones` | Create or list protected zones. Point creation requires `point_buffer_m`. |
@@ -84,6 +84,8 @@ Run a synthetic/offline simulation:
   "hypothetical_base_ros_m_min": 4
 }
 ```
+
+The simulation response includes `eti_by_zone`. Each protected zone maps to `OPTIMISTIC`, `BASELINE`, and `PESSIMISTIC`, with `eti_minutes`, `status`, `threat_level`, and `intersects_observed`. Starting the service through `p2p3 serve` idempotently imports the organizer GF-01 through GF-04 zones from `data/raw`; existing operator edits are not overwritten.
 
 Inject a state change:
 
