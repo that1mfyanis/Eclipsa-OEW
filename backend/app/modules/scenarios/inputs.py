@@ -39,6 +39,21 @@ class ScenarioInputs(Model):
     incident_geometries: dict[str, dict[str, Any]] = Field(default_factory=dict)   # id -> {geometry, event_id}
     hotspots: list[dict[str, Any]] = Field(default_factory=list)
     mission_battery: dict[str, dict[str, Any]] = Field(default_factory=dict)       # id -> {battery_pct, event_id}
+    # M22 layers (medical response). Left out of revision hashes while empty, so scenarios saved before
+    # M22 existed keep their hashes (see ``hash_dump``).
+    road_closures: dict[str, dict[str, Any]] = Field(default_factory=dict)         # segment id -> closure
+    hospital_status: dict[str, dict[str, Any]] = Field(default_factory=dict)       # hospital id -> status changes
+    routing_status: dict[str, dict[str, Any]] = Field(default_factory=dict)        # provider -> status
+    fire_forecasts: dict[str, dict[str, Any]] = Field(default_factory=dict)        # incident id -> SYNTHETIC steps
+    spread_overrides: dict[str, dict[str, Any]] = Field(default_factory=dict)      # incident id -> P2 base ROS
+
+
+M22_FIELDS = ("road_closures", "hospital_status", "routing_status", "fire_forecasts", "spread_overrides")
+
+
+def hash_dump(inputs: ScenarioInputs) -> dict[str, Any]:
+    """JSON dump used in revision hashes: M22 layers are included only when they hold something."""
+    return inputs.model_dump(mode="json", exclude={k for k in M22_FIELDS if not getattr(inputs, k)})
 
 
 DEPOT_FIELDS = ("available", "battery_pct")

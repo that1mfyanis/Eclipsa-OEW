@@ -1,6 +1,6 @@
 # OEW — Implementation checkpoint
 
-_Last updated: 2026-12-04 (all stages approved; post-review additions, terrain obstacles and drone ops done, awaiting review). This file describes the actual state of the repository, not plans._
+_Last updated: 2026-12-04 (all stages approved; post-review additions, terrain obstacles, drone ops and M22 medical response done, awaiting review). This file describes the actual state of the repository, not plans._
 
 ## Project
 **OEW: Orbital Early Warning.** A backend-only Python wildfire decision-support prototype for Algeria. Scope follows the master backend prompt (2026-12-04), which supersedes `PROJECT_CONTEXT.md` where they conflict:
@@ -9,6 +9,7 @@ _Last updated: 2026-12-04 (all stages approved; post-review additions, terrain o
 - M8 feasibility (P4)
 - M9 coverage and M10 simulation (P5)
 - M11 scenarios and replanning (P6)
+- M22 predictive medical response access (advisory, added 2026-12-04 by the M22 master prompt)
 
 There is **no frontend**. All UAV work is offline simulation; results are never flight authorization.
 
@@ -49,6 +50,7 @@ Stage 1 details:
 - **Drone operations (2026-12-04, user request: the drone role P4–P6 against the brief):** new `app/modules/drone_ops/` with return to base (`POST /missions/{id}/return-to-base`), launch windows (`POST /feasibility/launch-windows`) and multi-sortie coverage (`POST /coverage/sorties`). Docs: `docs/modules/drone_ops.md`, FINAL_REPORT §13–14. Demo tab 4 "Drone ops" drives all three. **247/247 tests pass** (two runs); M0 81/81; OpenAPI 52 paths.
 - **Drone audit (2026-12-04):** the user's `track2_earthwatch.zip` is byte-identical to `data/raw/`. 20 independent checks recompute every drone requirement from the raw files: all PASS (`docs/drone_requirements_audit.md`, `tests/test_drone_requirements_audit.py`).
 - **Audit corrections G1, G3, G4 (2026-12-04, approved by the user after the read-only M8–M11 audit):** the critical sector (`priority_geometry`) is stored on the mission and kept by M11 replanning; tests for a failed coverage re-plan and for REDUCE_REMAINING_COVERAGE; bounded WebSocket queue (slow client closed with 1013 and a resume point). **275/275 tests pass**; checklist 38/38; OpenAPI regenerated (52 paths).
+- **M22 predictive medical response access (2026-12-04, M22 master implementation prompt):** `app/modules/medical/` (17 modules) and `app/api/medical_response.py` (11 operations, no dispatch endpoint). Reuses the P2 spread engine unchanged (own SQLite file), adds road exposure, hospital registries (REAL and SYNTHETIC apart), staging candidates, local-graph routing and an OSRM adapter (mocked), time-dependent route validation, ranking without weights, immutable assessment revisions with compare-and-set, replay and change explanations, and 7 SYNTHETIC M11 event types. SYNTHETIC jury demo `backend/scripts/m22_demo.py` (13/13). **356/356 tests pass** (81 new); P2/P3 32 passed, 1 skipped; OpenAPI 62 paths. Docs: `docs/M22-MEDICAL-RESPONSE.md`. Not committed.
 - **Current task:** none. Waiting for the user's review.
 - **Exact next task:** none required. Optional housekeeping, only with the user's OK: root README run instructions; the nested M0 e2e test path; removing the empty `backend/tools/`; committing.
 
@@ -98,6 +100,10 @@ Snapshot A (top-level `data/clean`, `data/quarantine`) is **not** the baseline. 
 | `backend/app/modules/scenarios/` | M11: `graph`, `events`, `inputs`, `outputs`, `replan`, `store`. VERIFIED. |
 | `backend/app/api/scenarios.py` | Scenario REST (create / events / revisions / missions / replay / compare / dependency-graph / hotspots) + a MissionHost over the M10 registry |
 | `backend/tests/test_m11_scenarios.py`, `test_m11_api.py` | 40 M11 tests, passing |
+| `backend/app/modules/medical/` | M22: forecast (P2 bridge), roads and exposure, hospitals and discovery, staging, routing, route validation, ranking, assessment, store, service, SYNTHETIC demo world. VERIFIED by tests and the demo; real datasets and a live OSRM server not tested (none available). |
+| `backend/app/api/medical_response.py` | M22 REST: assessments (create / list / get / revisions / routes / road-exposure / replan / replay), forecasts, datasets, incident hospitals. In-memory store, optional JSON-lines journal. |
+| `backend/app/modules/scenarios/extensions.py` | Scenario consumer hooks (M22 attaches to the API's store) |
+| `backend/tests/test_m22_*.py`, `m22_fixtures.py` | 81 M22 tests, passing |
 | Missing entirely | Persistence (stores are in memory); M1–M7 and M12 (out of scope) |
 
 ## Technical decisions
@@ -125,6 +131,10 @@ Snapshot A (top-level `data/clean`, `data/quarantine`) is **not** the baseline. 
 - Hotspots are stored but not propagated (M1–M3 missing; reported as unsupported).
 - M11 in-flight replanning compares CONTINUE / MODIFY / REDUCE / EARLY_RETURN lexicographically, with no weights. The selected option becomes a successor mission that keeps the flown coverage. If no option is feasible the outcome is NO_MODELED_RETURN_FEASIBLE and the parent goes to SIMULATED_MISSION_FAILURE.
 - Additive API changes made for M11: M8 `evaluate_route(start_point=)`, M9 `plan_coverage(start_point=, start_kind=)`, M10 `declare_failure`, `initial_covered` and `Mission.parent_mission_id`. All earlier tests are unchanged.
+- M22 reuses P2 for every fire forecast; without wind no forecast is run (UNAVAILABLE), missing secondary inputs give REDUCED quality, old inputs STALE. The uncertainty envelope is P2's PESSIMISTIC scenario, never a probability.
+- M22 road impact policy CONSERVATIVE: a segment the predicted fire may reach before the ambulance has left it (plus a margin, default 0 s) is a FORECAST_CONFLICT. Forecast exposure is never a closure or damage claim; damage is NOT_ASSESSED (no validated model). Exclusion buffer default 0 m.
+- M22 ranking is lexicographic with no weights; RECOMMENDED only when every required item is VERIFIED and fresh; anything unknown gives CONDITIONAL or UNKNOWN; nothing usable gives NO_MODELED_RELIABLE_ROUTE and human assessment.
+- M11 hashes stay compatible: empty M22 layers are left out of revision hashes, and M22's WIND / INCIDENT_FOOTPRINT dependencies are kept out of `EDGES`.
 
 ## Environment
 - Python 3.12.3 is unpacked privately in `C:/Users/salah/.oew-runtimes/python-3.12.3` and not registered with `py`. Only the nested `.venv` uses it, for B.
@@ -147,7 +157,7 @@ Snapshot A (top-level `data/clean`, `data/quarantine`) is **not** the baseline. 
 9. ~~Stage 6 approval.~~ Approved 2026-12-04.
 
 ## Post-merge state (2026-12-04)
-- Merge of origin/main into salah is staged and resolved but **not committed** (`.git/MERGE_HEAD` present).
+- Merge of origin/main into salah committed locally as `860fa0ed` (author Salah Derfouf). `git status` reports salah 9 commits ahead of origin/salah (not pushed).
 - Two services: P2/P3 (`p2p3`, port 8000) and the drone API (`backend/app`, port 8001); the team `frontend/` proxies both.
 - Baseline B is committed at `data/clean/`; the local byte-identical copy is `data/derived/m0_repro_b/clean`.
 10. ~~`data/clean` bytes differ from B.~~ Resolved 2026-12-04 (approved): restored from the derived copy, `data/clean/** -text` added; 275 passed, checklist 38/38.

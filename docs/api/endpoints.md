@@ -15,6 +15,17 @@
 | GET | `/api/v1/geofences` | terrain & obstacles (simulation only) | Geofences |
 | GET | `/api/v1/health` | feasibility (simulation only) | Health |
 | GET | `/api/v1/incidents` | feasibility (simulation only) | List Incidents |
+| GET | `/api/v1/incidents/{incident_id}/medical-response/hospitals` | medical response (advisory simulation) | Incident Hospitals |
+| GET | `/api/v1/medical-response/assessments` | medical response (advisory simulation) | List Assessments |
+| POST | `/api/v1/medical-response/assessments` | medical response (advisory simulation) | Create Assessment |
+| GET | `/api/v1/medical-response/assessments/{assessment_id}` | medical response (advisory simulation) | Get Assessment |
+| POST | `/api/v1/medical-response/assessments/{assessment_id}/replan` | medical response (advisory simulation) | Replan Assessment |
+| POST | `/api/v1/medical-response/assessments/{assessment_id}/replay` | medical response (advisory simulation) | Replay Assessment |
+| GET | `/api/v1/medical-response/assessments/{assessment_id}/revisions` | medical response (advisory simulation) | Assessment Revisions |
+| GET | `/api/v1/medical-response/assessments/{assessment_id}/road-exposure` | medical response (advisory simulation) | Assessment Road Exposure |
+| GET | `/api/v1/medical-response/assessments/{assessment_id}/routes` | medical response (advisory simulation) | Assessment Routes |
+| GET | `/api/v1/medical-response/datasets` | medical response (advisory simulation) | Datasets |
+| GET | `/api/v1/medical-response/forecasts/{forecast_id}` | medical response (advisory simulation) | Get Forecast |
 | GET | `/api/v1/missions` | missions (simulation only) | List Missions |
 | POST | `/api/v1/missions` | missions (simulation only) | Create Mission |
 | GET | `/api/v1/missions/{mission_id}` | missions (simulation only) | Get Mission |

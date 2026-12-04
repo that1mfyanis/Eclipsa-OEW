@@ -1,6 +1,59 @@
 {
   "components": {
     "schemas": {
+      "AccessPoint": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "title": "Lon",
+            "type": "number"
+          },
+          "node_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Id"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "snap_distance_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snap Distance M"
+          }
+        },
+        "required": [
+          "lon",
+          "lat",
+          "kind"
+        ],
+        "title": "AccessPoint",
+        "type": "object"
+      },
       "AdverseComparison": {
         "additionalProperties": false,
         "properties": {
@@ -156,6 +209,64 @@
         "title": "AdverseWeatherConfig",
         "type": "object"
       },
+      "AssessmentStatus": {
+        "enum": [
+          "RECOMMENDED_CANDIDATES_AVAILABLE",
+          "CONDITIONAL_CANDIDATES_ONLY",
+          "NO_MODELED_RELIABLE_ROUTE",
+          "UNKNOWN"
+        ],
+        "title": "AssessmentStatus",
+        "type": "string"
+      },
+      "Attr": {
+        "additionalProperties": false,
+        "description": "One facility attribute and how far it can be trusted. ``value`` is None unless supplied.",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AttrStatus",
+            "default": "NOT_PROVIDED"
+          },
+          "value": {
+            "title": "Value"
+          }
+        },
+        "title": "Attr",
+        "type": "object"
+      },
+      "AttrStatus": {
+        "enum": [
+          "VERIFIED",
+          "NOT_VERIFIED",
+          "NOT_PROVIDED",
+          "UNKNOWN"
+        ],
+        "title": "AttrStatus",
+        "type": "string"
+      },
       "BatteryBudget": {
         "additionalProperties": false,
         "description": "Battery-time proxy: available_s = max_battery_s * max(0, b - reserve). Not an energy model.",
@@ -242,6 +353,18 @@
         ],
         "title": "BatteryBudget",
         "type": "object"
+      },
+      "Classification": {
+        "enum": [
+          "RECOMMENDED_CANDIDATE",
+          "CONDITIONAL_CANDIDATE",
+          "NOT_ELIGIBLE",
+          "BLOCKED",
+          "FORECAST_EXPOSED",
+          "UNKNOWN"
+        ],
+        "title": "Classification",
+        "type": "string"
       },
       "CompareResponse": {
         "properties": {
@@ -963,6 +1086,114 @@
         "title": "CoverageResult",
         "type": "object"
       },
+      "CreateAssessmentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "assessment time; default: scenario / baseline as_of",
+            "title": "As Of"
+          },
+          "config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MedicalResponseConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "departure_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "dispatch departure; default: as_of",
+            "title": "Departure At"
+          },
+          "hospital_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hospital Ids"
+          },
+          "incident_id": {
+            "pattern": "^[A-Za-z0-9_.:\\-]{1,96}$",
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "pickup_points": {
+            "items": {
+              "$ref": "#/components/schemas/PickupPoint"
+            },
+            "maxItems": 10,
+            "title": "Pickup Points",
+            "type": "array"
+          },
+          "road_network_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_.:\\-]{1,96}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Road Network Id"
+          },
+          "routing_provider": {
+            "default": "LOCAL_GRAPH",
+            "enum": [
+              "LOCAL_GRAPH",
+              "OSRM"
+            ],
+            "title": "Routing Provider",
+            "type": "string"
+          },
+          "scenario_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "M11 scenario whose SYNTHETIC layer is used; omit = baseline",
+            "title": "Scenario Id"
+          }
+        },
+        "required": [
+          "incident_id"
+        ],
+        "title": "CreateAssessmentRequest",
+        "type": "object"
+      },
       "CreateMissionRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1367,6 +1598,46 @@
         "title": "DurationBreakdown",
         "type": "object"
       },
+      "Endpoint": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "title": "Lon",
+            "type": "number"
+          },
+          "node_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Id"
+          },
+          "ref_id": {
+            "title": "Ref Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "ref_id",
+          "lon",
+          "lat"
+        ],
+        "title": "Endpoint",
+        "type": "object"
+      },
       "EnergyBreakdown": {
         "additionalProperties": false,
         "properties": {
@@ -1557,6 +1828,84 @@
           "payload"
         ],
         "title": "EventRequest",
+        "type": "object"
+      },
+      "ExposureTiming": {
+        "additionalProperties": false,
+        "description": "First forecast intersection of a geometry. ``earliest_possible_*`` is the previous forecast step\n(the fire may arrive at any time between two steps); 0-minute values mean the observed perimeter.",
+        "properties": {
+          "earliest_possible_arrival_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earliest Possible Arrival At"
+          },
+          "earliest_possible_envelope_arrival_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earliest Possible Envelope Arrival At"
+          },
+          "first_envelope_exposure_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Envelope Exposure At"
+          },
+          "first_forecast_exposure_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Forecast Exposure At"
+          },
+          "in_exclusion_area": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Exclusion Area"
+          },
+          "in_observed_perimeter": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Observed Perimeter"
+          }
+        },
+        "title": "ExposureTiming",
         "type": "object"
       },
       "FeasibilityConfig": {
@@ -1805,6 +2154,245 @@
         "title": "FeasibilityStatus",
         "type": "string"
       },
+      "FireForecast": {
+        "additionalProperties": false,
+        "properties": {
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "basis_time": {
+            "format": "date-time",
+            "title": "Basis Time",
+            "type": "string"
+          },
+          "data_classification": {
+            "$ref": "#/components/schemas/DataClassification"
+          },
+          "forecast_id": {
+            "title": "Forecast Id",
+            "type": "string"
+          },
+          "forecast_revision": {
+            "minimum": 1.0,
+            "title": "Forecast Revision",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "horizon_minutes": {
+            "title": "Horizon Minutes",
+            "type": "integer"
+          },
+          "incident_id": {
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "input_fingerprint": {
+            "title": "Input Fingerprint",
+            "type": "string"
+          },
+          "input_quality": {
+            "$ref": "#/components/schemas/InputQuality"
+          },
+          "input_timestamps": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Input Timestamps",
+            "type": "object"
+          },
+          "missing_inputs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Inputs",
+            "type": "array"
+          },
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "observed_perimeter": {
+            "additionalProperties": true,
+            "title": "Observed Perimeter",
+            "type": "object"
+          },
+          "observed_perimeter_classification": {
+            "title": "Observed Perimeter Classification",
+            "type": "string"
+          },
+          "p2_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P2 Run Id"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Quality Flags",
+            "type": "array"
+          },
+          "revision_id": {
+            "title": "Revision Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "spatial_resolution_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spatial Resolution M"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "time_step_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Step Minutes"
+          },
+          "uncertainty": {
+            "additionalProperties": true,
+            "title": "Uncertainty",
+            "type": "object"
+          },
+          "weather_scenario": {
+            "additionalProperties": true,
+            "title": "Weather Scenario",
+            "type": "object"
+          }
+        },
+        "required": [
+          "forecast_id",
+          "incident_id",
+          "scenario_id",
+          "forecast_revision",
+          "revision_id",
+          "provider",
+          "model_name",
+          "model_version",
+          "generated_at",
+          "basis_time",
+          "horizon_minutes",
+          "time_step_minutes",
+          "spatial_resolution_m",
+          "input_timestamps",
+          "weather_scenario",
+          "input_quality",
+          "uncertainty",
+          "observed_perimeter",
+          "observed_perimeter_classification",
+          "steps",
+          "input_fingerprint",
+          "data_classification",
+          "provenance"
+        ],
+        "title": "FireForecast",
+        "type": "object"
+      },
+      "ForecastStep": {
+        "additionalProperties": false,
+        "description": "One forecast target time. ``predicted_perimeter`` is a model output, never an observation.",
+        "properties": {
+          "horizon_minutes": {
+            "minimum": 0.0,
+            "title": "Horizon Minutes",
+            "type": "integer"
+          },
+          "lower_bound": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lower Bound"
+          },
+          "predicted_perimeter": {
+            "additionalProperties": true,
+            "title": "Predicted Perimeter",
+            "type": "object"
+          },
+          "target_at": {
+            "format": "date-time",
+            "title": "Target At",
+            "type": "string"
+          },
+          "uncertainty_envelope": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uncertainty Envelope"
+          }
+        },
+        "required": [
+          "horizon_minutes",
+          "target_at",
+          "predicted_perimeter"
+        ],
+        "title": "ForecastStep",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1818,8 +2406,208 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HospitalCandidate": {
+        "additionalProperties": false,
+        "properties": {
+          "access_point": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccessPoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "distance_to_perimeter_m": {
+            "title": "Distance To Perimeter M",
+            "type": "number"
+          },
+          "entrance_exposure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExposureTiming"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exposure_status": {
+            "$ref": "#/components/schemas/HospitalExposureStatus"
+          },
+          "facility_exposure": {
+            "$ref": "#/components/schemas/ExposureTiming"
+          },
+          "freshness": {
+            "title": "Freshness",
+            "type": "string"
+          },
+          "hospital": {
+            "$ref": "#/components/schemas/HospitalRecord"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "hospital",
+          "distance_to_perimeter_m",
+          "facility_exposure",
+          "exposure_status",
+          "freshness"
+        ],
+        "title": "HospitalCandidate",
+        "type": "object"
+      },
+      "HospitalExposureStatus": {
+        "enum": [
+          "NOT_EXPOSED_IN_MODELED_FORECAST",
+          "CURRENTLY_IN_MODELED_HAZARD",
+          "FORECAST_EXPOSED",
+          "FORECAST_UNCERTAIN",
+          "UNKNOWN"
+        ],
+        "title": "HospitalExposureStatus",
+        "type": "string"
+      },
+      "HospitalRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "$ref": "#/components/schemas/Attr"
+          },
+          "ambulance_station": {
+            "$ref": "#/components/schemas/Attr"
+          },
+          "attribution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribution"
+          },
+          "capacity_status": {
+            "$ref": "#/components/schemas/Attr"
+          },
+          "emergency_capabilities": {
+            "$ref": "#/components/schemas/Attr"
+          },
+          "emergency_department": {
+            "$ref": "#/components/schemas/Attr"
+          },
+          "emergency_entrance": {
+            "$ref": "#/components/schemas/Attr"
+          },
+          "facility_type": {
+            "$ref": "#/components/schemas/Attr"
+          },
+          "geometry": {
+            "additionalProperties": true,
+            "title": "Geometry",
+            "type": "object"
+          },
+          "hospital_id": {
+            "title": "Hospital Id",
+            "type": "string"
+          },
+          "last_verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Verified At"
+          },
+          "lat": {
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon",
+            "type": "number"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "operational_status": {
+            "$ref": "#/components/schemas/Attr"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Quality Flags",
+            "type": "array"
+          },
+          "record_classification": {
+            "$ref": "#/components/schemas/RecordClass"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "source_record_id": {
+            "title": "Source Record Id",
+            "type": "string"
+          },
+          "specialities": {
+            "$ref": "#/components/schemas/Attr"
+          }
+        },
+        "required": [
+          "hospital_id",
+          "source",
+          "source_record_id",
+          "record_classification",
+          "lon",
+          "lat",
+          "geometry"
+        ],
+        "title": "HospitalRecord",
+        "type": "object"
+      },
       "InjectResponse": {
         "properties": {
+          "consumers": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consumers"
+          },
           "disclaimer": {
             "default": "Offline software simulation only. Not flight authorization, not a safety assessment, not a command to any aircraft.",
             "title": "Disclaimer",
@@ -1847,6 +2635,15 @@
         ],
         "title": "InjectResponse",
         "type": "object"
+      },
+      "InputQuality": {
+        "enum": [
+          "COMPLETE",
+          "REDUCED",
+          "UNKNOWN"
+        ],
+        "title": "InputQuality",
+        "type": "string"
       },
       "Lattice": {
         "additionalProperties": false,
@@ -1990,6 +2787,368 @@
           "depot_id"
         ],
         "title": "LaunchWindowRequest",
+        "type": "object"
+      },
+      "MedicalAssessment": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "assessment_id": {
+            "title": "Assessment Id",
+            "type": "string"
+          },
+          "changes": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changes"
+          },
+          "config": {
+            "additionalProperties": true,
+            "title": "Config",
+            "type": "object"
+          },
+          "config_version": {
+            "title": "Config Version",
+            "type": "string"
+          },
+          "data_classification": {
+            "$ref": "#/components/schemas/DataClassification"
+          },
+          "departure_at": {
+            "format": "date-time",
+            "title": "Departure At",
+            "type": "string"
+          },
+          "direction_status": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Direction Status",
+            "type": "object"
+          },
+          "disclaimer": {
+            "default": "Advisory offline simulation only: not a dispatch instruction, not a road-safety or hospital-availability statement. A forecast is not a guarantee, predicted road exposure is not confirmed damage, and a route that passes these software checks is not proof of real-world safety.",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "dispatch_ranking": {
+            "items": {
+              "$ref": "#/components/schemas/RankedOption"
+            },
+            "title": "Dispatch Ranking",
+            "type": "array"
+          },
+          "dispatch_routes": {
+            "items": {
+              "$ref": "#/components/schemas/RouteAssessment"
+            },
+            "title": "Dispatch Routes",
+            "type": "array"
+          },
+          "forecast": {
+            "additionalProperties": true,
+            "title": "Forecast",
+            "type": "object"
+          },
+          "hospital_dataset": {
+            "additionalProperties": true,
+            "title": "Hospital Dataset",
+            "type": "object"
+          },
+          "hospitals": {
+            "items": {
+              "$ref": "#/components/schemas/HospitalCandidate"
+            },
+            "title": "Hospitals",
+            "type": "array"
+          },
+          "human_assessment_required": {
+            "title": "Human Assessment Required",
+            "type": "boolean"
+          },
+          "incident": {
+            "additionalProperties": true,
+            "title": "Incident",
+            "type": "object"
+          },
+          "incident_id": {
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "missing_information": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Information",
+            "type": "array"
+          },
+          "model_version": {
+            "default": "m22-medical-response-0.1.0",
+            "title": "Model Version",
+            "type": "string"
+          },
+          "policy": {
+            "additionalProperties": true,
+            "title": "Policy",
+            "type": "object"
+          },
+          "previous_revision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Revision Id"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Quality Flags",
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "revision_id": {
+            "title": "Revision Id",
+            "type": "string"
+          },
+          "road_exposure": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentExposure"
+            },
+            "title": "Road Exposure",
+            "type": "array"
+          },
+          "road_network": {
+            "additionalProperties": true,
+            "title": "Road Network",
+            "type": "object"
+          },
+          "routing": {
+            "additionalProperties": true,
+            "title": "Routing",
+            "type": "object"
+          },
+          "routing_outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/RoutingOutcome"
+            },
+            "title": "Routing Outcomes",
+            "type": "array"
+          },
+          "scenario_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenario Id"
+          },
+          "scenario_revision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenario Revision Id"
+          },
+          "staging_candidates": {
+            "items": {
+              "$ref": "#/components/schemas/StagingCandidate"
+            },
+            "title": "Staging Candidates",
+            "type": "array"
+          },
+          "staging_search": {
+            "additionalProperties": true,
+            "title": "Staging Search",
+            "type": "object"
+          },
+          "staging_status": {
+            "title": "Staging Status",
+            "type": "string"
+          },
+          "stale_information": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Stale Information",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AssessmentStatus"
+          },
+          "transport_ranking": {
+            "items": {
+              "$ref": "#/components/schemas/RankedOption"
+            },
+            "title": "Transport Ranking",
+            "type": "array"
+          },
+          "transport_routes": {
+            "items": {
+              "$ref": "#/components/schemas/RouteAssessment"
+            },
+            "title": "Transport Routes",
+            "type": "array"
+          },
+          "triggering_event": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Triggering Event"
+          }
+        },
+        "required": [
+          "assessment_id",
+          "revision",
+          "revision_id",
+          "incident_id",
+          "incident",
+          "as_of",
+          "departure_at",
+          "config",
+          "config_version",
+          "forecast",
+          "road_network",
+          "hospital_dataset",
+          "routing",
+          "hospitals",
+          "staging_status",
+          "staging_candidates",
+          "road_exposure",
+          "dispatch_routes",
+          "transport_routes",
+          "routing_outcomes",
+          "dispatch_ranking",
+          "transport_ranking",
+          "status",
+          "human_assessment_required",
+          "policy",
+          "provenance",
+          "data_classification"
+        ],
+        "title": "MedicalAssessment",
+        "type": "object"
+      },
+      "MedicalResponseConfig": {
+        "additionalProperties": false,
+        "properties": {
+          "closure_match_tolerance_m": {
+            "default": 5.0,
+            "description": "geometric match of provider route pieces to closed segments",
+            "exclusiveMinimum": 0.0,
+            "title": "Closure Match Tolerance M",
+            "type": "number"
+          },
+          "exclusion_buffer_m": {
+            "default": 0.0,
+            "description": "modeled exclusion area = observed perimeter + this buffer (0 = perimeter only; no safety distance is assumed)",
+            "minimum": 0.0,
+            "title": "Exclusion Buffer M",
+            "type": "number"
+          },
+          "facility_status_max_age_s": {
+            "default": 86400.0,
+            "description": "a facility status verified longer ago than this is STALE and no longer counts as verified (planning parameter)",
+            "exclusiveMinimum": 0.0,
+            "title": "Facility Status Max Age S",
+            "type": "number"
+          },
+          "forecast_horizon_minutes": {
+            "default": 120,
+            "maximum": 360.0,
+            "minimum": 10.0,
+            "title": "Forecast Horizon Minutes",
+            "type": "integer"
+          },
+          "lead_time_margin_s": {
+            "default": 0.0,
+            "description": "the fire must be forecast to arrive at least this long after the ambulance has left a segment",
+            "minimum": 0.0,
+            "title": "Lead Time Margin S",
+            "type": "number"
+          },
+          "max_hospitals_routed": {
+            "default": 10,
+            "description": "nearest discovered facilities that are routed (performance bound)",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Max Hospitals Routed",
+            "type": "integer"
+          },
+          "max_input_age_s": {
+            "description": "older forecast inputs are STALE (default: M8's weather age)",
+            "exclusiveMinimum": 0.0,
+            "title": "Max Input Age S",
+            "type": "number"
+          },
+          "max_route_alternatives": {
+            "default": 3,
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Max Route Alternatives",
+            "type": "integer"
+          },
+          "max_snap_distance_m": {
+            "default": 250.0,
+            "description": "largest distance accepted when snapping a point to a road node",
+            "exclusiveMinimum": 0.0,
+            "title": "Max Snap Distance M",
+            "type": "number"
+          },
+          "road_impact_policy": {
+            "const": "CONSERVATIVE",
+            "default": "CONSERVATIVE",
+            "title": "Road Impact Policy",
+            "type": "string"
+          },
+          "search_radius_m": {
+            "default": 30000.0,
+            "description": "hospital search distance from the current perimeter",
+            "exclusiveMinimum": 0.0,
+            "maximum": 150000.0,
+            "title": "Search Radius M",
+            "type": "number"
+          },
+          "staging": {
+            "$ref": "#/components/schemas/StagingConfig"
+          }
+        },
+        "title": "MedicalResponseConfig",
         "type": "object"
       },
       "Mission": {
@@ -2320,6 +3479,52 @@
         "title": "MissionView",
         "type": "object"
       },
+      "PickupPoint": {
+        "additionalProperties": false,
+        "properties": {
+          "data_classification": {
+            "default": "SYNTHETIC",
+            "title": "Data Classification",
+            "type": "string"
+          },
+          "lat": {
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon",
+            "type": "number"
+          },
+          "pickup_id": {
+            "pattern": "^[A-Za-z0-9_.:\\-]{1,64}$",
+            "title": "Pickup Id",
+            "type": "string"
+          },
+          "ready_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ready At"
+          }
+        },
+        "required": [
+          "pickup_id",
+          "lon",
+          "lat"
+        ],
+        "title": "PickupPoint",
+        "type": "object"
+      },
       "Point": {
         "additionalProperties": false,
         "properties": {
@@ -2503,6 +3708,137 @@
           "source"
         ],
         "title": "Provenance",
+        "type": "object"
+      },
+      "RankedOption": {
+        "additionalProperties": false,
+        "properties": {
+          "classification": {
+            "$ref": "#/components/schemas/Classification"
+          },
+          "destination_status": {
+            "title": "Destination Status",
+            "type": "string"
+          },
+          "direction": {
+            "title": "Direction",
+            "type": "string"
+          },
+          "distance_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance M"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "explanation": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Explanation",
+            "type": "array"
+          },
+          "hospital_id": {
+            "title": "Hospital Id",
+            "type": "string"
+          },
+          "option_id": {
+            "title": "Option Id",
+            "type": "string"
+          },
+          "pickup_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Id"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "ranking_keys": {
+            "additionalProperties": true,
+            "title": "Ranking Keys",
+            "type": "object"
+          },
+          "route_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route Id"
+          },
+          "route_status": {
+            "$ref": "#/components/schemas/RouteStatus"
+          },
+          "staging_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staging Id"
+          },
+          "unknown": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unknown",
+            "type": "array"
+          },
+          "verified": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Verified",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rank",
+          "option_id",
+          "direction",
+          "hospital_id",
+          "classification",
+          "route_status",
+          "destination_status",
+          "ranking_keys"
+        ],
+        "title": "RankedOption",
         "type": "object"
       },
       "ReachabilityRequest": {
@@ -2692,6 +4028,34 @@
         "title": "ReasonRequest",
         "type": "object"
       },
+      "RecordClass": {
+        "description": "Origin of a dataset record (facility, road). Never mixed inside one assessment.",
+        "enum": [
+          "REAL",
+          "SYNTHETIC"
+        ],
+        "title": "RecordClass",
+        "type": "string"
+      },
+      "ReplanRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_revision": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Revision"
+          }
+        },
+        "title": "ReplanRequest",
+        "type": "object"
+      },
       "ReplayResult": {
         "properties": {
           "commands": {
@@ -2734,6 +4098,144 @@
           "equivalent"
         ],
         "title": "ReplayResult",
+        "type": "object"
+      },
+      "RoadExposureStatus": {
+        "enum": [
+          "NO_MODELED_FORECAST_EXPOSURE",
+          "FORECAST_FIRE_EXPOSED",
+          "FORECAST_POTENTIAL_DISRUPTION",
+          "CONFIRMED_CLOSED",
+          "CONFIRMED_DAMAGED",
+          "INSPECTION_REQUIRED",
+          "UNKNOWN"
+        ],
+        "title": "RoadExposureStatus",
+        "type": "string"
+      },
+      "RouteAssessment": {
+        "additionalProperties": false,
+        "properties": {
+          "alternative_source": {
+            "title": "Alternative Source",
+            "type": "string"
+          },
+          "arrival_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival At"
+          },
+          "departure_at": {
+            "format": "date-time",
+            "title": "Departure At",
+            "type": "string"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/Endpoint"
+          },
+          "destination_check": {
+            "additionalProperties": true,
+            "title": "Destination Check",
+            "type": "object"
+          },
+          "direction": {
+            "title": "Direction",
+            "type": "string"
+          },
+          "distance_m": {
+            "title": "Distance M",
+            "type": "number"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "first_potential_conflict": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Potential Conflict"
+          },
+          "geometry": {
+            "additionalProperties": true,
+            "title": "Geometry",
+            "type": "object"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/Endpoint"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "route_id": {
+            "title": "Route Id",
+            "type": "string"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/RouteSegmentTiming"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RouteStatus"
+          },
+          "timing_level": {
+            "$ref": "#/components/schemas/TimingLevel"
+          }
+        },
+        "required": [
+          "route_id",
+          "direction",
+          "origin",
+          "destination",
+          "provider",
+          "alternative_source",
+          "distance_m",
+          "duration_s",
+          "timing_level",
+          "departure_at",
+          "arrival_at",
+          "geometry",
+          "segments",
+          "status",
+          "destination_check",
+          "explanation"
+        ],
+        "title": "RouteAssessment",
         "type": "object"
       },
       "RouteRequest": {
@@ -2864,6 +4366,186 @@
           "end"
         ],
         "title": "RouteSegment",
+        "type": "object"
+      },
+      "RouteSegmentTiming": {
+        "additionalProperties": false,
+        "properties": {
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "entry_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry At"
+          },
+          "envelope_earliest_possible_arrival_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Envelope Earliest Possible Arrival At"
+          },
+          "exit_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit At"
+          },
+          "exposure_status": {
+            "$ref": "#/components/schemas/RoadExposureStatus"
+          },
+          "finding": {
+            "title": "Finding",
+            "type": "string"
+          },
+          "fire_earliest_possible_arrival_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fire Earliest Possible Arrival At"
+          },
+          "fire_first_forecast_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fire First Forecast At"
+          },
+          "length_m": {
+            "title": "Length M",
+            "type": "number"
+          },
+          "order": {
+            "title": "Order",
+            "type": "integer"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "segment_id": {
+            "title": "Segment Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "order",
+          "segment_id",
+          "length_m",
+          "duration_s",
+          "entry_at",
+          "exit_at",
+          "exposure_status",
+          "finding"
+        ],
+        "title": "RouteSegmentTiming",
+        "type": "object"
+      },
+      "RouteStatus": {
+        "enum": [
+          "NO_MODELED_FORECAST_CONFLICT",
+          "FORECAST_CONFLICT",
+          "CURRENTLY_BLOCKED",
+          "BLOCKED_BY_CONFIRMED_ROAD_CLOSURE",
+          "BLOCKED_BY_MODELED_FIRE_EXCLUSION",
+          "FORECAST_UNCERTAIN",
+          "NO_ROUTE",
+          "UNKNOWN",
+          "STALE_DATA"
+        ],
+        "title": "RouteStatus",
+        "type": "string"
+      },
+      "RoutingOutcome": {
+        "additionalProperties": false,
+        "description": "What a routing request returned (also when it returned nothing).",
+        "properties": {
+          "destination": {
+            "$ref": "#/components/schemas/Endpoint"
+          },
+          "direction": {
+            "title": "Direction",
+            "type": "string"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/Endpoint"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "provider_status": {
+            "title": "Provider Status",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "route_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Route Ids",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RouteStatus"
+          }
+        },
+        "required": [
+          "direction",
+          "origin",
+          "destination",
+          "provider",
+          "provider_status",
+          "status"
+        ],
+        "title": "RoutingOutcome",
         "type": "object"
       },
       "RtbRequest": {
@@ -3611,6 +5293,129 @@
         "title": "SegmentEvaluation",
         "type": "object"
       },
+      "SegmentExposure": {
+        "additionalProperties": false,
+        "properties": {
+          "closure": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closure"
+          },
+          "damage_assessment": {
+            "default": "NOT_ASSESSED_NO_VALIDATED_IMPACT_MODEL",
+            "title": "Damage Assessment",
+            "type": "string"
+          },
+          "earliest_possible_arrival_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earliest Possible Arrival At"
+          },
+          "earliest_possible_envelope_arrival_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earliest Possible Envelope Arrival At"
+          },
+          "first_envelope_exposure_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Envelope Exposure At"
+          },
+          "first_forecast_exposure_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Forecast Exposure At"
+          },
+          "forecast_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast Id"
+          },
+          "in_exclusion_area": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Exclusion Area"
+          },
+          "in_observed_perimeter": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Observed Perimeter"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "segment_id": {
+            "title": "Segment Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RoadExposureStatus"
+          }
+        },
+        "required": [
+          "segment_id",
+          "status"
+        ],
+        "title": "SegmentExposure",
+        "type": "object"
+      },
       "SegmentKind": {
         "enum": [
           "OUTBOUND",
@@ -3979,6 +5784,113 @@
         ],
         "title": "SpeedRequest",
         "type": "object"
+      },
+      "StagingCandidate": {
+        "additionalProperties": false,
+        "properties": {
+          "distance_to_exclusion_m": {
+            "title": "Distance To Exclusion M",
+            "type": "number"
+          },
+          "exposure": {
+            "$ref": "#/components/schemas/ExposureTiming"
+          },
+          "label": {
+            "default": "CANDIDATE_ONLY_NOT_A_CERTIFIED_SAFE_LOCATION",
+            "title": "Label",
+            "type": "string"
+          },
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "title": "Lon",
+            "type": "number"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "sector": {
+            "title": "Sector",
+            "type": "integer"
+          },
+          "segment_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Segment Ids",
+            "type": "array"
+          },
+          "staging_id": {
+            "title": "Staging Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StagingStatus"
+          }
+        },
+        "required": [
+          "staging_id",
+          "lon",
+          "lat",
+          "node_id",
+          "segment_ids",
+          "distance_to_exclusion_m",
+          "sector",
+          "status",
+          "exposure"
+        ],
+        "title": "StagingCandidate",
+        "type": "object"
+      },
+      "StagingConfig": {
+        "additionalProperties": false,
+        "properties": {
+          "max_candidates": {
+            "default": 4,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Max Candidates",
+            "type": "integer"
+          },
+          "search_ring_m": {
+            "default": 5000.0,
+            "description": "how far beyond the exclusion area to look",
+            "exclusiveMinimum": 0.0,
+            "title": "Search Ring M",
+            "type": "number"
+          },
+          "sectors": {
+            "default": 8,
+            "description": "angular sectors used to spread candidates",
+            "maximum": 36.0,
+            "minimum": 1.0,
+            "title": "Sectors",
+            "type": "integer"
+          }
+        },
+        "title": "StagingConfig",
+        "type": "object"
+      },
+      "StagingStatus": {
+        "enum": [
+          "CANDIDATE",
+          "CANDIDATE_ENVELOPE_EXPOSED",
+          "REJECTED_IN_EXCLUSION_AREA",
+          "REJECTED_FORECAST_EXPOSED",
+          "UNKNOWN"
+        ],
+        "title": "StagingStatus",
+        "type": "string"
       },
       "StartRequest": {
         "additionalProperties": false,
@@ -4496,6 +6408,15 @@
         ],
         "title": "TerrainSnapshotRequest",
         "type": "object"
+      },
+      "TimingLevel": {
+        "enum": [
+          "SEGMENT_LEVEL",
+          "TOTAL_ONLY_LIMITED",
+          "UNKNOWN"
+        ],
+        "title": "TimingLevel",
+        "type": "string"
       },
       "UAVProfile": {
         "additionalProperties": false,
@@ -5251,6 +7172,556 @@
         "summary": "List Incidents",
         "tags": [
           "feasibility (simulation only)"
+        ]
+      }
+    },
+    "/api/v1/incidents/{incident_id}/medical-response/hospitals": {
+      "get": {
+        "description": "Facilities near the incident with current and forecast exposure (facility and entrance separately).",
+        "operationId": "incident_hospitals_api_v1_incidents__incident_id__medical_response_hospitals_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "title": "Incident Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scenario_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Scenario Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Incident Hospitals",
+        "tags": [
+          "medical response (advisory simulation)"
+        ]
+      }
+    },
+    "/api/v1/medical-response/assessments": {
+      "get": {
+        "operationId": "list_assessments_api_v1_medical_response_assessments_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response List Assessments Api V1 Medical Response Assessments Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Assessments",
+        "tags": [
+          "medical response (advisory simulation)"
+        ]
+      },
+      "post": {
+        "description": "Compute an advisory assessment (revision 1) for an incident in the baseline or an M11 scenario.",
+        "operationId": "create_assessment_api_v1_medical_response_assessments_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAssessmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicalAssessment"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Assessment",
+        "tags": [
+          "medical response (advisory simulation)"
+        ]
+      }
+    },
+    "/api/v1/medical-response/assessments/{assessment_id}": {
+      "get": {
+        "operationId": "get_assessment_api_v1_medical_response_assessments__assessment_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "revision",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Revision"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicalAssessment"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Assessment",
+        "tags": [
+          "medical response (advisory simulation)"
+        ]
+      }
+    },
+    "/api/v1/medical-response/assessments/{assessment_id}/replan": {
+      "post": {
+        "description": "Recompute with the current scenario inputs and publish a new revision (compare-and-set).",
+        "operationId": "replan_assessment_api_v1_medical_response_assessments__assessment_id__replan_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ReplanRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Req"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicalAssessment"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Replan Assessment",
+        "tags": [
+          "medical response (advisory simulation)"
+        ]
+      }
+    },
+    "/api/v1/medical-response/assessments/{assessment_id}/replay": {
+      "post": {
+        "description": "Recompute every revision from its recorded inputs and compare hashes.",
+        "operationId": "replay_assessment_api_v1_medical_response_assessments__assessment_id__replay_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Replay Assessment",
+        "tags": [
+          "medical response (advisory simulation)"
+        ]
+      }
+    },
+    "/api/v1/medical-response/assessments/{assessment_id}/revisions": {
+      "get": {
+        "operationId": "assessment_revisions_api_v1_medical_response_assessments__assessment_id__revisions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Assessment Revisions Api V1 Medical Response Assessments  Assessment Id  Revisions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Assessment Revisions",
+        "tags": [
+          "medical response (advisory simulation)"
+        ]
+      }
+    },
+    "/api/v1/medical-response/assessments/{assessment_id}/road-exposure": {
+      "get": {
+        "description": "Per-segment modeled exposure and the forecast revision used. Not a damage assessment.",
+        "operationId": "assessment_road_exposure_api_v1_medical_response_assessments__assessment_id__road_exposure_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "revision",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Revision"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/RoadExposureStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Assessment Road Exposure",
+        "tags": [
+          "medical response (advisory simulation)"
+        ]
+      }
+    },
+    "/api/v1/medical-response/assessments/{assessment_id}/routes": {
+      "get": {
+        "description": "Route alternatives with segment timelines, time-dependent findings and the first potential conflict.",
+        "operationId": "assessment_routes_api_v1_medical_response_assessments__assessment_id__routes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "revision",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Revision"
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "HOSPITAL_TO_STAGING",
+                    "PICKUP_TO_HOSPITAL"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Direction"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Assessment Routes",
+        "tags": [
+          "medical response (advisory simulation)"
+        ]
+      }
+    },
+    "/api/v1/medical-response/datasets": {
+      "get": {
+        "description": "Road networks, facility registries (REAL and SYNTHETIC kept apart), M22 incidents, providers.",
+        "operationId": "datasets_api_v1_medical_response_datasets_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Datasets Api V1 Medical Response Datasets Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Datasets",
+        "tags": [
+          "medical response (advisory simulation)"
+        ]
+      }
+    },
+    "/api/v1/medical-response/forecasts/{forecast_id}": {
+      "get": {
+        "description": "A fire-forecast revision: predicted perimeters, uncertainty envelope, assumptions, provenance.",
+        "operationId": "get_forecast_api_v1_medical_response_forecasts__forecast_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "forecast_id",
+            "required": true,
+            "schema": {
+              "title": "Forecast Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FireForecast"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Forecast",
+        "tags": [
+          "medical response (advisory simulation)"
         ]
       }
     },
