@@ -23,7 +23,6 @@ import {
   Polyline,
   Popup,
   ScaleControl,
-  TileLayer,
   Tooltip,
   useMap,
 } from "react-leaflet";
@@ -33,7 +32,7 @@ import {
   type ZoneThreatEstimate,
 } from "@/lib/fireSpreadModel";
 import { compassDirection, formatFlightDuration } from "@/lib/utils";
-import type { CockpitCopy } from "@/lib/i18n";
+import type { CockpitCopy, UILang } from "@/lib/i18n";
 import type { DroneDepot, DroneRouteSegment } from "@/services/droneApi";
 import type { LatLon } from "@/types/wildfire";
 import type { PlaceNotificationState } from "./CockpitIntelDesktop";
@@ -68,6 +67,7 @@ export interface CockpitZone {
 }
 
 export interface CockpitMapProps {
+  lang: UILang;
   copy: CockpitCopy;
   layers: CockpitLayerState;
   onToggleLayer: (key: keyof CockpitLayerState) => void;
@@ -84,6 +84,11 @@ export interface CockpitMapProps {
   zoneThreats: Record<string, ZoneThreatEstimate>;
   hoveredZoneId: string | null;
   onHoverZone: (zoneId: string | null) => void;
+  focusRequest: {
+    zoneId: string;
+    position: LatLon;
+    requestId: number;
+  } | null;
   depots: DroneDepot[];
   selectedDepotId: string;
   routeSegments: DroneRouteSegment[];
@@ -148,6 +153,45 @@ function RecenterMap({ center }: { center: LatLon }) {
   return null;
 }
 
+function FocusZoneOnMap({
+  request,
+}: {
+  request: CockpitMapProps["focusRequest"];
+}) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (!request) return;
+    map.flyTo(request.position, 14, {
+      animate: true,
+      duration: 0.7,
+    });
+  }, [map, request]);
+
+  return null;
+}
+
+function BaseTileLayer({
+  url,
+  attribution,
+}: {
+  url: string;
+  attribution: string;
+}) {
+  const map = useMap();
+
+  useEffect(() => {
+    const layer = L.tileLayer(url, { attribution });
+    layer.addTo(map);
+
+    return () => {
+      if (map.hasLayer(layer)) map.removeLayer(layer);
+    };
+  }, [attribution, map, url]);
+
+  return null;
+}
+
 function makePillLabel(html: string, size: [number, number] = [120, 24]) {
   return L.divIcon({
     className: "oew-pill-label",
@@ -177,8 +221,8 @@ function makeDepotIcon(depotId: string, selected: boolean) {
     iconSize: [116, 26],
     iconAnchor: [58, 13],
     html: `
-      <div style="display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:5px;background:rgba(13,21,32,0.92);border:1px solid ${selected ? "#F59E0B" : "#475569"};color:#F1F5F9;font-family:var(--font-gotham),system-ui,sans-serif;font-size:10px;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,0.45);white-space:nowrap;">
-        <span style="display:inline-flex;width:14px;height:14px;border-radius:3px;background:#F59E0B;color:#090F17;align-items:center;justify-content:center;font-weight:800;font-size:9px;">⛽</span>
+      <div style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:5px;background:rgba(13,21,32,0.92);border:1px solid ${selected ? "#F59E0B" : "#475569"};color:#F1F5F9;font-family:var(--font-gotham),system-ui,sans-serif;font-size:12px;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,0.45);white-space:nowrap;">
+        <span style="display:inline-flex;width:16px;height:16px;border-radius:3px;background:#F59E0B;color:#090F17;align-items:center;justify-content:center;font-weight:800;font-size:11px;">⛽</span>
         <span>${depotId}</span>
       </div>
     `,
@@ -218,7 +262,7 @@ function makeWindArrowIcon(
     html: `
       <div style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;pointer-events:none;">
         <div style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;transform:rotate(${windToDeg}deg) scale(${scale});">
-          <div class="wind-vector-glide" style="--wind-dur:${durS}s;animation-delay:${delayMs}ms;filter:drop-shadow(0 1px 2px rgba(4,6,14,0.95)) drop-shadow(0 0 7px ${stroke}AA);">
+          <div class="wind-vector-glide" style="--wind-dur:${durS}s;--wind-color:${stroke};animation-delay:${delayMs}ms;filter:drop-shadow(0 1px 2px rgba(4,6,14,0.95)) drop-shadow(0 0 7px ${stroke}AA);">
             <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
               <path d="M13 31 C6 23, 25 16, 18 7" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round" />
               <path d="M13 11.5 L18 5.5 L23 11.5" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
@@ -250,6 +294,7 @@ function geoJsonToLatLonRings(geom: {
 }
 
 export default function CockpitMapCanvas({
+  lang,
   copy,
   layers,
   onToggleLayer,
@@ -266,6 +311,7 @@ export default function CockpitMapCanvas({
   zoneThreats,
   hoveredZoneId,
   onHoverZone,
+  focusRequest,
   depots,
   selectedDepotId,
   routeSegments,
@@ -298,6 +344,8 @@ export default function CockpitMapCanvas({
   flightElapsedSec,
   totalFlightSec,
 }: CockpitMapProps) {
+  const mt = (fr: string, en: string, ar: string) =>
+    lang === "en" ? en : lang === "ar" ? ar : fr;
   const windToDeg = (windFromDeg + 180) % 360;
   const coveredRings = geoJsonToLatLonRings(coveredGeometry);
 
@@ -488,45 +536,6 @@ export default function CockpitMapCanvas({
             </button>
           )}
         </div>
-
-        {/* Direct On-Map Endangered Place Signal Controls */}
-        {onResendPlaceAlert &&
-          zones
-            .filter((z) => {
-              const th = zoneThreats[z.id];
-              return (
-                z.critical ||
-                th?.criticality === "CRITIQUE" ||
-                th?.criticality === "MENACÉE"
-              );
-            })
-            .map((z) => {
-              const notif = placeNotifications?.[z.id];
-              return (
-                <div
-                  key={`map-alert-${z.id}`}
-                  onMouseDown={(e) => e.stopPropagation()}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  className="astro-glass-elevated pointer-events-auto flex items-center gap-2 rounded-lg border border-[#EF4444]/40 px-2.5 py-1.5 font-mono text-[10px] text-white"
-                >
-                  <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#EF4444]" />
-                  <span className="font-semibold text-white">{z.name}</span>
-                  <span className="inline-flex items-center gap-1 font-medium text-[#4ADE80]">
-                    <CheckCircle2 className="h-3 w-3 shrink-0" />
-                    Notifié ×{notif?.count ?? 1}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onResendPlaceAlert(z.id, z.name)}
-                    title={`Relancer l'alerte pour ${z.name}`}
-                    className="inline-flex items-center gap-1 rounded-md bg-[#EF4444] px-2 py-0.5 text-[9px] font-bold text-white shadow-[0_2px_8px_rgba(239,68,68,0.45)] transition hover:bg-[#DC2626] active:scale-95"
-                  >
-                    <BellRing className="h-2.5 w-2.5" />
-                    <span>Signaler</span>
-                  </button>
-                </div>
-              );
-            })}
 
         {/* Inline On-Map Rotatable Wind Arrow, Topo & Conditions HUD (No Modal Popup) */}
         {layers.wind && windEditorOpen && (
@@ -1032,35 +1041,12 @@ export default function CockpitMapCanvas({
         )}
       </div>
 
-      {/* Top-Right Floating Controls Inside the Map: Fond Switcher + Couches Dropdown */}
+      {/* Top-Right Floating Controls: Layers first, then vertical base-map filters. */}
       <div
         onMouseDown={(e) => e.stopPropagation()}
         onPointerDown={(e) => e.stopPropagation()}
-        className="pointer-events-auto absolute right-3.5 top-3.5 z-[500] flex items-center gap-2"
+        className="pointer-events-auto absolute right-3.5 top-3.5 z-[500] flex flex-col items-end gap-2"
       >
-        <div className="astro-glass-elevated flex items-center gap-1 rounded-xl p-1 font-mono text-[10px]">
-          {(
-            [
-              ["satellite", "Sat"],
-              ["dark", "Dark"],
-              ["osm", "OSM"],
-            ] as const
-          ).map(([mode, lbl]) => (
-            <button
-              key={mode}
-              type="button"
-              onClick={() => onChangeBaseMap(mode)}
-              className={`rounded-lg px-2.5 py-1 font-medium transition-colors ${
-                baseMap === mode
-                  ? "border border-[#E5B84B]/40 bg-[#E5B84B]/22 text-[#F6D583] shadow-[0_0_10px_rgba(229,184,75,0.18)]"
-                  : "font-light text-white hover:font-medium"
-              }`}
-            >
-              {lbl}
-            </button>
-          ))}
-        </div>
-
         {/* Layers / Couches Toggle Button + Floating Details Dropdown Inside Map */}
         <div ref={layersMenuRef} className="relative">
           <button
@@ -1147,6 +1133,33 @@ export default function CockpitMapCanvas({
             </div>
           )}
         </div>
+
+        <div
+          className="astro-glass-elevated flex flex-col items-stretch gap-1 rounded-xl p-1 font-mono text-[10px]"
+          aria-label="Fond de carte"
+        >
+          {(
+            [
+              ["satellite", "Sat"],
+              ["dark", "Dark"],
+              ["osm", "OSM"],
+            ] as const
+          ).map(([mode, label]) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => onChangeBaseMap(mode)}
+              aria-pressed={baseMap === mode}
+              className={`min-w-[64px] rounded-lg px-2.5 py-1.5 text-left font-medium transition-colors ${
+                baseMap === mode
+                  ? "border border-[#E5B84B]/40 bg-[#E5B84B]/22 text-[#F6D583] shadow-[0_0_10px_rgba(229,184,75,0.18)]"
+                  : "font-light text-white hover:bg-white/5 hover:font-medium"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Map Canvas (Full Width & Height) */}
@@ -1157,9 +1170,12 @@ export default function CockpitMapCanvas({
         zoomControl={false}
         className="h-full w-full"
       >
-        <TileLayer key={baseMap} url={tileUrl} attribution={tileAttr} />
+        {/* Leaflet owns the tile DOM directly. This avoids React 19 attempting to
+            append a tile container after its map pane has already been cleaned up. */}
+        <BaseTileLayer url={tileUrl} attribution={tileAttr} />
         <ScaleControl position="bottomright" imperial={false} metric />
         <RecenterMap center={center} />
+        <FocusZoneOnMap request={focusRequest} />
 
         {/* 1. Protected Zones (GF-01 Yakouren Blue, GF-02 Azazga Red) */}
         {layers.zones &&
@@ -1214,6 +1230,9 @@ export default function CockpitMapCanvas({
                 <Polygon
                   positions={z.polygon}
                   pathOptions={{
+                    className: z.critical
+                      ? "threat-zone-pulse threat-zone-pulse--critical"
+                      : "threat-zone-pulse",
                     color: isHovered
                       ? "#F6D583"
                       : z.critical
@@ -1245,8 +1264,8 @@ export default function CockpitMapCanvas({
                   }}
                   icon={makePillLabel(
                     z.critical
-                      ? `<div style="display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:5px;background:rgba(127,29,29,0.92);border:1px solid ${isHovered ? "#F6D583" : "#EF4444"};color:#FEE2E2;font-size:10px;font-weight:600;white-space:nowrap;box-shadow:${isHovered ? "0 0 12px rgba(246,213,131,0.55)" : "none"};"><span style="background:#EF4444;color:white;border-radius:9999px;width:13px;height:13px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;">+</span>${z.name}</div>`
-                      : `<div style="display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:5px;background:rgba(12,45,72,0.9);border:1px solid ${isHovered ? "#F6D583" : "#38BDF8"};color:#E0F2FE;font-size:10px;font-weight:600;white-space:nowrap;box-shadow:${isHovered ? "0 0 12px rgba(246,213,131,0.55)" : "none"};"><span style="width:7px;height:7px;border-radius:9999px;background:#38BDF8;"></span>${z.name}</div>`,
+                      ? `<div class="map-place-signal map-place-signal--critical" style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:5px;background:rgba(127,29,29,0.92);border:1px solid ${isHovered ? "#F6D583" : "#EF4444"};color:#FEE2E2;font-size:12px;font-weight:600;white-space:nowrap;box-shadow:${isHovered ? "0 0 12px rgba(246,213,131,0.55)" : "none"};"><span style="background:#EF4444;color:white;border-radius:9999px;width:15px;height:15px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;">+</span>${z.name}</div>`
+                      : `<div class="map-place-signal" style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:5px;background:rgba(12,45,72,0.9);border:1px solid ${isHovered ? "#F6D583" : "#38BDF8"};color:#E0F2FE;font-size:12px;font-weight:600;white-space:nowrap;box-shadow:${isHovered ? "0 0 12px rgba(246,213,131,0.55)" : "none"};"><span style="width:8px;height:8px;border-radius:9999px;background:#38BDF8;"></span>${z.name}</div>`,
                     [148, 30]
                   )}
                 >
@@ -1325,7 +1344,7 @@ export default function CockpitMapCanvas({
               position={horizon1LabelPos}
               interactive={false}
               icon={makePillLabel(
-                `<span style="padding:1px 6px;border-radius:4px;background:rgba(9,15,23,0.92);border:1px solid #22D3EE;color:#E0F2FE;font-family:var(--font-gotham),system-ui,sans-serif;font-size:10px;font-weight:700;white-space:nowrap;">+1h • ${Math.round(spreadAreasHa.h1)} ha</span>`,
+                `<span style="padding:2px 7px;border-radius:4px;background:rgba(9,15,23,0.92);border:1px solid #22D3EE;color:#E0F2FE;font-family:var(--font-gotham),system-ui,sans-serif;font-size:12px;font-weight:700;white-space:nowrap;">+1h • ${Math.round(spreadAreasHa.h1)} ha</span>`,
                 [92, 20]
               )}
             />
@@ -1333,7 +1352,7 @@ export default function CockpitMapCanvas({
               position={horizon3LabelPos}
               interactive={false}
               icon={makePillLabel(
-                `<span style="padding:1px 6px;border-radius:4px;background:rgba(9,15,23,0.92);border:1px solid #22D3EE;color:#E0F2FE;font-family:var(--font-gotham),system-ui,sans-serif;font-size:10px;font-weight:700;white-space:nowrap;">+3h • ${Math.round(spreadAreasHa.h3)} ha</span>`,
+                `<span style="padding:2px 7px;border-radius:4px;background:rgba(9,15,23,0.92);border:1px solid #22D3EE;color:#E0F2FE;font-family:var(--font-gotham),system-ui,sans-serif;font-size:12px;font-weight:700;white-space:nowrap;">+3h • ${Math.round(spreadAreasHa.h3)} ha</span>`,
                 [96, 20]
               )}
             />
@@ -1341,7 +1360,7 @@ export default function CockpitMapCanvas({
               position={horizon6LabelPos}
               interactive={false}
               icon={makePillLabel(
-                `<span style="padding:1px 6px;border-radius:4px;background:rgba(9,15,23,0.92);border:1px solid #22D3EE;color:#E0F2FE;font-family:var(--font-gotham),system-ui,sans-serif;font-size:10px;font-weight:700;white-space:nowrap;">+6h • ${Math.round(spreadAreasHa.h6)} ha</span>`,
+                `<span style="padding:2px 7px;border-radius:4px;background:rgba(9,15,23,0.92);border:1px solid #22D3EE;color:#E0F2FE;font-family:var(--font-gotham),system-ui,sans-serif;font-size:12px;font-weight:700;white-space:nowrap;">+6h • ${Math.round(spreadAreasHa.h6)} ha</span>`,
                 [100, 20]
               )}
             />
@@ -1354,6 +1373,7 @@ export default function CockpitMapCanvas({
             <Polygon
               positions={observedPerimeter}
               pathOptions={{
+                className: "fire-footprint-pulse",
                 color: "#EF4444",
                 weight: 2.5,
                 fillColor: "#EA580C",
@@ -1364,7 +1384,7 @@ export default function CockpitMapCanvas({
               position={obsLabelPos}
               interactive={false}
               icon={makePillLabel(
-                `<span style="padding:2px 8px;border-radius:4px;background:rgba(127,29,29,0.92);border:1px solid #EF4444;color:#FEE2E2;font-size:10px;font-weight:700;white-space:nowrap;">${copy.legendEstimated}</span>`,
+                `<span style="padding:3px 9px;border-radius:4px;background:rgba(127,29,29,0.92);border:1px solid #EF4444;color:#FEE2E2;font-size:12px;font-weight:700;white-space:nowrap;">${copy.legendEstimated}</span>`,
                 [128, 22]
               )}
             />
@@ -1394,6 +1414,7 @@ export default function CockpitMapCanvas({
               center={[hs.lat, hs.lon]}
               radius={hs.frpMw >= 80 ? 5.5 : 4}
               pathOptions={{
+                className: "map-hotspot-pulse",
                 color: "#FEF08A",
                 weight: 1,
                 fillColor: hs.frpMw >= 80 ? "#F97316" : "#FACC15",

@@ -10,8 +10,8 @@ import {
   CheckCircle2,
   Clock,
   Droplets,
-  FileDown,
   Flame,
+  Languages,
   MapPin,
   PanelLeftClose,
   PanelLeftOpen,
@@ -64,6 +64,9 @@ import type {
   CockpitZone,
 } from "./CockpitMapCanvas";
 import { type ActiveCockpitModal, CockpitModals } from "./CockpitModals";
+
+const tx = (lang: UILang, fr: string, en: string, ar: string) =>
+  lang === "en" ? en : lang === "ar" ? ar : fr;
 
 // Default Kabylie (KAB-0412 / INC-SYN-001) tactical dataset aligned with DEPOT-TIZI flight radius
 const DEFAULT_CENTER: LatLon = [36.715, 4.21];
@@ -305,9 +308,18 @@ export function OewCockpit() {
   const [fuelLoadTHa, setFuelLoadTHa] = useState(PLACE_FIRE_ECOLOGY.TIZI.fuelLoadTHa);
   const [windEditorOpen, setWindEditorOpen] = useState(false);
   const [hoveredZoneId, setHoveredZoneId] = useState<string | null>(null);
+  const [focusedZoneId, setFocusedZoneId] = useState<string | null>(null);
+  const [mapFocusRequest, setMapFocusRequest] = useState<{
+    zoneId: string;
+    position: LatLon;
+    requestId: number;
+  } | null>(null);
+  const highlightedZoneId = hoveredZoneId ?? focusedZoneId;
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [rightSidebarOpen, setRightSidebarOpen] = useState(true);
   const [activeDesktop, setActiveDesktop] = useState<0 | 1>(0);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const audioUnlockedRef = useRef(false);
   const activeDesktopRef = useRef<0 | 1>(0);
   const desktopViewportRef = useRef<HTMLDivElement | null>(null);
   const lastSwipeAtRef = useRef<number>(0);
@@ -316,6 +328,81 @@ export function OewCockpit() {
     activeDesktopRef.current = idx;
     setActiveDesktop(idx);
   }, []);
+
+  const playAlertSound = useCallback(
+    (level: "ready" | "warning" | "critical") => {
+      if (!audioUnlockedRef.current || typeof window === "undefined") return;
+
+      const context = audioContextRef.current ?? new AudioContext();
+      audioContextRef.current = context;
+
+      const scheduleAlert = () => {
+        const frequencies =
+          level === "critical"
+            ? [880, 660, 880]
+            : level === "warning"
+              ? [660, 520]
+              : [520, 740];
+        const startAt = context.currentTime + 0.015;
+
+        frequencies.forEach((frequency, index) => {
+          const oscillator = context.createOscillator();
+          const gain = context.createGain();
+          const noteStart = startAt + index * 0.14;
+          oscillator.type = level === "critical" ? "square" : "sine";
+          oscillator.frequency.setValueAtTime(frequency, noteStart);
+          gain.gain.setValueAtTime(0.0001, noteStart);
+          gain.gain.linearRampToValueAtTime(
+            level === "critical" ? 0.075 : 0.055,
+            noteStart + 0.012
+          );
+          gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + 0.12);
+          oscillator.connect(gain);
+          gain.connect(context.destination);
+          oscillator.start(noteStart);
+          oscillator.stop(noteStart + 0.13);
+        });
+      };
+
+      if (context.state === "suspended") {
+        void context.resume().then(scheduleAlert).catch(() => undefined);
+      } else if (context.state === "running") {
+        scheduleAlert();
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    const unlockAudio = () => {
+      audioUnlockedRef.current = true;
+      const context = audioContextRef.current ?? new AudioContext();
+      audioContextRef.current = context;
+      if (context.state === "suspended") {
+        void context.resume().catch(() => undefined);
+      }
+    };
+
+    window.addEventListener("pointerdown", unlockAudio, {
+      capture: true,
+      once: true,
+    });
+    window.addEventListener("keydown", unlockAudio, { capture: true, once: true });
+
+    return () => {
+      window.removeEventListener("pointerdown", unlockAudio, true);
+      window.removeEventListener("keydown", unlockAudio, true);
+    };
+  }, []);
+
+  useEffect(
+    () => () => {
+      const context = audioContextRef.current;
+      audioContextRef.current = null;
+      if (context && context.state !== "closed") void context.close();
+    },
+    []
+  );
 
   useEffect(() => {
     const el = desktopViewportRef.current;
@@ -802,6 +889,9 @@ export function OewCockpit() {
         ...prev,
       ]);
       const first = newlyEndangered[0];
+      playAlertSound(
+        first.threat.criticality === "CRITIQUE" ? "critical" : "warning"
+      );
       showToast(`Alerte automatique envoyée → ${first.zone.name}`);
       void fetch("/backend/api/v1/threats/INC-SYN-001/assess", {
         method: "POST",
@@ -809,7 +899,7 @@ export function OewCockpit() {
     }, 0);
 
     return () => window.clearTimeout(timer);
-  }, [gf01Threat, gf02Threat, placeNotifications, showToast]);
+  }, [gf01Threat, gf02Threat, placeNotifications, playAlertSound, showToast]);
 
   const handleResendPlaceAlert = useCallback(
     (zoneId: string, zoneName: string) => {
@@ -844,11 +934,12 @@ export function OewCockpit() {
         ...prev,
       ]);
       showToast(`Signal d'urgence relancé → ${zoneName} (×${nextCount})`);
+      playAlertSound("critical");
       void fetch("/backend/api/v1/threats/INC-SYN-001/assess", {
         method: "POST",
       }).catch(() => null);
     },
-    [placeNotifications, showToast]
+    [placeNotifications, playAlertSound, showToast]
   );
 
   // Simulated clock text HH:MM UTC starting at 12:00
@@ -981,7 +1072,7 @@ export function OewCockpit() {
     <div
       lang={lang}
       dir={lang === "ar" ? "rtl" : "ltr"}
-      className="font-medium relative flex min-h-screen flex-col overflow-x-clip text-white"
+      className="cockpit-readable font-medium relative flex min-h-screen flex-col overflow-x-clip text-white"
     >
       {/* Full-Viewport React Bits <Silk /> Astronomical Observatory Layer */}
       <div
@@ -1015,35 +1106,31 @@ export function OewCockpit() {
 
       {/* FOREGROUND GLASS COCKPIT WORKSPACE */}
       <div className="relative z-10 flex min-h-screen flex-col">
-        {/* TOP COMMAND HEADER */}
-        <header className="no-print astro-nav sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5 lg:grid lg:grid-cols-[1fr_auto_1fr]">
-          {/* Left: M7ARI9 Brand */}
-          <div className="flex items-center gap-3 justify-self-start">
-            <Link
-              href="/"
-              className="flex items-center gap-2.5 group focus:outline-none"
-            >
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5B84B]/40 bg-[#0D1426]/65 p-1 shadow-[inset_0_1px_0_rgba(246,213,131,0.22),0_0_14px_rgba(229,184,75,0.2)] transition-colors group-hover:border-[#F6D583]/70">
-                <Image
-                  src="/images/logo.svg"
-                  alt="M7ARI9"
-                  width={22}
-                  height={22}
-                  className="h-5.5 w-5.5 object-contain"
-                />
-              </div>
-              <span className="font-display text-[19px] font-semibold tracking-[0.06em] text-white">
-                M7ARI9
-              </span>
-            </Link>
-            <span className="hidden sm:inline h-4 w-[1px] bg-[#E5B84B]/25" />
-            <span className="hidden sm:inline text-[13px] font-medium text-white">
-              {copy.brandTitle}
+        {/* Compact hanging command switcher — overlays the workspace without a full bar. */}
+        <nav
+          aria-label="Navigation du cockpit"
+          className="no-print pointer-events-auto fixed left-1/2 top-0 z-[1050] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1 rounded-b-2xl border border-t-0 border-[#38BDF8]/25 bg-[#050814]/88 p-1.5 shadow-[0_14px_38px_rgba(0,0,0,.48),0_0_24px_rgba(56,189,248,.10)] backdrop-blur-xl"
+        >
+          <Link
+            href="/"
+            aria-label="Retour à l’accueil M7ARI9"
+            className="group flex shrink-0 items-center gap-2 rounded-xl px-2 py-1.5 focus-visible:outline-2 focus-visible:outline-[#38BDF8]"
+          >
+            <Image
+              src="/images/logo.svg"
+              alt=""
+              width={24}
+              height={24}
+              className="h-6 w-6 object-contain"
+            />
+            <span className="font-display text-[14px] font-semibold tracking-[0.04em] text-white sm:text-[16px] sm:tracking-[0.06em]">
+              M7ARI9
             </span>
-          </div>
+          </Link>
 
-          {/* Center: Virtual Desktop Switcher */}
-          <div className="astro-well flex items-center justify-self-center rounded-lg p-0.5 font-mono text-[11px]">
+          <span aria-hidden="true" className="mx-0.5 hidden h-6 w-px bg-white/12 sm:block" />
+
+          <div className="astro-well flex items-center rounded-xl p-0.5 font-mono text-[11px]">
             <button
               type="button"
               onClick={() => switchDesktop(0)}
@@ -1054,8 +1141,9 @@ export function OewCockpit() {
                   : "font-light text-white hover:font-medium"
               )}
             >
-              <MapPin className="h-3 w-3" />
-              <span>01 Carte</span>
+              <MapPin className="hidden h-3 w-3 sm:block" />
+              <span className="hidden sm:inline">01 {tx(lang, "Carte", "Map", "الخريطة")}</span>
+              <span className="sm:hidden">{tx(lang, "Carte", "Map", "الخريطة")}</span>
             </button>
             <button
               type="button"
@@ -1067,41 +1155,30 @@ export function OewCockpit() {
                   : "font-light text-white hover:font-medium"
               )}
             >
-              <Activity className="h-3 w-3" />
-              <span>02 Intel &amp; Lieux</span>
+              <Activity className="hidden h-3 w-3 sm:block" />
+              <span className="hidden sm:inline">02 {tx(lang, "Intel & Lieux", "Intelligence & Places", "المعلومات والمواقع")}</span>
+              <span className="sm:hidden">{tx(lang, "Intel", "Intel", "المعلومات")}</span>
             </button>
           </div>
 
-          {/* Right: Language Switch & Export PDF */}
-          <div className="flex items-center gap-2 justify-self-end">
-            <div className="astro-well flex items-center rounded-lg p-0.5 font-mono text-[11px]">
-              {(["fr", "ar", "en"] as const).map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => setLang(code)}
-                  className={cn(
-                    "rounded-md px-2 py-1 uppercase transition-colors",
-                    lang === code
-                      ? "border border-[#E5B84B]/35 bg-[#E5B84B]/20 font-medium text-[#F6D583]"
-                      : "font-light text-white hover:font-medium"
-                  )}
-                >
-                  {code}
-                </button>
-              ))}
-            </div>
+          <span aria-hidden="true" className="mx-0.5 hidden h-6 w-px bg-white/12 sm:block" />
 
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="astro-well astro-hover inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium text-white"
-            >
-              <FileDown className="h-3.5 w-3.5 text-[#F6D583]" />
-              <span>{copy.exportPdf}</span>
-            </button>
-          </div>
-        </header>
+          <button
+            type="button"
+            onClick={() =>
+              setLang((current) =>
+                current === "fr" ? "en" : current === "en" ? "ar" : "fr"
+              )
+            }
+            title={tx(lang, "Changer la langue", "Change language", "تغيير اللغة")}
+            aria-label={`${tx(lang, "Langue active", "Active language", "اللغة الحالية")} ${lang.toUpperCase()}`}
+            className="astro-well astro-hover inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-2 font-mono text-[11px] font-semibold uppercase text-[#7DD3FC]"
+          >
+            <Languages className="hidden h-4 w-4 sm:block" />
+            <span>{lang}</span>
+          </button>
+
+        </nav>
 
         {statusToast && (
           <div className="astro-glass-elevated fixed right-4 top-16 z-[1100] rounded-lg px-3.5 py-2 font-mono text-[11px] text-[#F6D583]">
@@ -1128,6 +1205,7 @@ export function OewCockpit() {
         <section className="flex min-w-0 flex-1 flex-col gap-2.5">
           <div className="flex-1">
             <CockpitMap
+              lang={lang}
               copy={copy}
               layers={layers}
               onToggleLayer={(key) =>
@@ -1158,8 +1236,9 @@ export function OewCockpit() {
                 "GF-02": gf02Threat,
                 "GF-01": gf01Threat,
               }}
-              hoveredZoneId={hoveredZoneId}
+              hoveredZoneId={highlightedZoneId}
               onHoverZone={setHoveredZoneId}
+              focusRequest={mapFocusRequest}
               depots={depots}
               selectedDepotId={selectedDepotId}
               routeSegments={routeSegments}
@@ -1382,7 +1461,7 @@ export function OewCockpit() {
                 </div>
                 <div className="min-w-0">
                   <div className="truncate text-[10px] font-light text-white">
-                    Température
+                    {tx(lang, "Température", "Temperature", "درجة الحرارة")}
                   </div>
                   <div className="font-mono text-[14px] font-semibold leading-tight text-[#FB923C]">
                     {temperatureC}°C
@@ -1396,7 +1475,7 @@ export function OewCockpit() {
                 </div>
                 <div className="min-w-0">
                   <div className="truncate text-[10px] font-light text-white">
-                    Humidité
+                    {tx(lang, "Humidité", "Humidity", "الرطوبة")}
                   </div>
                   <div
                     className={cn(
@@ -1415,7 +1494,7 @@ export function OewCockpit() {
                 </div>
                 <div className="min-w-0">
                   <div className="truncate text-[10px] font-light text-white">
-                    Indice feu
+                    {tx(lang, "Indice de danger d’incendie", "Fire danger index", "مؤشر خطر الحريق")}
                   </div>
                   <div className="font-mono text-[14px] font-semibold leading-tight text-[#F6D583]">
                     {Math.round(
@@ -1434,7 +1513,7 @@ export function OewCockpit() {
                 </div>
                 <div className="min-w-0">
                   <div className="truncate text-[10px] font-light text-white">
-                    Rafales
+                    {tx(lang, "Rafales", "Wind gusts", "هبات الرياح")}
                   </div>
                   <div className="font-mono text-[14px] font-semibold leading-tight text-white">
                     {Math.round(windSpeedKmh * 1.35)}{" "}
@@ -1471,12 +1550,12 @@ export function OewCockpit() {
                   </defs>
                   <XAxis
                     dataKey="t"
-                    tick={{ fill: "#FFFFFF", fontSize: 10, fontWeight: 300 }}
+                    tick={{ fill: "#FFFFFF", fontSize: 12, fontWeight: 400 }}
                     axisLine={{ stroke: "rgba(229,184,75,0.2)" }}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fill: "#FFFFFF", fontSize: 10, fontWeight: 300 }}
+                    tick={{ fill: "#FFFFFF", fontSize: 12, fontWeight: 400 }}
                     axisLine={false}
                     tickLine={false}
                     domain={[0, 120]}
@@ -1486,7 +1565,7 @@ export function OewCockpit() {
                       backgroundColor: "rgba(7, 11, 24, 0.92)",
                       borderColor: "rgba(229, 184, 75, 0.32)",
                       borderRadius: "8px",
-                      fontSize: "11px",
+                      fontSize: "13px",
                     }}
                   />
                   <Area
@@ -1524,11 +1603,35 @@ export function OewCockpit() {
                     { zone: DEFAULT_ZONES[1], threat: gf02Threat },
                     { zone: DEFAULT_ZONES[0], threat: gf01Threat },
                   ].map(({ zone, threat }) => {
-                    const isHovered = hoveredZoneId === zone.id;
+                    const isHovered = highlightedZoneId === zone.id;
                     return (
                       <tr
                         key={zone.id}
                         tabIndex={0}
+                        role="button"
+                        aria-label={`Voir ${zone.name} sur la carte`}
+                        onClick={() => {
+                          setFocusedZoneId(zone.id);
+                          setLayers((current) => ({ ...current, zones: true }));
+                          setMapFocusRequest((current) => ({
+                            zoneId: zone.id,
+                            position: zone.labelPos,
+                            requestId: (current?.requestId ?? 0) + 1,
+                          }));
+                          switchDesktop(0);
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key !== "Enter" && event.key !== " ") return;
+                          event.preventDefault();
+                          setFocusedZoneId(zone.id);
+                          setLayers((current) => ({ ...current, zones: true }));
+                          setMapFocusRequest((current) => ({
+                            zoneId: zone.id,
+                            position: zone.labelPos,
+                            requestId: (current?.requestId ?? 0) + 1,
+                          }));
+                          switchDesktop(0);
+                        }}
                         onMouseEnter={() => setHoveredZoneId(zone.id)}
                         onMouseLeave={() => setHoveredZoneId(null)}
                         onFocus={() => setHoveredZoneId(zone.id)}
@@ -1609,7 +1712,7 @@ export function OewCockpit() {
                           <div className="flex items-center gap-1 text-[9px] font-medium text-[#4ADE80]">
                             <CheckCircle2 className="h-3 w-3 shrink-0" />
                             <span>
-                              Notifié ×{notif?.count ?? 1}
+                              {tx(lang, "Notifié", "Notified", "تم الإبلاغ")} ×{notif?.count ?? 1}
                               {notif?.lastSentAt ? ` • ${notif.lastSentAt}` : ""}
                             </span>
                           </div>
@@ -1619,11 +1722,11 @@ export function OewCockpit() {
                           onClick={() =>
                             handleResendPlaceAlert(zone.id, zone.name)
                           }
-                          title="Envoyer un nouveau signal d'alerte"
+                          title={tx(lang, "Envoyer un nouveau signal d’alerte", "Send another alert", "إرسال تنبيه جديد")}
                           className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#EF4444] px-2 py-1 text-[9px] font-bold text-white shadow-[0_2px_8px_rgba(239,68,68,0.45)] transition hover:bg-[#DC2626] active:scale-95"
                         >
                           <BellRing className="h-2.5 w-2.5" />
-                          <span>Signaler encore</span>
+                          <span>{tx(lang, "Signaler encore", "Send alert again", "إرسال التنبيه مجدداً")}</span>
                         </button>
                       </div>
                     );
@@ -1631,13 +1734,13 @@ export function OewCockpit() {
               </div>
 
               {/* Floating Place Information Card on Hover (row or map polygon) */}
-              {hoveredZoneId &&
+              {highlightedZoneId &&
                 (() => {
                   const zone = DEFAULT_ZONES.find(
-                    (z) => z.id === hoveredZoneId
+                    (z) => z.id === highlightedZoneId
                   );
                   const threat =
-                    hoveredZoneId === "GF-02" ? gf02Threat : gf01Threat;
+                    highlightedZoneId === "GF-02" ? gf02Threat : gf01Threat;
                   if (!zone) return null;
                   return (
                     <div className="font-medium astro-glass-elevated mt-2 rounded-xl p-2.5 font-mono text-[10px] text-white">
@@ -1708,7 +1811,9 @@ export function OewCockpit() {
 
         {/* RIGHT DEDICATED DRONE MISSION + LIVE VIDEO SIDEBAR */}
         <DroneMissionSidebar
+          lang={lang}
           copy={copy}
+          onExport={() => window.print()}
           open={rightSidebarOpen}
           onToggleOpen={() => setRightSidebarOpen((v) => !v)}
           missionId={missionId}
@@ -1749,8 +1854,9 @@ export function OewCockpit() {
           </div>
 
           {/* DESKTOP 2: PER-PLACE WEATHER, INCIDENTS & INTEL DASHBOARD */}
-          <div className="flex w-full shrink-0 flex-col">
+          <div className="flex h-screen min-h-0 w-full shrink-0 flex-col overflow-hidden">
             <CockpitIntelDesktop
+              lang={lang}
               onBackToMap={() => switchDesktop(0)}
               selectedIncidentCode={selectedIncidentCode}
               onSelectIncidentAndShowMap={(code) => {

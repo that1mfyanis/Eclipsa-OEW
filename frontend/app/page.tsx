@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Crosshair, Radio, Satellite } from "lucide-react";
 import Prism from "@/components/cosmic/Prism";
+import SideRays from "@/components/cosmic/SideRays";
 import {
   FadeSlideReveal,
   OrbitalMediaStage,
@@ -10,6 +11,8 @@ import {
 
 const actionClass =
   "group inline-flex items-center gap-2.5 rounded-full border border-[#ff8a00]/80 bg-[#ff8a00] px-7 py-3.5 text-sm font-bold text-[#071016] shadow-[0_0_32px_rgba(255,138,0,0.35)] transition hover:bg-[#ff9e2d] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ff9e2d]";
+const heroActionClass =
+  "group inline-flex items-center gap-2.5 rounded-full border border-[#38BDF8]/80 bg-[#38BDF8] px-7 py-3.5 text-sm font-bold text-[#020617] shadow-[0_0_32px_rgba(56,189,248,0.38)] transition hover:bg-[#7DD3FC] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#7DD3FC]";
 
 export default function LandingPage() {
   return (
@@ -24,13 +27,35 @@ export default function LandingPage() {
             scale={3.6}
             hueShift={0}
             colorFrequency={1}
-            colors={["#ff8a00", "#ef3e2f", "#f6d583", "#38bdf8"]}
+            colors={["#0EA5E9", "#38BDF8", "#7DD3FC", "#E0F2FE"]}
             saturation={1.3}
             glow={0.95}
             noise={0.04}
             interactive
             className="opacity-80"
           />
+          <div className="absolute inset-0">
+            <SideRays
+              rayColor1="#38BDF8"
+              rayColor2="#E0F2FE"
+              blend={0.58}
+              origin="top-right"
+              speed={1.35}
+              intensity={1.55}
+              spread={2.6}
+              density={5}
+              sharpness={0.55}
+              falloff={1.8}
+              glow={0.7}
+              saturation={1.08}
+              dust={0.1}
+              followMouse
+              mouseInfluence={0.35}
+              intro
+              opacity={0.72}
+              maxDevicePixelRatio={1.5}
+            />
+          </div>
           <div
             className="absolute inset-0"
             style={{
@@ -42,17 +67,17 @@ export default function LandingPage() {
 
         <div className="relative z-10 flex max-w-4xl flex-col items-center">
           <h1 className="font-display text-[clamp(4.2rem,14vw,10.5rem)] font-bold leading-[0.86] tracking-[-0.06em] text-white drop-shadow-[0_12px_32px_rgba(0,0,0,0.6)]">
-            M<span className="text-[#ff8a00]">7</span>ARI9
+            M<span className="text-[#38BDF8]">7</span>ARI9
           </h1>
           <h2 className="mt-5 text-[clamp(1.2rem,3vw,2.25rem)] font-medium tracking-[-0.025em] text-white">
             Wildfire Intelligence &amp; Response
           </h2>
           <p className="mt-3 max-w-2xl text-sm font-light leading-relaxed text-white sm:text-base">
             Satellite wildfire radar and simulated drone reconnaissance for{" "}
-            <span className="font-semibold text-[#ff9611]">Algeria</span>
+            <span className="font-semibold text-[#7DD3FC]">Algeria</span>
           </p>
           <div className="mt-9">
-            <Link href="/cockpit" className={actionClass}>
+            <Link href="/cockpit" className={heroActionClass}>
               <span>Entrer au cockpit</span>
               <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
             </Link>
@@ -61,7 +86,7 @@ export default function LandingPage() {
 
         <div aria-hidden="true" className="absolute bottom-7 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-2 text-[9px] uppercase tracking-[.3em] text-white/55">
           Explorer
-          <span className="h-9 w-px bg-gradient-to-b from-[#ff8a00] to-transparent" />
+          <span className="h-9 w-px bg-gradient-to-b from-[#38BDF8] to-transparent" />
         </div>
       </section>
 
