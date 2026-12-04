@@ -1,7 +1,10 @@
 .venv/
+.venv_ml/
 __pycache__/
 *.py[cod]
 data/clean/*
 !data/clean/quality_report.json
 !data/clean/manifest.json
 data/.clean.*
+data/external/thermal/
+data/derived/thermal/

@@ -1,0 +1,238 @@
+{
+  "configs": {
+    "adaptive_st_dbscan": {
+      "algorithm": "st_dbscan",
+      "lookback_h": 6.0,
+      "max_gap_min": 75.0,
+      "max_radius_m": 2200.0,
+      "max_span_h": 3.0,
+      "min_points": 3,
+      "radius_m": 1100.0
+    },
+    "adaptive_st_dbscan_without_span_cap": {
+      "algorithm": "st_dbscan",
+      "lookback_h": 6.0,
+      "max_gap_min": 75.0,
+      "max_radius_m": 2200.0,
+      "max_span_h": null,
+      "min_points": 3,
+      "radius_m": 1100.0
+    },
+    "legacy_st_dbscan": {
+      "lookback_h": 6,
+      "max_gap_min": 90,
+      "min_points": 3,
+      "radius_m": 1500
+    },
+    "spatial_dbscan": {
+      "algorithm": "dbscan",
+      "lookback_h": 6.0,
+      "max_gap_min": 75.0,
+      "max_radius_m": 2200.0,
+      "max_span_h": 3.0,
+      "min_points": 3,
+      "radius_m": 1500
+    }
+  },
+  "observations": [
+    "Fixtures exercise declared groups and do not measure wildfire accuracy.",
+    "Organizer diagnostics treat every detection as a clustering input and are not scored predictions.",
+    "Replay uses consecutive six-hour UTC windows anchored to the newest organizer acquisition.",
+    "A detection exactly on a window boundary can appear in each adjacent snapshot.",
+    "Longest span and maximum diameter are diagnostics, not estimates of burned area."
+  ],
+  "organizer_ungated": {
+    "metrics": {
+      "adaptive_st_dbscan": {
+        "detections": 15000,
+        "groups_over_3h": 0,
+        "incident_groups": 3717,
+        "isolated": 3341,
+        "largest_group_diameter_m": 9452.3,
+        "max_span_minutes": 179.98
+      },
+      "adaptive_st_dbscan_without_span_cap": {
+        "detections": 15000,
+        "groups_over_3h": 116,
+        "incident_groups": 3400,
+        "isolated": 3273,
+        "largest_group_diameter_m": 9815.3,
+        "max_span_minutes": 359.92
+      },
+      "legacy_st_dbscan": {
+        "detections": 15000,
+        "groups_over_3h": 116,
+        "incident_groups": 3211,
+        "isolated": 3095,
+        "largest_group_diameter_m": 10202.2,
+        "max_span_minutes": 359.92
+      },
+      "spatial_dbscan": {
+        "detections": 15000,
+        "groups_over_3h": 116,
+        "incident_groups": 3149,
+        "isolated": 3033,
+        "largest_group_diameter_m": 10756.1,
+        "max_span_minutes": 359.92
+      }
+    },
+    "size_distribution": {
+      "MODIS": 2375,
+      "VIIRS": 11617,
+      "unknown": 1008
+    },
+    "snapshots": 17
+  },
+  "synthetic_fixtures": {
+    "isolated_valid_observation": {
+      "adaptive_st_dbscan": {
+        "false_merges": 0,
+        "false_splits": 0,
+        "incident_groups": 2,
+        "pair_f1": 1.0,
+        "true_pairs": 3
+      },
+      "adaptive_st_dbscan_without_span_cap": {
+        "false_merges": 0,
+        "false_splits": 0,
+        "incident_groups": 2,
+        "pair_f1": 1.0,
+        "true_pairs": 3
+      },
+      "legacy_st_dbscan": {
+        "false_merges": 0,
+        "false_splits": 0,
+        "incident_groups": 2,
+        "pair_f1": 1.0,
+        "true_pairs": 3
+      },
+      "spatial_dbscan": {
+        "false_merges": 0,
+        "false_splits": 0,
+        "incident_groups": 2,
+        "pair_f1": 1.0,
+        "true_pairs": 3
+      }
+    },
+    "nearby_concurrent_viirs_incidents": {
+      "adaptive_st_dbscan": {
+        "false_merges": 0,
+        "false_splits": 0,
+        "incident_groups": 2,
+        "pair_f1": 1.0,
+        "true_pairs": 6
+      },
+      "adaptive_st_dbscan_without_span_cap": {
+        "false_merges": 0,
+        "false_splits": 0,
+        "incident_groups": 2,
+        "pair_f1": 1.0,
+        "true_pairs": 6
+      },
+      "legacy_st_dbscan": {
+        "false_merges": 9,
+        "false_splits": 0,
+        "incident_groups": 1,
+        "pair_f1": 0.5714285714285714,
+        "true_pairs": 6
+      },
+      "spatial_dbscan": {
+        "false_merges": 9,
+        "false_splits": 0,
+        "incident_groups": 1,
+        "pair_f1": 0.5714285714285714,
+        "true_pairs": 6
+      }
+    },
+    "same_site_different_episodes": {
+      "adaptive_st_dbscan": {
+        "false_merges": 0,
+        "false_splits": 0,
+        "incident_groups": 2,
+        "pair_f1": 1.0,
+        "true_pairs": 6
+      },
+      "adaptive_st_dbscan_without_span_cap": {
+        "false_merges": 0,
+        "false_splits": 0,
+        "incident_groups": 2,
+        "pair_f1": 1.0,
+        "true_pairs": 6
+      },
+      "legacy_st_dbscan": {
+        "false_merges": 0,
+        "false_splits": 0,
+        "incident_groups": 2,
+        "pair_f1": 1.0,
+        "true_pairs": 6
+      },
+      "spatial_dbscan": {
+        "false_merges": 9,
+        "false_splits": 0,
+        "incident_groups": 1,
+        "pair_f1": 0.5714285714285714,
+        "true_pairs": 6
+      }
+    },
+    "single_fire_across_five_hours": {
+      "adaptive_st_dbscan": {
+        "false_merges": 0,
+        "false_splits": 72,
+        "incident_groups": 2,
+        "pair_f1": 0.6923076923076923,
+        "true_pairs": 81
+      },
+      "adaptive_st_dbscan_without_span_cap": {
+        "false_merges": 0,
+        "false_splits": 0,
+        "incident_groups": 1,
+        "pair_f1": 1.0,
+        "true_pairs": 153
+      },
+      "legacy_st_dbscan": {
+        "false_merges": 0,
+        "false_splits": 0,
+        "incident_groups": 1,
+        "pair_f1": 1.0,
+        "true_pairs": 153
+      },
+      "spatial_dbscan": {
+        "false_merges": 0,
+        "false_splits": 0,
+        "incident_groups": 1,
+        "pair_f1": 1.0,
+        "true_pairs": 153
+      }
+    },
+    "single_fire_coarse_pixels": {
+      "adaptive_st_dbscan": {
+        "false_merges": 0,
+        "false_splits": 0,
+        "incident_groups": 1,
+        "pair_f1": 1.0,
+        "true_pairs": 3
+      },
+      "adaptive_st_dbscan_without_span_cap": {
+        "false_merges": 0,
+        "false_splits": 0,
+        "incident_groups": 1,
+        "pair_f1": 1.0,
+        "true_pairs": 3
+      },
+      "legacy_st_dbscan": {
+        "false_merges": 0,
+        "false_splits": 3,
+        "incident_groups": 3,
+        "pair_f1": 0.0,
+        "true_pairs": 0
+      },
+      "spatial_dbscan": {
+        "false_merges": 0,
+        "false_splits": 3,
+        "incident_groups": 3,
+        "pair_f1": 0.0,
+        "true_pairs": 0
+      }
+    }
+  }
+}

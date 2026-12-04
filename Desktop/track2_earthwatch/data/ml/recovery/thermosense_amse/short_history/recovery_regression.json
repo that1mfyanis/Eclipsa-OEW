@@ -1,0 +1,339 @@
+{
+  "checks": {
+    "deployment_policy": {
+      "actual": "Priority Optimized",
+      "reference": "Priority Optimized",
+      "within_tolerance": true
+    },
+    "low_threshold": {
+      "actual": 0.13005080244544004,
+      "reference": 0.13006348866851256,
+      "tolerance": 0.01,
+      "within_tolerance": true
+    },
+    "high_threshold": {
+      "actual": 0.7120314733377593,
+      "reference": 0.708510998924986,
+      "tolerance": 0.01,
+      "within_tolerance": true
+    },
+    "domain_discriminator_auc": {
+      "actual": 0.990328746580403,
+      "reference": 0.9903732782204117,
+      "tolerance": 0.005,
+      "within_tolerance": true
+    },
+    "optuna_trials": {
+      "actual": 10,
+      "reference": 10,
+      "tolerance": 0,
+      "within_tolerance": true
+    },
+    "optuna_mean_average_precision": {
+      "actual": 0.7862408242936728,
+      "reference": 0.7873470183959365,
+      "tolerance": 0.005,
+      "within_tolerance": true
+    },
+    "test_rows": {
+      "actual": 40163,
+      "reference": 40163,
+      "tolerance": 0,
+      "within_tolerance": true
+    },
+    "roc_auc": {
+      "actual": 0.7197699093001141,
+      "reference": 0.719874467570517,
+      "tolerance": 0.005,
+      "within_tolerance": true
+    },
+    "average_precision": {
+      "actual": 0.43814805896470593,
+      "reference": 0.43810569297854246,
+      "tolerance": 0.005,
+      "within_tolerance": true
+    },
+    "log_loss": {
+      "actual": 0.3958949907577605,
+      "reference": 0.3957295727883759,
+      "tolerance": 0.005,
+      "within_tolerance": true
+    },
+    "sensitive_recall": {
+      "actual": 0.7287787945724203,
+      "reference": 0.7296,
+      "tolerance": 0.01,
+      "within_tolerance": true
+    },
+    "high_score_precision": {
+      "actual": 0.746031746031746,
+      "reference": 0.7447,
+      "tolerance": 0.01,
+      "within_tolerance": true
+    },
+    "organizer_rows": {
+      "actual": 15000,
+      "reference": 15000,
+      "tolerance": 0,
+      "within_tolerance": true
+    },
+    "clusters": {
+      "actual": 8,
+      "reference": 8,
+      "tolerance": 0,
+      "within_tolerance": true
+    },
+    "clustered": {
+      "actual": 11997,
+      "reference": 11997,
+      "tolerance": 0,
+      "within_tolerance": true
+    },
+    "isolated": {
+      "actual": 3003,
+      "reference": 3003,
+      "tolerance": 0,
+      "within_tolerance": true
+    },
+    "eonet_events": {
+      "actual": 5000,
+      "reference": 5000,
+      "tolerance": 0,
+      "within_tolerance": true
+    },
+    "eonet_wildfires": {
+      "actual": 1288,
+      "reference": 1288,
+      "tolerance": 0,
+      "within_tolerance": true
+    },
+    "eonet_geometries": {
+      "actual": 1273,
+      "reference": 1273,
+      "tolerance": 0,
+      "within_tolerance": true
+    },
+    "eonet_possible": {
+      "actual": 29,
+      "reference": 29,
+      "tolerance": 0,
+      "within_tolerance": true
+    },
+    "eonet_close": {
+      "actual": 0,
+      "reference": 0,
+      "tolerance": 0,
+      "within_tolerance": true
+    },
+    "demo_observations": {
+      "actual": 261,
+      "reference": 261,
+      "tolerance": 0,
+      "within_tolerance": true
+    },
+    "demo_clusters": {
+      "actual": 1,
+      "reference": 1,
+      "tolerance": 0,
+      "within_tolerance": true
+    },
+    "demo_clustered": {
+      "actual": 261,
+      "reference": 261,
+      "tolerance": 0,
+      "within_tolerance": true
+    },
+    "demo_candidate_fraction": {
+      "actual": 0.5172413793103449,
+      "reference": 0.5556,
+      "tolerance": 0.01,
+      "within_tolerance": false
+    },
+    "demo_mean_score": {
+      "actual": 0.6922487336646516,
+      "reference": 0.6956,
+      "tolerance": 0.01,
+      "within_tolerance": true
+    },
+    "organizer_decisions/FIRE_CANDIDATE": {
+      "actual": 8641,
+      "reference": 8277,
+      "tolerance": 0,
+      "within_tolerance": false
+    },
+    "organizer_decisions/UNCERTAIN": {
+      "actual": 5190,
+      "reference": 5446,
+      "tolerance": 0,
+      "within_tolerance": false
+    },
+    "organizer_decisions/LOW_FIRE_SCORE": {
+      "actual": 1169,
+      "reference": 1277,
+      "tolerance": 0,
+      "within_tolerance": false
+    },
+    "organizer_experts/short_history": {
+      "actual": 12417,
+      "reference": 12417,
+      "tolerance": 0,
+      "within_tolerance": true
+    },
+    "organizer_experts/geographical": {
+      "actual": 1561,
+      "reference": 1561,
+      "tolerance": 0,
+      "within_tolerance": true
+    },
+    "organizer_experts/thermal": {
+      "actual": 1022,
+      "reference": 1022,
+      "tolerance": 0,
+      "within_tolerance": true
+    },
+    "demo_decisions/FIRE_CANDIDATE": {
+      "actual": 135,
+      "reference": 145,
+      "tolerance": 0,
+      "within_tolerance": false
+    },
+    "demo_decisions/UNCERTAIN": {
+      "actual": 117,
+      "reference": 104,
+      "tolerance": 0,
+      "within_tolerance": false
+    },
+    "demo_decisions/LOW_FIRE_SCORE": {
+      "actual": 9,
+      "reference": 12,
+      "tolerance": 0,
+      "within_tolerance": false
+    },
+    "area/CLUSTER-0001/historical": {
+      "actual": 186.18342633654729,
+      "reference": 186.1834,
+      "tolerance": 1.861834,
+      "within_tolerance": true
+    },
+    "area/CLUSTER-0001/operational": {
+      "actual": 46.312489207718635,
+      "reference": 46.3125,
+      "tolerance": 0.463125,
+      "within_tolerance": true
+    },
+    "area/CLUSTER-0007/historical": {
+      "actual": 83.650136109218,
+      "reference": 83.6501,
+      "tolerance": 0.8365009999999999,
+      "within_tolerance": true
+    },
+    "area/CLUSTER-0007/operational": {
+      "actual": 34.01689349669358,
+      "reference": 34.0169,
+      "tolerance": 0.340169,
+      "within_tolerance": true
+    },
+    "area/CLUSTER-0008/historical": {
+      "actual": 59.83531745353951,
+      "reference": 59.8353,
+      "tolerance": 0.598353,
+      "within_tolerance": true
+    },
+    "area/CLUSTER-0008/operational": {
+      "actual": 27.633297253957792,
+      "reference": 27.6333,
+      "tolerance": 0.276333,
+      "within_tolerance": true
+    },
+    "incident_size/CLUSTER-0001": {
+      "actual": 4197,
+      "reference": 4197,
+      "tolerance": 0,
+      "within_tolerance": true
+    },
+    "incident_size/CLUSTER-0007": {
+      "actual": 2800,
+      "reference": 2800,
+      "tolerance": 0,
+      "within_tolerance": true
+    },
+    "incident_size/CLUSTER-0008": {
+      "actual": 1800,
+      "reference": 1800,
+      "tolerance": 0,
+      "within_tolerance": true
+    },
+    "incident_type/CLUSTER-0001": {
+      "actual": "VEGETATION_FIRE_CANDIDATE",
+      "reference": "VEGETATION_FIRE_CANDIDATE",
+      "within_tolerance": true
+    },
+    "incident_type/CLUSTER-0002": {
+      "actual": "STATIONARY_SOURCE_CANDIDATE",
+      "reference": "STATIONARY_SOURCE_CANDIDATE",
+      "within_tolerance": true
+    },
+    "incident_type/CLUSTER-0003": {
+      "actual": "STATIONARY_SOURCE_CANDIDATE",
+      "reference": "STATIONARY_SOURCE_CANDIDATE",
+      "within_tolerance": true
+    },
+    "incident_type/CLUSTER-0004": {
+      "actual": "STATIONARY_SOURCE_CANDIDATE",
+      "reference": "STATIONARY_SOURCE_CANDIDATE",
+      "within_tolerance": true
+    },
+    "incident_type/CLUSTER-0005": {
+      "actual": "STATIONARY_SOURCE_CANDIDATE",
+      "reference": "STATIONARY_SOURCE_CANDIDATE",
+      "within_tolerance": true
+    },
+    "incident_type/CLUSTER-0006": {
+      "actual": "STATIONARY_SOURCE_CANDIDATE",
+      "reference": "STATIONARY_SOURCE_CANDIDATE",
+      "within_tolerance": true
+    },
+    "incident_type/CLUSTER-0007": {
+      "actual": "VEGETATION_FIRE_CANDIDATE",
+      "reference": "VEGETATION_FIRE_CANDIDATE",
+      "within_tolerance": true
+    },
+    "incident_type/CLUSTER-0008": {
+      "actual": "VEGETATION_FIRE_CANDIDATE",
+      "reference": "VEGETATION_FIRE_CANDIDATE",
+      "within_tolerance": true
+    },
+    "count/demo_geometries": {
+      "actual": 1,
+      "reference": 1,
+      "tolerance": 0,
+      "within_tolerance": true
+    },
+    "count/historical_features": {
+      "actual": 3,
+      "reference": 3,
+      "tolerance": 0,
+      "within_tolerance": true
+    },
+    "count/operational_features": {
+      "actual": 3,
+      "reference": 3,
+      "tolerance": 0,
+      "within_tolerance": true
+    }
+  },
+  "deviations": [
+    "demo_candidate_fraction",
+    "organizer_decisions/FIRE_CANDIDATE",
+    "organizer_decisions/UNCERTAIN",
+    "organizer_decisions/LOW_FIRE_SCORE",
+    "demo_decisions/FIRE_CANDIDATE",
+    "demo_decisions/UNCERTAIN",
+    "demo_decisions/LOW_FIRE_SCORE"
+  ],
+  "uncertainty": [
+    "FIRMS uses weak labels. Independent organizer classification accuracy is unknown.",
+    "Mapped boundaries estimate thermal footprints. EONET matches provide contextual evidence.",
+    "The domain discriminator measures distribution shift between archive and organizer records."
+  ]
+}

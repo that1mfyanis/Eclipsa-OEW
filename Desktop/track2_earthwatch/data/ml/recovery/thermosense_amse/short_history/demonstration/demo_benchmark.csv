@@ -1,0 +1,4 @@
+stage,observations,elapsed_seconds,observations_per_second
+fresh model inference,261,0.026411999948322773,9881.871895754495
+ST-DBSCAN clustering and cluster summary,261,0.025871999794617295,10088.126239638475
+alpha footprint and topology validation,261,0.07387510011903942,3532.990135775585

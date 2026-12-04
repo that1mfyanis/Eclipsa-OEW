@@ -1,0 +1,19 @@
+{
+    "model_version": "baseline_v1",
+    "features": [
+        "frp_mw",
+        "sensor",
+        "confidence_level",
+        "daynight"
+    ],
+    "categorical_features": [
+        "sensor",
+        "confidence_level",
+        "daynight"
+    ],
+    "target": "target",
+    "label_mapping": {
+        "Stationary thermal source": 0,
+        "Presumed vegetation fire": 1
+    }
+}
