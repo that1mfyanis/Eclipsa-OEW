@@ -1,0 +1,1857 @@
+{
+  "features": [
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              4.12424,
+              36.705016
+            ],
+            [
+              4.146623,
+              36.704999
+            ],
+            [
+              4.14664,
+              36.718516
+            ],
+            [
+              4.124254,
+              36.718533
+            ],
+            [
+              4.12424,
+              36.705016
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "id": "INC-SYN-001",
+      "properties": {
+        "anchor": "DEPOT-TIZI",
+        "anchor_offset_m": {
+          "east": 8000,
+          "north": 0
+        },
+        "anchor_source": "geofences_and_uav_depots.json:uav_depots[DEPOT-TIZI]",
+        "as_of": "2026-12-01T23:00:00Z",
+        "data_classification": "SYNTHETIC",
+        "description": "Axis-aligned 2.0 x 1.5 km rectangle.",
+        "design_intent": "Baseline happy path close to DEPOT-TIZI.",
+        "design_intent_is_not_a_feasibility_result": true,
+        "generated_at": "2026-12-01T23:00:00Z",
+        "incident_id": "INC-SYN-001",
+        "model_version": "synthetic-incidents-0.1.0",
+        "provenance": {
+          "generator": "app.modules.incidents.synthetic",
+          "generator_version": "synthetic-incidents-0.1.0",
+          "method": "deterministic metric shape in local AEQD projected to EPSG:4326",
+          "source_assets_file": "geofences_and_uav_depots.json"
+        },
+        "quality_flags": [
+          "SYNTHETIC_FIXTURE_NOT_OBSERVED"
+        ],
+        "revision": 0,
+        "scenario_id": "baseline",
+        "synthetic": true,
+        "test_case": "simple_rectangle"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              4.102457,
+              36.637263
+            ],
+            [
+              4.129952,
+              36.652753
+            ],
+            [
+              4.123545,
+              36.660139
+            ],
+            [
+              4.096048,
+              36.644648
+            ],
+            [
+              4.102457,
+              36.637263
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "id": "INC-SYN-002",
+      "properties": {
+        "anchor": "DEPOT-TIZI",
+        "anchor_offset_m": {
+          "east": 6000,
+          "north": -7000
+        },
+        "anchor_source": "geofences_and_uav_depots.json:uav_depots[DEPOT-TIZI]",
+        "as_of": "2026-12-01T23:00:00Z",
+        "data_classification": "SYNTHETIC",
+        "description": "3.0 x 1.0 km rectangle rotated 35 degrees.",
+        "design_intent": "Exercises survey-orientation search (best angle is not 0/90).",
+        "design_intent_is_not_a_feasibility_result": true,
+        "generated_at": "2026-12-01T23:00:00Z",
+        "incident_id": "INC-SYN-002",
+        "model_version": "synthetic-incidents-0.1.0",
+        "provenance": {
+          "generator": "app.modules.incidents.synthetic",
+          "generator_version": "synthetic-incidents-0.1.0",
+          "method": "deterministic metric shape in local AEQD projected to EPSG:4326",
+          "source_assets_file": "geofences_and_uav_depots.json"
+        },
+        "quality_flags": [
+          "SYNTHETIC_FIXTURE_NOT_OBSERVED"
+        ],
+        "revision": 0,
+        "scenario_id": "baseline",
+        "synthetic": true,
+        "test_case": "rotated_rectangle"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              4.202685,
+              36.756753
+            ],
+            [
+              4.236281,
+              36.756704
+            ],
+            [
+              4.236308,
+              36.767517
+            ],
+            [
+              4.216147,
+              36.767548
+            ],
+            [
+              4.216183,
+              36.783768
+            ],
+            [
+              4.20274,
+              36.783786
+            ],
+            [
+              4.202685,
+              36.756753
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "id": "INC-SYN-003",
+      "properties": {
+        "anchor": "DEPOT-TIZI",
+        "anchor_offset_m": {
+          "east": 14000,
+          "north": 5000
+        },
+        "anchor_source": "geofences_and_uav_depots.json:uav_depots[DEPOT-TIZI]",
+        "as_of": "2026-12-01T23:00:00Z",
+        "data_classification": "SYNTHETIC",
+        "description": "L-shaped concave polygon, 3 x 3 km bounding box with a 1.8 km notch.",
+        "design_intent": "Survey lines must be clipped into several segments.",
+        "design_intent_is_not_a_feasibility_result": true,
+        "generated_at": "2026-12-01T23:00:00Z",
+        "incident_id": "INC-SYN-003",
+        "model_version": "synthetic-incidents-0.1.0",
+        "provenance": {
+          "generator": "app.modules.incidents.synthetic",
+          "generator_version": "synthetic-incidents-0.1.0",
+          "method": "deterministic metric shape in local AEQD projected to EPSG:4326",
+          "source_assets_file": "geofences_and_uav_depots.json"
+        },
+        "quality_flags": [
+          "SYNTHETIC_FIXTURE_NOT_OBSERVED"
+        ],
+        "revision": 0,
+        "scenario_id": "baseline",
+        "synthetic": true,
+        "test_case": "concave_l_shape"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              3.959178,
+              36.695233
+            ],
+            [
+              3.958255,
+              36.695536
+            ],
+            [
+              3.957207,
+              36.695648
+            ],
+            [
+              3.956043,
+              36.695568
+            ],
+            [
+              3.954775,
+              36.695297
+            ],
+            [
+              3.953415,
+              36.694837
+            ],
+            [
+              3.951976,
+              36.694193
+            ],
+            [
+              3.950472,
+              36.693371
+            ],
+            [
+              3.948917,
+              36.692378
+            ],
+            [
+              3.947327,
+              36.691226
+            ],
+            [
+              3.945716,
+              36.689924
+            ],
+            [
+              3.944101,
+              36.688485
+            ],
+            [
+              3.942496,
+              36.686923
+            ],
+            [
+              3.940918,
+              36.685252
+            ],
+            [
+              3.939381,
+              36.683491
+            ],
+            [
+              3.9379,
+              36.681654
+            ],
+            [
+              3.93649,
+              36.67976
+            ],
+            [
+              3.935164,
+              36.677827
+            ],
+            [
+              3.933935,
+              36.675873
+            ],
+            [
+              3.932815,
+              36.673918
+            ],
+            [
+              3.931814,
+              36.67198
+            ],
+            [
+              3.930942,
+              36.670079
+            ],
+            [
+              3.930208,
+              36.668231
+            ],
+            [
+              3.929618,
+              36.666456
+            ],
+            [
+              3.929178,
+              36.664769
+            ],
+            [
+              3.928893,
+              36.663188
+            ],
+            [
+              3.928765,
+              36.661728
+            ],
+            [
+              3.928796,
+              36.660402
+            ],
+            [
+              3.928984,
+              36.659224
+            ],
+            [
+              3.929329,
+              36.658205
+            ],
+            [
+              3.929827,
+              36.657354
+            ],
+            [
+              3.930473,
+              36.65668
+            ],
+            [
+              3.931261,
+              36.65619
+            ],
+            [
+              3.932183,
+              36.655887
+            ],
+            [
+              3.933231,
+              36.655775
+            ],
+            [
+              3.934394,
+              36.655855
+            ],
+            [
+              3.935661,
+              36.656127
+            ],
+            [
+              3.93702,
+              36.656587
+            ],
+            [
+              3.938458,
+              36.657231
+            ],
+            [
+              3.939962,
+              36.658054
+            ],
+            [
+              3.941516,
+              36.659046
+            ],
+            [
+              3.943105,
+              36.660199
+            ],
+            [
+              3.944715,
+              36.661501
+            ],
+            [
+              3.94633,
+              36.66294
+            ],
+            [
+              3.947934,
+              36.664502
+            ],
+            [
+              3.949512,
+              36.666172
+            ],
+            [
+              3.951049,
+              36.667934
+            ],
+            [
+              3.95253,
+              36.66977
+            ],
+            [
+              3.95394,
+              36.671664
+            ],
+            [
+              3.955266,
+              36.673597
+            ],
+            [
+              3.956496,
+              36.67555
+            ],
+            [
+              3.957617,
+              36.677505
+            ],
+            [
+              3.958619,
+              36.679443
+            ],
+            [
+              3.959491,
+              36.681344
+            ],
+            [
+              3.960226,
+              36.683192
+            ],
+            [
+              3.960817,
+              36.684967
+            ],
+            [
+              3.961257,
+              36.686653
+            ],
+            [
+              3.961543,
+              36.688234
+            ],
+            [
+              3.961672,
+              36.689694
+            ],
+            [
+              3.961642,
+              36.69102
+            ],
+            [
+              3.961454,
+              36.692198
+            ],
+            [
+              3.961109,
+              36.693217
+            ],
+            [
+              3.960612,
+              36.694068
+            ],
+            [
+              3.959966,
+              36.694742
+            ],
+            [
+              3.959178,
+              36.695233
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "id": "INC-SYN-004",
+      "properties": {
+        "anchor": "DEPOT-TIZI",
+        "anchor_offset_m": {
+          "east": -9000,
+          "north": -4000
+        },
+        "anchor_source": "geofences_and_uav_depots.json:uav_depots[DEPOT-TIZI]",
+        "as_of": "2026-12-01T23:00:00Z",
+        "data_classification": "SYNTHETIC",
+        "description": "64-vertex ellipse 5.0 x 1.8 km elongated along 60 degrees.",
+        "design_intent": "Many-vertex smooth boundary typical of a wind-driven head fire shape.",
+        "design_intent_is_not_a_feasibility_result": true,
+        "generated_at": "2026-12-01T23:00:00Z",
+        "incident_id": "INC-SYN-004",
+        "model_version": "synthetic-incidents-0.1.0",
+        "provenance": {
+          "generator": "app.modules.incidents.synthetic",
+          "generator_version": "synthetic-incidents-0.1.0",
+          "method": "deterministic metric shape in local AEQD projected to EPSG:4326",
+          "source_assets_file": "geofences_and_uav_depots.json"
+        },
+        "quality_flags": [
+          "SYNTHETIC_FIXTURE_NOT_OBSERVED"
+        ],
+        "revision": 0,
+        "scenario_id": "baseline",
+        "synthetic": true,
+        "test_case": "wind_elongated_ellipse"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              8.408956,
+              36.728864
+            ],
+            [
+              8.442541,
+              36.728833
+            ],
+            [
+              8.442578,
+              36.751361
+            ],
+            [
+              8.408984,
+              36.751392
+            ],
+            [
+              8.408956,
+              36.728864
+            ]
+          ],
+          [
+            [
+              8.426885,
+              36.740113
+            ],
+            [
+              8.426893,
+              36.745519
+            ],
+            [
+              8.43585,
+              36.745511
+            ],
+            [
+              8.435842,
+              36.740104
+            ],
+            [
+              8.426885,
+              36.740113
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "id": "INC-SYN-005",
+      "properties": {
+        "anchor": "DEPOT-TARF",
+        "anchor_offset_m": {
+          "east": 10000,
+          "north": -3000
+        },
+        "anchor_source": "geofences_and_uav_depots.json:uav_depots[DEPOT-TARF]",
+        "as_of": "2026-12-01T23:00:00Z",
+        "data_classification": "SYNTHETIC",
+        "description": "3.0 x 2.5 km rectangle with an off-centre 0.8 x 0.6 km interior hole.",
+        "design_intent": "Hole (e.g. unburned island) must be excluded from target area.",
+        "design_intent_is_not_a_feasibility_result": true,
+        "generated_at": "2026-12-01T23:00:00Z",
+        "incident_id": "INC-SYN-005",
+        "model_version": "synthetic-incidents-0.1.0",
+        "provenance": {
+          "generator": "app.modules.incidents.synthetic",
+          "generator_version": "synthetic-incidents-0.1.0",
+          "method": "deterministic metric shape in local AEQD projected to EPSG:4326",
+          "source_assets_file": "geofences_and_uav_depots.json"
+        },
+        "quality_flags": [
+          "SYNTHETIC_FIXTURE_NOT_OBSERVED"
+        ],
+        "revision": 0,
+        "scenario_id": "baseline",
+        "synthetic": true,
+        "test_case": "polygon_with_hole"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              [
+                8.237708,
+                36.695086
+              ],
+              [
+                8.237514,
+                36.696316
+              ],
+              [
+                8.236939,
+                36.697499
+              ],
+              [
+                8.236007,
+                36.698589
+              ],
+              [
+                8.234754,
+                36.699544
+              ],
+              [
+                8.233227,
+                36.700328
+              ],
+              [
+                8.231485,
+                36.700909
+              ],
+              [
+                8.229595,
+                36.701267
+              ],
+              [
+                8.22763,
+                36.701387
+              ],
+              [
+                8.225666,
+                36.701264
+              ],
+              [
+                8.223777,
+                36.700904
+              ],
+              [
+                8.222036,
+                36.70032
+              ],
+              [
+                8.220511,
+                36.699534
+              ],
+              [
+                8.219259,
+                36.698577
+              ],
+              [
+                8.21833,
+                36.697486
+              ],
+              [
+                8.217758,
+                36.696302
+              ],
+              [
+                8.217566,
+                36.695071
+              ],
+              [
+                8.217761,
+                36.693841
+              ],
+              [
+                8.218336,
+                36.692658
+              ],
+              [
+                8.219268,
+                36.691568
+              ],
+              [
+                8.220521,
+                36.690613
+              ],
+              [
+                8.222048,
+                36.68983
+              ],
+              [
+                8.22379,
+                36.689248
+              ],
+              [
+                8.22568,
+                36.688891
+              ],
+              [
+                8.227644,
+                36.688771
+              ],
+              [
+                8.229609,
+                36.688894
+              ],
+              [
+                8.231498,
+                36.689254
+              ],
+              [
+                8.233238,
+                36.689838
+              ],
+              [
+                8.234763,
+                36.690624
+              ],
+              [
+                8.236015,
+                36.69158
+              ],
+              [
+                8.236944,
+                36.692671
+              ],
+              [
+                8.237516,
+                36.693855
+              ],
+              [
+                8.237708,
+                36.695086
+              ]
+            ]
+          ],
+          [
+            [
+              [
+                8.267919,
+                36.698706
+              ],
+              [
+                8.267789,
+                36.699585
+              ],
+              [
+                8.267407,
+                36.70043
+              ],
+              [
+                8.266786,
+                36.701209
+              ],
+              [
+                8.26595,
+                36.701891
+              ],
+              [
+                8.264933,
+                36.702451
+              ],
+              [
+                8.263771,
+                36.702867
+              ],
+              [
+                8.262512,
+                36.703123
+              ],
+              [
+                8.261202,
+                36.703209
+              ],
+              [
+                8.259892,
+                36.703122
+              ],
+              [
+                8.258632,
+                36.702865
+              ],
+              [
+                8.257472,
+                36.702448
+              ],
+              [
+                8.256455,
+                36.701887
+              ],
+              [
+                8.25562,
+                36.701204
+              ],
+              [
+                8.255,
+                36.700424
+              ],
+              [
+                8.254619,
+                36.699579
+              ],
+              [
+                8.25449,
+                36.6987
+              ],
+              [
+                8.25462,
+                36.697821
+              ],
+              [
+                8.255003,
+                36.696976
+              ],
+              [
+                8.255624,
+                36.696197
+              ],
+              [
+                8.256459,
+                36.695515
+              ],
+              [
+                8.257477,
+                36.694955
+              ],
+              [
+                8.258638,
+                36.694539
+              ],
+              [
+                8.259898,
+                36.694283
+              ],
+              [
+                8.261208,
+                36.694197
+              ],
+              [
+                8.262518,
+                36.694285
+              ],
+              [
+                8.263777,
+                36.694541
+              ],
+              [
+                8.264937,
+                36.694958
+              ],
+              [
+                8.265954,
+                36.695519
+              ],
+              [
+                8.266789,
+                36.696202
+              ],
+              [
+                8.267409,
+                36.696981
+              ],
+              [
+                8.267791,
+                36.697827
+              ],
+              [
+                8.267919,
+                36.698706
+              ]
+            ]
+          ]
+        ],
+        "type": "MultiPolygon"
+      },
+      "id": "INC-SYN-006",
+      "properties": {
+        "anchor": "DEPOT-TARF",
+        "anchor_offset_m": {
+          "east": -6000,
+          "north": -8000
+        },
+        "anchor_source": "geofences_and_uav_depots.json:uav_depots[DEPOT-TARF]",
+        "as_of": "2026-12-01T23:00:00Z",
+        "data_classification": "SYNTHETIC",
+        "description": "Main fire plus a spot fire about 1.5 km apart.",
+        "design_intent": "Disconnected components need a transit leg between them.",
+        "design_intent_is_not_a_feasibility_result": true,
+        "generated_at": "2026-12-01T23:00:00Z",
+        "incident_id": "INC-SYN-006",
+        "model_version": "synthetic-incidents-0.1.0",
+        "provenance": {
+          "generator": "app.modules.incidents.synthetic",
+          "generator_version": "synthetic-incidents-0.1.0",
+          "method": "deterministic metric shape in local AEQD projected to EPSG:4326",
+          "source_assets_file": "geofences_and_uav_depots.json"
+        },
+        "quality_flags": [
+          "SYNTHETIC_FIXTURE_NOT_OBSERVED"
+        ],
+        "revision": 0,
+        "scenario_id": "baseline",
+        "synthetic": true,
+        "test_case": "multipolygon_two_components"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              4.196795,
+              36.608074
+            ],
+            [
+              4.224707,
+              36.594518
+            ],
+            [
+              4.280584,
+              36.594421
+            ],
+            [
+              4.297434,
+              36.621421
+            ],
+            [
+              4.275156,
+              36.6485
+            ],
+            [
+              4.213645,
+              36.6468
+            ],
+            [
+              4.196795,
+              36.608074
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "id": "INC-SYN-007",
+      "properties": {
+        "anchor": "DEPOT-TIZI",
+        "anchor_offset_m": {
+          "east": 18000,
+          "north": -10000
+        },
+        "anchor_source": "geofences_and_uav_depots.json:uav_depots[DEPOT-TIZI]",
+        "as_of": "2026-12-01T23:00:00Z",
+        "data_classification": "SYNTHETIC",
+        "description": "Irregular hexagon about 9 x 6 km.",
+        "design_intent": "Intended to exceed a single-sortie survey budget (partial coverage case).",
+        "design_intent_is_not_a_feasibility_result": true,
+        "generated_at": "2026-12-01T23:00:00Z",
+        "incident_id": "INC-SYN-007",
+        "model_version": "synthetic-incidents-0.1.0",
+        "provenance": {
+          "generator": "app.modules.incidents.synthetic",
+          "generator_version": "synthetic-incidents-0.1.0",
+          "method": "deterministic metric shape in local AEQD projected to EPSG:4326",
+          "source_assets_file": "geofences_and_uav_depots.json"
+        },
+        "quality_flags": [
+          "SYNTHETIC_FIXTURE_NOT_OBSERVED"
+        ],
+        "revision": 0,
+        "scenario_id": "baseline",
+        "synthetic": true,
+        "test_case": "large_partial_coverage"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              4.650551,
+              36.474537
+            ],
+            [
+              4.672553,
+              36.477553
+            ],
+            [
+              4.66882,
+              36.495322
+            ],
+            [
+              4.646813,
+              36.492306
+            ],
+            [
+              4.650551,
+              36.474537
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "id": "INC-SYN-008",
+      "properties": {
+        "anchor": "DEPOT-TIZI",
+        "anchor_offset_m": {
+          "east": 55000,
+          "north": -25000
+        },
+        "anchor_source": "geofences_and_uav_depots.json:uav_depots[DEPOT-TIZI]",
+        "as_of": "2026-12-01T23:00:00Z",
+        "data_classification": "SYNTHETIC",
+        "description": "2 x 2 km square about 60 km from DEPOT-TIZI.",
+        "design_intent": "Intended to be beyond a single-sortie round trip from both depots.",
+        "design_intent_is_not_a_feasibility_result": true,
+        "generated_at": "2026-12-01T23:00:00Z",
+        "incident_id": "INC-SYN-008",
+        "model_version": "synthetic-incidents-0.1.0",
+        "provenance": {
+          "generator": "app.modules.incidents.synthetic",
+          "generator_version": "synthetic-incidents-0.1.0",
+          "method": "deterministic metric shape in local AEQD projected to EPSG:4326",
+          "source_assets_file": "geofences_and_uav_depots.json"
+        },
+        "quality_flags": [
+          "SYNTHETIC_FIXTURE_NOT_OBSERVED"
+        ],
+        "revision": 0,
+        "scenario_id": "baseline",
+        "synthetic": true,
+        "test_case": "far_from_depots"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              1.618785,
+              36.10445
+            ],
+            [
+              1.619267,
+              36.106108
+            ],
+            [
+              1.619274,
+              36.107862
+            ],
+            [
+              1.618808,
+              36.109669
+            ],
+            [
+              1.617878,
+              36.111483
+            ],
+            [
+              1.616508,
+              36.113262
+            ],
+            [
+              1.614731,
+              36.114959
+            ],
+            [
+              1.612591,
+              36.116535
+            ],
+            [
+              1.610141,
+              36.11795
+            ],
+            [
+              1.607442,
+              36.119169
+            ],
+            [
+              1.604559,
+              36.120162
+            ],
+            [
+              1.601564,
+              36.120905
+            ],
+            [
+              1.59853,
+              36.121379
+            ],
+            [
+              1.595532,
+              36.121574
+            ],
+            [
+              1.592645,
+              36.121482
+            ],
+            [
+              1.589938,
+              36.121109
+            ],
+            [
+              1.58748,
+              36.120461
+            ],
+            [
+              1.585329,
+              36.119556
+            ],
+            [
+              1.58354,
+              36.118416
+            ],
+            [
+              1.582157,
+              36.117068
+            ],
+            [
+              1.581213,
+              36.115547
+            ],
+            [
+              1.580731,
+              36.113889
+            ],
+            [
+              1.580724,
+              36.112135
+            ],
+            [
+              1.581192,
+              36.110328
+            ],
+            [
+              1.582123,
+              36.108514
+            ],
+            [
+              1.583494,
+              36.106736
+            ],
+            [
+              1.585271,
+              36.105039
+            ],
+            [
+              1.587411,
+              36.103463
+            ],
+            [
+              1.589861,
+              36.102049
+            ],
+            [
+              1.59256,
+              36.10083
+            ],
+            [
+              1.595442,
+              36.099837
+            ],
+            [
+              1.598437,
+              36.099095
+            ],
+            [
+              1.60147,
+              36.09862
+            ],
+            [
+              1.604466,
+              36.098426
+            ],
+            [
+              1.607353,
+              36.098517
+            ],
+            [
+              1.610059,
+              36.09889
+            ],
+            [
+              1.612517,
+              36.099537
+            ],
+            [
+              1.614667,
+              36.100442
+            ],
+            [
+              1.616456,
+              36.101582
+            ],
+            [
+              1.61784,
+              36.102929
+            ],
+            [
+              1.618785,
+              36.10445
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "id": "INC-SYN-009",
+      "properties": {
+        "anchor": "FIXED:1.6000,36.1100",
+        "anchor_offset_m": {
+          "east": 0,
+          "north": 0
+        },
+        "anchor_source": "fixed coordinate chosen for the test case",
+        "as_of": "2026-12-01T23:00:00Z",
+        "data_classification": "SYNTHETIC",
+        "description": "40-vertex ellipse overlapping the southern part of the Ouarsenis protected zone (GF-04).",
+        "design_intent": "No depot nearby; expected no-candidate-depot case.",
+        "design_intent_is_not_a_feasibility_result": true,
+        "generated_at": "2026-12-01T23:00:00Z",
+        "incident_id": "INC-SYN-009",
+        "model_version": "synthetic-incidents-0.1.0",
+        "provenance": {
+          "generator": "app.modules.incidents.synthetic",
+          "generator_version": "synthetic-incidents-0.1.0",
+          "method": "deterministic metric shape in local AEQD projected to EPSG:4326",
+          "source_assets_file": "geofences_and_uav_depots.json"
+        },
+        "quality_flags": [
+          "SYNTHETIC_FIXTURE_NOT_OBSERVED"
+        ],
+        "revision": 0,
+        "scenario_id": "baseline",
+        "synthetic": true,
+        "test_case": "remote_ouarsenis"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              8.389895,
+              36.850252
+            ],
+            [
+              8.37922,
+              36.85132
+            ],
+            [
+              8.385988,
+              36.85804
+            ],
+            [
+              8.376079,
+              36.854674
+            ],
+            [
+              8.377759,
+              36.863213
+            ],
+            [
+              8.371272,
+              36.856317
+            ],
+            [
+              8.367413,
+              36.864387
+            ],
+            [
+              8.366086,
+              36.855808
+            ],
+            [
+              8.357723,
+              36.861246
+            ],
+            [
+              8.361913,
+              36.853283
+            ],
+            [
+              8.351287,
+              36.854632
+            ],
+            [
+              8.359869,
+              36.84942
+            ],
+            [
+              8.349829,
+              36.846318
+            ],
+            [
+              8.360503,
+              36.845253
+            ],
+            [
+              8.353738,
+              36.838532
+            ],
+            [
+              8.363644,
+              36.841899
+            ],
+            [
+              8.361966,
+              36.83336
+            ],
+            [
+              8.368451,
+              36.840256
+            ],
+            [
+              8.372309,
+              36.832187
+            ],
+            [
+              8.373636,
+              36.840766
+            ],
+            [
+              8.381996,
+              36.835327
+            ],
+            [
+              8.377809,
+              36.84329
+            ],
+            [
+              8.388433,
+              36.841939
+            ],
+            [
+              8.379853,
+              36.847153
+            ],
+            [
+              8.389895,
+              36.850252
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "id": "INC-SYN-010",
+      "properties": {
+        "anchor": "DEPOT-TARF",
+        "anchor_offset_m": {
+          "east": 5000,
+          "north": 9000
+        },
+        "anchor_source": "geofences_and_uav_depots.json:uav_depots[DEPOT-TARF]",
+        "as_of": "2026-12-01T23:00:00Z",
+        "data_classification": "SYNTHETIC",
+        "description": "24-vertex 12-spike star, radius 0.9-1.8 km.",
+        "design_intent": "Highly concave boundary with many clipping events.",
+        "design_intent_is_not_a_feasibility_result": true,
+        "generated_at": "2026-12-01T23:00:00Z",
+        "incident_id": "INC-SYN-010",
+        "model_version": "synthetic-incidents-0.1.0",
+        "provenance": {
+          "generator": "app.modules.incidents.synthetic",
+          "generator_version": "synthetic-incidents-0.1.0",
+          "method": "deterministic metric shape in local AEQD projected to EPSG:4326",
+          "source_assets_file": "geofences_and_uav_depots.json"
+        },
+        "quality_flags": [
+          "SYNTHETIC_FIXTURE_NOT_OBSERVED"
+        ],
+        "revision": 0,
+        "scenario_id": "baseline",
+        "synthetic": true,
+        "test_case": "star_concave_many_vertices"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              4.089005,
+              36.7377
+            ],
+            [
+              4.092364,
+              36.737698
+            ],
+            [
+              4.092365,
+              36.739951
+            ],
+            [
+              4.089006,
+              36.739952
+            ],
+            [
+              4.089005,
+              36.7377
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "id": "INC-SYN-011",
+      "properties": {
+        "anchor": "DEPOT-TIZI",
+        "anchor_offset_m": {
+          "east": 4000,
+          "north": 3000
+        },
+        "anchor_source": "geofences_and_uav_depots.json:uav_depots[DEPOT-TIZI]",
+        "as_of": "2026-12-01T23:00:00Z",
+        "data_classification": "SYNTHETIC",
+        "description": "300 x 250 m rectangle, narrower than one 450 m sensor swath.",
+        "design_intent": "A single pass should cover it; coverage must not exceed 100%.",
+        "design_intent_is_not_a_feasibility_result": true,
+        "generated_at": "2026-12-01T23:00:00Z",
+        "incident_id": "INC-SYN-011",
+        "model_version": "synthetic-incidents-0.1.0",
+        "provenance": {
+          "generator": "app.modules.incidents.synthetic",
+          "generator_version": "synthetic-incidents-0.1.0",
+          "method": "deterministic metric shape in local AEQD projected to EPSG:4326",
+          "source_assets_file": "geofences_and_uav_depots.json"
+        },
+        "quality_flags": [
+          "SYNTHETIC_FIXTURE_NOT_OBSERVED"
+        ],
+        "revision": 0,
+        "scenario_id": "baseline",
+        "synthetic": true,
+        "test_case": "tiny_sub_swath"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              [
+                8.445482,
+                36.812183
+              ],
+              [
+                8.473499,
+                36.812149
+              ],
+              [
+                8.473537,
+                36.830171
+              ],
+              [
+                8.445513,
+                36.830205
+              ],
+              [
+                8.445482,
+                36.812183
+              ]
+            ],
+            [
+              [
+                8.456141,
+                36.818929
+              ],
+              [
+                8.456149,
+                36.823434
+              ],
+              [
+                8.462875,
+                36.823426
+              ],
+              [
+                8.462866,
+                36.818921
+              ],
+              [
+                8.456141,
+                36.818929
+              ]
+            ]
+          ],
+          [
+            [
+              [
+                8.487512,
+                36.813931
+              ],
+              [
+                8.504323,
+                36.813905
+              ],
+              [
+                8.495393,
+                36.829238
+              ],
+              [
+                8.487512,
+                36.813931
+              ]
+            ]
+          ]
+        ],
+        "type": "MultiPolygon"
+      },
+      "id": "INC-SYN-012",
+      "properties": {
+        "anchor": "DEPOT-TARF",
+        "anchor_offset_m": {
+          "east": 14000,
+          "north": 6000
+        },
+        "anchor_source": "geofences_and_uav_depots.json:uav_depots[DEPOT-TARF]",
+        "as_of": "2026-12-01T23:00:00Z",
+        "data_classification": "SYNTHETIC",
+        "description": "Two components; the larger has an interior hole. Overlaps GF-03 El Kala.",
+        "design_intent": "Combines MultiPolygon handling with hole exclusion.",
+        "design_intent_is_not_a_feasibility_result": true,
+        "generated_at": "2026-12-01T23:00:00Z",
+        "incident_id": "INC-SYN-012",
+        "model_version": "synthetic-incidents-0.1.0",
+        "provenance": {
+          "generator": "app.modules.incidents.synthetic",
+          "generator_version": "synthetic-incidents-0.1.0",
+          "method": "deterministic metric shape in local AEQD projected to EPSG:4326",
+          "source_assets_file": "geofences_and_uav_depots.json"
+        },
+        "quality_flags": [
+          "SYNTHETIC_FIXTURE_NOT_OBSERVED"
+        ],
+        "revision": 0,
+        "scenario_id": "baseline",
+        "synthetic": true,
+        "test_case": "multipolygon_with_hole"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              4.343588,
+              36.71921
+            ],
+            [
+              4.370617,
+              36.71338
+            ],
+            [
+              4.376415,
+              36.730788
+            ],
+            [
+              4.34938,
+              36.736619
+            ],
+            [
+              4.343588,
+              36.71921
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "id": "INC-SYN-013",
+      "properties": {
+        "anchor": "FIXED:4.3600,36.7250",
+        "anchor_offset_m": {
+          "east": 0,
+          "north": 0
+        },
+        "anchor_source": "fixed coordinate chosen for the test case",
+        "as_of": "2026-12-01T23:00:00Z",
+        "data_classification": "SYNTHETIC",
+        "description": "2.5 x 2.0 km polygon straddling GF-01 Yakouren and GF-02 Azazga.",
+        "design_intent": "Incident geometry intersecting protected zones; must stay distinct from them.",
+        "design_intent_is_not_a_feasibility_result": true,
+        "generated_at": "2026-12-01T23:00:00Z",
+        "incident_id": "INC-SYN-013",
+        "model_version": "synthetic-incidents-0.1.0",
+        "provenance": {
+          "generator": "app.modules.incidents.synthetic",
+          "generator_version": "synthetic-incidents-0.1.0",
+          "method": "deterministic metric shape in local AEQD projected to EPSG:4326",
+          "source_assets_file": "geofences_and_uav_depots.json"
+        },
+        "quality_flags": [
+          "SYNTHETIC_FIXTURE_NOT_OBSERVED"
+        ],
+        "revision": 0,
+        "scenario_id": "baseline",
+        "synthetic": true,
+        "test_case": "overlaps_protected_zones"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              3.987112,
+              36.76597
+            ],
+            [
+              3.994868,
+              36.801471
+            ],
+            [
+              3.992661,
+              36.801783
+            ],
+            [
+              3.984906,
+              36.766282
+            ],
+            [
+              3.987112,
+              36.76597
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "id": "INC-SYN-014",
+      "properties": {
+        "anchor": "DEPOT-TIZI",
+        "anchor_offset_m": {
+          "east": -5000,
+          "north": 8000
+        },
+        "anchor_source": "geofences_and_uav_depots.json:uav_depots[DEPOT-TIZI]",
+        "as_of": "2026-12-01T23:00:00Z",
+        "data_classification": "SYNTHETIC",
+        "description": "4.0 km x 200 m sliver oriented 80 degrees.",
+        "design_intent": "Narrow target; orientation choice strongly changes line count.",
+        "design_intent_is_not_a_feasibility_result": true,
+        "generated_at": "2026-12-01T23:00:00Z",
+        "incident_id": "INC-SYN-014",
+        "model_version": "synthetic-incidents-0.1.0",
+        "provenance": {
+          "generator": "app.modules.incidents.synthetic",
+          "generator_version": "synthetic-incidents-0.1.0",
+          "method": "deterministic metric shape in local AEQD projected to EPSG:4326",
+          "source_assets_file": "geofences_and_uav_depots.json"
+        },
+        "quality_flags": [
+          "SYNTHETIC_FIXTURE_NOT_OBSERVED"
+        ],
+        "revision": 0,
+        "scenario_id": "baseline",
+        "synthetic": true,
+        "test_case": "thin_sliver"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              4.141152,
+              36.806379
+            ],
+            [
+              4.17477,
+              36.806348
+            ],
+            [
+              4.174816,
+              36.833381
+            ],
+            [
+              4.141186,
+              36.833413
+            ],
+            [
+              4.141152,
+              36.806379
+            ]
+          ],
+          [
+            [
+              4.146761,
+              36.81088
+            ],
+            [
+              4.146766,
+              36.814485
+            ],
+            [
+              4.151249,
+              36.814481
+            ],
+            [
+              4.151244,
+              36.810876
+            ],
+            [
+              4.146761,
+              36.81088
+            ]
+          ],
+          [
+            [
+              4.16918,
+              36.814464
+            ],
+            [
+              4.169065,
+              36.813997
+            ],
+            [
+              4.168728,
+              36.813563
+            ],
+            [
+              4.168194,
+              36.81319
+            ],
+            [
+              4.167497,
+              36.812905
+            ],
+            [
+              4.166686,
+              36.812725
+            ],
+            [
+              4.165815,
+              36.812665
+            ],
+            [
+              4.164945,
+              36.812727
+            ],
+            [
+              4.164135,
+              36.812908
+            ],
+            [
+              4.163439,
+              36.813195
+            ],
+            [
+              4.162905,
+              36.813569
+            ],
+            [
+              4.16257,
+              36.814004
+            ],
+            [
+              4.162456,
+              36.81447
+            ],
+            [
+              4.162571,
+              36.814937
+            ],
+            [
+              4.162908,
+              36.815371
+            ],
+            [
+              4.163443,
+              36.815744
+            ],
+            [
+              4.164139,
+              36.81603
+            ],
+            [
+              4.164951,
+              36.816209
+            ],
+            [
+              4.165821,
+              36.816269
+            ],
+            [
+              4.166691,
+              36.816207
+            ],
+            [
+              4.167502,
+              36.816026
+            ],
+            [
+              4.168198,
+              36.815739
+            ],
+            [
+              4.168731,
+              36.815365
+            ],
+            [
+              4.169067,
+              36.81493
+            ],
+            [
+              4.16918,
+              36.814464
+            ]
+          ],
+          [
+            [
+              4.156403,
+              36.825696
+            ],
+            [
+              4.154725,
+              36.828039
+            ],
+            [
+              4.159582,
+              36.830287
+            ],
+            [
+              4.16126,
+              36.827944
+            ],
+            [
+              4.156403,
+              36.825696
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "id": "INC-SYN-015",
+      "properties": {
+        "anchor": "DEPOT-TIZI",
+        "anchor_offset_m": {
+          "east": 10000,
+          "north": 12000
+        },
+        "anchor_source": "geofences_and_uav_depots.json:uav_depots[DEPOT-TIZI]",
+        "as_of": "2026-12-01T23:00:00Z",
+        "data_classification": "SYNTHETIC",
+        "description": "3 x 3 km square with three interior holes.",
+        "design_intent": "Multiple holes must all be excluded from target and coverage area.",
+        "design_intent_is_not_a_feasibility_result": true,
+        "generated_at": "2026-12-01T23:00:00Z",
+        "incident_id": "INC-SYN-015",
+        "model_version": "synthetic-incidents-0.1.0",
+        "provenance": {
+          "generator": "app.modules.incidents.synthetic",
+          "generator_version": "synthetic-incidents-0.1.0",
+          "method": "deterministic metric shape in local AEQD projected to EPSG:4326",
+          "source_assets_file": "geofences_and_uav_depots.json"
+        },
+        "quality_flags": [
+          "SYNTHETIC_FIXTURE_NOT_OBSERVED"
+        ],
+        "revision": 0,
+        "scenario_id": "baseline",
+        "synthetic": true,
+        "test_case": "polygon_with_three_holes"
+      },
+      "type": "Feature"
+    }
+  ],
+  "metadata": {
+    "as_of": "2026-12-01T23:00:00Z",
+    "coordinate_order": "[longitude, latitude]",
+    "crs": "EPSG:4326",
+    "data_classification": "SYNTHETIC",
+    "description": "Synthetic incident survey-target polygons for M8-M11 testing. Not observations, not burned-area or perimeter products.",
+    "feature_count": 15,
+    "generator_version": "synthetic-incidents-0.1.0"
+  },
+  "name": "oew_synthetic_incident_polygons",
+  "type": "FeatureCollection"
+}

@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+backend/.venv/
+.venv/
+*.egg-info/
+
+# Secrets
+.env
+.env.*
+
+# Derived data (reproducible with the M0 CLI). Only the quality report is versioned.
+data/clean/*
+!data/clean/quality_report.json
+data/quarantine/
+data/derived/
+data/scenarios/
+
+# Local Claude Code / editor settings (machine-specific paths)
+.claude/
