@@ -31,4 +31,7 @@ include = ["p2p3*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+markers = [
+  "real_api: opt-in tests that call live external services and may consume API quota",
+]
 

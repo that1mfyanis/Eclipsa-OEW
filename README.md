@@ -47,3 +47,4 @@ Configuration uses `P2P3_*` environment variables documented in `.env.example`. 
 - [API reference](docs/P2-P3-API-REFERENCE.md)
 - [Alert engine](docs/P2-P3-ALERT-ENGINE.md)
 - [Testing](docs/P2-P3-TESTING.md)
+- [Real API integration test](docs/REAL-API-TEST.md)
