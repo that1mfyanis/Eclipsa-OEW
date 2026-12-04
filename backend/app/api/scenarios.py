@@ -17,7 +17,7 @@ from app.modules.scenarios import graph
 from app.modules.scenarios.diff import revision_diff
 from app.modules.scenarios.events import EventRequest
 from app.modules.scenarios.inputs import incident_geometry
-from app.modules.scenarios import persistence
+from app.modules.scenarios import extensions, persistence
 from app.modules.scenarios.store import ScenarioError, ScenarioStore, export_scenario, import_scenario
 from app.modules.simulation.config import SimulationConfig
 from app.modules.simulation.engine import MissionSimulator, SimulationError
@@ -33,7 +33,9 @@ router = APIRouter(prefix="/api/v1/scenarios", tags=["scenarios (simulation only
 @lru_cache(maxsize=1)
 def get_store() -> ScenarioStore:
     st = get_state()
-    return ScenarioStore(st.depots, st.weather, st.incidents, st.baseline.as_of, st.baseline.manifest_sha256)
+    store = ScenarioStore(st.depots, st.weather, st.incidents, st.baseline.as_of, st.baseline.manifest_sha256)
+    extensions.attach(store)       # consumers outside M8-M10 (M22 medical response) attach themselves here
+    return store
 
 
 class RegistryHost:
@@ -105,6 +107,8 @@ class InjectResponse(BaseModel):
     revision: ScenarioRevision
     event: ScenarioEvent
     recalculated: dict[str, dict]
+    # additive: reports of attached consumers (M22 replanning of linked medical-response assessments)
+    consumers: Optional[list[dict]] = None
     disclaimer: str = SIMULATION_DISCLAIMER
 
 
@@ -275,7 +279,8 @@ async def inject(scenario_id: str, req: EventRequest):
     except ScenarioError as exc:
         raise _err(exc, rec)
     return InjectResponse(revision=r.revision, event=r.event,
-                          recalculated={k: r.outputs[k] for k in r.revision.recalculated_outputs})
+                          recalculated={k: r.outputs[k] for k in r.revision.recalculated_outputs},
+                          consumers=get_store().consumer_results.get(r.revision.revision_id) or None)
 
 
 @router.get("/{scenario_id}/export")

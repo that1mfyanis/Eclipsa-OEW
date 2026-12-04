@@ -25,6 +25,9 @@ MODULES: dict[str, dict] = {
             "note": "planned missions are re-evaluated (launch gate); in-flight missions are replanned"},
     "M11": {"name": "Scenario injection and orchestration", "exists": True, "recalculation": True},
     "M12": {"name": "Decision radar and reporting", "exists": False, "recalculation": False},
+    "M22": {"name": "Predictive medical response access (advisory)", "exists": True, "recalculation": True,
+            "note": "replans the medical-response assessments linked to the scenario after a live injection; "
+                    "fire forecasts reuse the P2 spread engine (p2p3), which is outside this API's M5 slot"},
 }
 
 # input -> (direct modules, modules reached only through an upstream module)
@@ -35,7 +38,17 @@ EDGES: dict[str, dict] = {
     "DEPOT": {"direct": ["M8", "M9", "M10"], "via": {}},
     "BATTERY": {"direct": ["M8", "M9", "M10"], "via": {}},
     "INCIDENT_FOOTPRINT": {"direct": ["M8", "M9", "M10"], "via": {}},
+    "ROAD": {"direct": ["M22"], "via": {}},
+    "HOSPITAL": {"direct": ["M22"], "via": {}},
+    "ROUTING": {"direct": ["M22"], "via": {}},
+    "FIRE_FORECAST": {"direct": ["M22"], "via": {}},
+    "SPREAD_RATE": {"direct": ["M22"], "via": {}},
 }
+
+# Consumers added after the revision-hash format was fixed. Their rows are kept out of ``EDGES`` so the
+# affected dependencies (and therefore the hashes) of existing event types do not change; they are reported
+# here and in the injection response instead.
+EXTENSION_CONSUMERS: dict[str, list[str]] = {"WIND": ["M22"], "INCIDENT_FOOTPRINT": ["M22"]}
 
 EVENT_INPUT = {
     "NEW_HOTSPOT": "HOTSPOT",
@@ -47,6 +60,13 @@ EVENT_INPUT = {
     "DEPOT_WIND_LIMIT_CHANGE": "DEPOT",
     "BATTERY_STATE_CHANGE": "BATTERY",
     "INCIDENT_FOOTPRINT_CHANGE": "INCIDENT_FOOTPRINT",
+    "ROAD_CLOSURE": "ROAD",
+    "ROAD_REOPENING": "ROAD",
+    "HOSPITAL_OPERATIONAL_STATUS_CHANGE": "HOSPITAL",
+    "HOSPITAL_CAPACITY_STATUS_CHANGE": "HOSPITAL",
+    "ROUTING_PROVIDER_STATUS_CHANGE": "ROUTING",
+    "FIRE_FORECAST_REVISION": "FIRE_FORECAST",
+    "FIRE_SPREAD_RATE_CHANGE": "SPREAD_RATE",
 }
 
 
@@ -83,4 +103,4 @@ def split(event_type: str) -> tuple[list[str], list[str]]:
 
 def describe() -> dict:
     return {"modules": MODULES, "edges": EDGES, "event_inputs": EVENT_INPUT,
-            "per_event": {t: dependencies(t) for t in EVENT_INPUT}}
+            "per_event": {t: dependencies(t) for t in EVENT_INPUT}, "extension_consumers": EXTENSION_CONSUMERS}

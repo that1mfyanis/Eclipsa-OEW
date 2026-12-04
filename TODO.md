@@ -92,10 +92,23 @@ Legend: `[x]` done and verified · `[ ]` pending · `[!]` blocked
 - [x] Frontend scenario calls now use the drone API contract (`event_type`, m/s) in `frontend/services/droneApi.ts`; no backend change
 - [ ] Specification: P3 score weights and thresholds (teammate-owned)
 - [ ] Unresolved requirement: Darija note on the route / priority sector (clarify with the team before implementing)
-- [ ] Commit the merge (Salah only as author)
+- [x] Commit the merge (Salah only as author): `860fa0ed`, local only (salah 9 commits ahead of origin/salah)
 
 - [x] Integration: alert metrics mapped to the Settings counters in `frontend/services/api.ts`
 - [x] Integration: simulation calls get a 60 s timeout (`SIMULATION_TIMEOUT_MS`)
 - [ ] Not verified: the time limit of the Next.js `/backend` rewrite proxy (Next 16.5 not installed)
 - [ ] P2 (teammate): live weather / terrain return 500 instead of a clear error when Open-Meteo is unreachable
 - [ ] Not verified: frontend UI itself (no `node_modules`), live Open-Meteo calls, both servers running together
+
+## M22 — Predictive medical response access (2026-12-04, master implementation prompt)
+- [x] Phase 0 inspection and design (`docs/M22-MEDICAL-RESPONSE.md`)
+- [x] Fire forecasts from the existing P2 engine: timestamped steps, scenario envelope, immutable revisions, UNAVAILABLE / REDUCED / STALE, SYNTHETIC scenario forecasts
+- [x] Road networks (GeoJSON, OSM tags), exposure analyzer with the seven statuses, closures only from verified sources or SYNTHETIC events
+- [x] Hospital registries (REAL and SYNTHETIC apart, explicit attribute states), discovery, staging candidates (`NO_VALID_STAGING_POINT`)
+- [x] Routing (local graph with Yen alternatives; OSRM adapter, mocked), time-dependent segment validation, ranking without weights
+- [x] Assessment revisions (compare-and-set, failure log, replay, change explanations), M11 events and consumer hooks
+- [x] API (11 operations, no dispatch), OpenAPI regenerated (62 paths), 81 tests (356/356), SYNTHETIC demo 13/13
+- [ ] User review of M22
+- [ ] Not verified: a live OSRM server; real road and facility datasets (none in the repository)
+- [ ] Optional: reload assessments from the JSON-lines journal at startup (in memory today)
+- [ ] Commit M22 (Salah only as author), when asked

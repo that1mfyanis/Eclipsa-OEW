@@ -36,7 +36,7 @@ from app.modules.simulation.engine import ACTIVE, TERMINAL, MissionSimulator
 from app.modules.simulation.factory import build_successor, rebind_planned
 
 from . import MODEL_VERSION, events as ev, graph
-from .inputs import ScenarioInputs, ScenarioWeather, effective_depot, incident_geometry
+from .inputs import ScenarioInputs, ScenarioWeather, effective_depot, hash_dump, incident_geometry
 from .outputs import EvalContext, compute_pair, keys, pair_affected, region_hits
 from .replan import in_flight_state, replan
 
@@ -100,6 +100,9 @@ class ScenarioStore:
         self.as_of, self.manifest_sha256 = baseline_as_of, manifest_sha256
         self.scenarios: dict[str, ScenarioRecord] = {}
         self._lock = threading.RLock()
+        # consumers outside M8-M10 (M22): {name: consumer}; see app.modules.scenarios.extensions
+        self.consumers: dict[str, Any] = {}
+        self.consumer_results: dict[str, list[dict]] = {}     # revision id -> consumer reports (live injections)
 
     # ------------------------------------------------------------------ helpers
     def get(self, scenario_id: str) -> ScenarioRecord:
@@ -164,7 +167,7 @@ class ScenarioStore:
         mission_ids = set(rec.missions) | rec.known_missions
         v = ev.validate(req, inputs=base.inputs, baseline_as_of=self.as_of, last_effective_at=last,
                         depot_ids=set(self.depots), incident_ids=set(self.incidents), mission_ids=mission_ids,
-                        event_ids={e.event_id for e in rec.scenario.events})
+                        event_ids={e.event_id for e in rec.scenario.events}, medical=self._consumer_ids())
         validation = {"status": v["status"], "errors": v["errors"], "warnings": v["warnings"]}
         if v["status"] != "VALID":
             raise ScenarioError(422, "EVENT_INVALID", "event failed validation (not applied)", validation)
@@ -345,7 +348,32 @@ class ScenarioStore:
     def inject(self, scenario_id: str, req: ev.EventRequest, host: Optional[MissionHost] = None) -> RevisionRecord:
         rec = self.get(scenario_id)
         with rec.lock:
-            return self.publish(self.prepare(scenario_id, req, host), host)
+            r = self.publish(self.prepare(scenario_id, req, host), host)
+            self._notify(scenario_id, r)
+            return r
+
+    # ------------------------------------------------------------------ consumers (M22)
+    def _consumer_ids(self) -> Optional[dict[str, set[str]]]:
+        if not self.consumers:
+            return None
+        merged: dict[str, set[str]] = {}
+        for _, c in sorted(self.consumers.items()):
+            for k, v in c.entity_ids().items():
+                merged.setdefault(k, set()).update(v)
+        return merged
+
+    def _notify(self, scenario_id: str, r: RevisionRecord) -> None:
+        """Live injections only (replay and import publish directly and notify nobody). A consumer failure
+        never undoes the published revision; it is reported."""
+        reports = []
+        for name, c in sorted(self.consumers.items()):
+            try:
+                out = c.on_published(self, scenario_id, r)
+            except Exception as exc:
+                out = {"consumer": name, "status": "FAILED", "error": f"{type(exc).__name__}: {exc}"}
+            if out is not None:
+                reports.append(out)
+        self.consumer_results[r.revision.revision_id] = reports
 
     def attach_mission(self, scenario_id: str, sim: MissionSimulator, fcfg: FeasibilityConfig):
         rec = self.get(scenario_id)
@@ -464,5 +492,5 @@ def _fingerprint_sha(r: RevisionRecord) -> str:
 
 def _fingerprint(r: RevisionRecord) -> str:
     return json.dumps({"revision": r.revision.model_dump(mode="json", exclude={"mission_effects"}),
-                       "inputs": r.inputs.model_dump(mode="json"), "outputs": r.outputs,
+                       "inputs": hash_dump(r.inputs), "outputs": r.outputs,
                        "event": r.event.model_dump(mode="json") if r.event else None}, sort_keys=True)
