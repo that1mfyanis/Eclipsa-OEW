@@ -658,25 +658,26 @@ export function OewCockpit() {
         className="no-print pointer-events-none fixed inset-0 z-0 bg-[#04060E]"
       >
         <Silk
-          color="#121B38"
-          sheenColor="#E5B84B"
-          speed={2.8}
-          scale={1.15}
+          color="#081426"
+          sheenColor="#D8EEFF"
+          speed={1.8}
+          scale={1.2}
           rotation={-0.35}
-          sheen={0.78}
-          depth={0.68}
-          glow={0.46}
-          noiseIntensity={1.15}
+          sheen={0.3}
+          depth={0.38}
+          glow={0.18}
+          noiseIntensity={0.55}
           mouseInteraction
           clickRipple
           intro
+          className="opacity-35"
         />
-        {/* Subtle Gold Celestial Halo & Deep-Space Vignette */}
+        {/* Restrained cool-white celestial haze and deep-space vignette */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              "radial-gradient(ellipse 80% 55% at 50% 0%, rgba(229, 184, 75, 0.08), transparent 65%), radial-gradient(circle at 18% 84%, rgba(56, 189, 248, 0.08), transparent 55%), linear-gradient(180deg, rgba(4, 6, 14, 0.25) 0%, rgba(4, 6, 14, 0.48) 100%)",
+              "radial-gradient(ellipse 78% 50% at 50% 0%, rgba(216, 238, 255, 0.035), transparent 66%), radial-gradient(circle at 18% 84%, rgba(56, 189, 248, 0.04), transparent 55%), linear-gradient(180deg, rgba(4, 6, 14, 0.42) 0%, rgba(4, 6, 14, 0.68) 100%)",
           }}
         />
       </div>
