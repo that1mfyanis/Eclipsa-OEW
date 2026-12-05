@@ -47,7 +47,7 @@ def prepare_artifacts():
     OUTPUT_ROOT.mkdir(parents=True, exist_ok=True)
     previous = OUTPUT_ROOT / "previous_amse"
     previous.mkdir(exist_ok=True)
-    archive = ROOT / "thermosense_amse.zip"
+    archive = ROOT / "ml/archives/thermosense_amse.zip"
     with ZipFile(archive) as z:
         for member in z.infolist():
             if member.is_dir() or Path(member.filename).name != member.filename:
@@ -80,7 +80,7 @@ def prepare_artifacts():
         atomic_json(eonet, {"events": list(events.values())})
         eonet_origin = "Reconstructed from hash-verified M0 event table and GeoJSON"
     inputs = {"main": derived / "all_features.parquet", "short": derived / "short_context_features.parquet",
-              "backup": archive, "eonet": eonet, "notebook": ROOT / "training.ipynb"}
+              "backup": archive, "eonet": eonet, "notebook": ROOT / "ml/notebooks/training.ipynb"}
     versions = {name: version(name) for name in (
         "pandas", "numpy", "pyarrow", "catboost", "lightgbm", "xgboost", "scikit-learn", "joblib",
         "scipy", "optuna", "shapely", "pyproj", "folium", "matplotlib", "ipython", "psutil")}

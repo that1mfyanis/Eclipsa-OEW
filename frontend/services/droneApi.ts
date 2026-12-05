@@ -236,6 +236,7 @@ export const DroneApi = {
     const body: Record<string, unknown> = {
       depot_id: params.depotId,
       overrides: { [params.depotId]: overridesPayload },
+      config: { partial_planning: false },
       ...(params.asOf ? { as_of: params.asOf } : {}),
     };
     if (params.incidentId) body.incident_id = params.incidentId;
@@ -337,6 +338,7 @@ export const DroneApi = {
         source: "cockpit_operator_input",
         data_classification: "SYNTHETIC",
       },
+      coverage_config: { partial_planning: false },
       simulation: {
         speed: params.speed ?? 10,
       },

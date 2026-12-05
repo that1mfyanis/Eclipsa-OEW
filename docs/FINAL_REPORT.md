@@ -153,7 +153,7 @@ The only warning is Starlette's TestClient recommending `httpx2` over `httpx`. I
 
 ## 9. File-change summary (all uncommitted)
 **Created:**
-- Docs: `IMPLEMENTATION_CHECKPOINT.md`, `IMPLEMENTATION_LOG.md`, `TODO.md`.
+- Docs: `docs/archive/IMPLEMENTATION_CHECKPOINT.md`, `docs/archive/IMPLEMENTATION_LOG.md`, `docs/archive/TODO.md`.
 - Backend code:
   - `backend/pyproject.toml` (restored metadata + pins);
   - all 52 files under `backend/app/`;
@@ -181,7 +181,7 @@ Total: about 6,300 lines of application code and 2,600 lines of tests.
 - raw inputs (`data/raw/*`, still staged as before);
 - snapshot A (`data/clean`);
 - the nested M0 code;
-- `PROJECT_CONTEXT.md`, `.gitignore`, `README.md`.
+- `docs/archive/PROJECT_CONTEXT.md`, `.gitignore`, `README.md`.
 
 No git command changed the branch, the index or the history.
 

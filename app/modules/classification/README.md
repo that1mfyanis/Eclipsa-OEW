@@ -24,10 +24,10 @@ Downstream modules can read `geometry` and the following `properties` on each fe
 
 Run from the repository root with the available project environment.
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r backend/incident-requirements.txt
-.\.venv\Scripts\python.exe -m backend.app.modules.classification.supervised
-.\.venv\Scripts\python.exe -m backend.app.modules.classification.incidents --as-of 2026-11-30T23:59:56Z
+```bash
+.venv/bin/pip install -r requirements/incident.txt
+.venv/bin/python -m app.modules.classification.supervised
+.venv/bin/python -m app.modules.classification.incidents --as-of 2026-11-30T23:59:56Z
 ```
 
 The default output is `data/ml/improved_v2/organizer_incidents.geojson`. Use `--algorithm dbscan` to compare spatial-only grouping, and specify a different `--output` to keep both. Run `--help` for cutoff, search-radius, time-gap and alpha-radius settings. The footprints are estimates of detected thermal activity. Their boundary accuracy requires independent incident perimeters at matching times.
@@ -73,12 +73,11 @@ Splits combine disjoint one-degree spatial blocks with earlier training (2023), 
 
 From the repository root using the project environment:
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r backend/classification-requirements.txt
-.\.venv\Scripts\python.exe -m backend.app.modules.classification.collect
-.\.venv\Scripts\python.exe -m backend.app.modules.classification
-.\.venv\Scripts\python.exe -m backend.tools.export_thermal_features data/derived/thermal/1dc04b8d68b0c28e
-.\.venv\Scripts\python.exe -m unittest backend.tests.test_thermal_features -v
+```bash
+.venv/bin/pip install -r requirements/classification.txt
+.venv/bin/python -m app.modules.classification.collect
+.venv/bin/python -m app.modules.classification
+.venv/bin/python -m tools.export_thermal_features data/derived/thermal/1dc04b8d68b0c28e
 ```
 
 The build command prints the bundle path. Substitute that path in the CSV export command for a different snapshot. Collection is optional for an existing cache. The offline builder verifies the M0 payloads and uses available external inputs. Existing bundle reuse verifies payload hashes. The feature tests exercise recurrence with unknown coverage, comparable sensor windows, stable and escaping sources, future observations, isolated clusters, optional data, agricultural reassessment and train-only column selection.

@@ -181,11 +181,15 @@ function BaseTileLayer({
   const map = useMap();
 
   useEffect(() => {
+    const tilePane = map?.getPane("tilePane");
+    if (!map || !tilePane || !map.getContainer()) return;
     const layer = L.tileLayer(url, { attribution });
     layer.addTo(map);
 
     return () => {
-      if (map.hasLayer(layer)) map.removeLayer(layer);
+      if (map.getPane("tilePane") && map.hasLayer(layer)) {
+        map.removeLayer(layer);
+      }
     };
   }, [attribution, map, url]);
 

@@ -346,7 +346,7 @@ def train(source, archive_zip, output, *, threads=4):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--features", type=Path, default=Path("data/derived/thermal/all_features.parquet"))
-    cli.add_argument("--colab-archive", type=Path, default=Path("thermosense_amse.zip"))
+    cli.add_argument("--colab-archive", type=Path, default=Path("ml/archives/thermosense_amse.zip"))
     cli.add_argument("--output", type=Path, default=Path("data/ml/improved_v2"))
     cli.add_argument("--threads", type=int, default=4)
     args = cli.parse_args()

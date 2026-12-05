@@ -1,4 +1,4 @@
--r classification-requirements.txt
+-r classification.txt
 catboost==1.2.8
 pandas==3.1.2
 pyproj==3.7.2

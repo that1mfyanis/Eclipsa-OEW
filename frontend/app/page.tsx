@@ -60,7 +60,7 @@ export default function LandingPage() {
             className="absolute inset-0"
             style={{
               background:
-                "radial-gradient(circle at 50% 48%, rgba(2, 7, 11, 0.16) 0%, rgba(2, 7, 11, 0.62) 60%, rgba(2, 7, 11, 0.92) 100%)",
+                "radial-gradient(circle at 50% 48%, rgba(2, 7, 11, 0.16) 0%, rgba(2, 7, 11, 0.62) 60%, rgba(2, 7, 11, 0.96) 100%), linear-gradient(180deg, transparent 72%, #02070b 100%)",
             }}
           />
         </div>
@@ -90,14 +90,14 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <div className="relative isolate overflow-hidden border-t border-[#38BDF8]/15 bg-[#030812]">
+      <div className="relative isolate overflow-hidden bg-[#02070b]">
         <ShootingStarsLayer />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10 opacity-70"
           style={{
             background:
-              "radial-gradient(circle at 12% 18%, rgba(56,189,248,.12), transparent 28%), radial-gradient(circle at 88% 52%, rgba(255,138,0,.09), transparent 31%), linear-gradient(180deg, #030812 0%, #050914 52%, #02070b 100%)",
+              "radial-gradient(circle at 12% 18%, rgba(56,189,248,.10), transparent 32%), radial-gradient(circle at 82% 48%, rgba(56,189,248,.07), transparent 34%), radial-gradient(circle at 88% 72%, rgba(255,138,0,.08), transparent 32%)",
           }}
         />
 
@@ -132,8 +132,7 @@ export default function LandingPage() {
           </FadeSlideReveal>
         </section>
 
-        <section id="drone" className="relative scroll-mt-8 border-y border-white/8">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_25%_50%,rgba(56,189,248,.09),transparent_34%)]" />
+        <section id="drone" className="relative scroll-mt-8">
           <div className="relative mx-auto grid min-h-[72vh] max-w-7xl items-center gap-10 px-6 py-20 lg:grid-cols-2 lg:gap-16 lg:px-12 lg:py-28">
             <FadeSlideReveal direction="left" delayMs={80}>
               <OrbitalMediaStage variant="alt">
@@ -196,7 +195,7 @@ export default function LandingPage() {
           </FadeSlideReveal>
         </section>
 
-        <footer className="relative border-t border-[#ff8a00]/20 px-6 py-8 text-center font-mono text-[10px] uppercase tracking-[.18em] text-white/45">
+        <footer className="relative px-6 py-8 text-center font-mono text-[10px] uppercase tracking-[.18em] text-white/45">
           <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 sm:flex-row">
             <span>M7ARI9 · Orbital Earth Watch</span>
             <span className="inline-flex items-center gap-2 text-white/60">

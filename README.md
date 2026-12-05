@@ -38,11 +38,12 @@ cd ..
 make dev
 ```
 
-Or run them in separate terminals:
+Or run all three services in separate terminals:
 
 ```bash
-make backend   # FastAPI on http://127.0.0.1:8000 (/docs for OpenAPI)
-make frontend  # Next.js on http://127.0.0.1:3000
+make backend   # P2/P3 Wildfire API on http://127.0.0.1:8000 (/docs for OpenAPI)
+make drone     # Drone & Medical Response API on http://127.0.0.1:8001 (/docs for OpenAPI)
+make frontend  # Next.js UI on http://127.0.0.1:3000
 ```
 
 ## Verification
@@ -57,21 +58,25 @@ make build  # Next.js TypeScript & production build
 ## Repository layout
 
 ```text
-p2p3/             Backend application package and M0/P2/P3 services
-p2p3/ingestion/   Integrated M0 ingestion pipeline
-backend/          Drone simulation service (P4–P6): app/, tests/, scripts/ (make drone, port 8001)
-demo/             Standalone drone demo viewer (python demo/serve_demo.py)
-frontend/         FORESTGUARD Next.js Command Center UI
-tests/            Backend automated test suite
-data/raw/         Immutable organizer inputs
-data/clean/       Versioned M0 quality report and manifest
-docs/             Architecture, API, alert, ingestion, and testing guides
+p2p3/             Wildfire geospatial, propagation, ETI & alert FastAPI service (port 8000)
+p2p3/ingestion/   Integrated M0 data cleaning & normalization pipeline
+backend/          Drone ops (M8–M11) & medical response (M22) FastAPI service (port 8001)
+frontend/         M7ARI9 / FORESTGUARD Next.js Command Center UI (port 3000)
+app/              ThermoSense ML classification & ST-DBSCAN clustering modules
+ml/               Training notebooks (ml/notebooks/) & model archives (ml/archives/)
+recovery/         ThermoSense AMSE notebook recovery & reproducibility runner
+requirements/     Optional ML/classification pip requirement files
+tools/            Dataset/feature inspection & clustering benchmark CLI scripts
+data/             Raw organizer inputs, clean M0 datasets, synthetic polygons & ML models
+docs/             Architecture, API specs, pitch PDF, guides & archived dev logs (docs/archive/)
+tests/            Root automated test suite
 ```
 
 Configuration uses `P2P3_*` and `BACKEND_URL` environment variables documented in `.env.example`. SQLite defaults to `var/p2p3.sqlite3`. Install `.[worldcover]` to enable live ESA WorldCover COG sampling; without it, callers must provide an explicit fuel class and unknown fuel remains `UNKNOWN`.
 
 ## Documentation
 
+- [Presentation deck (PDF)](docs/M7ARI9%20%E2%80%94%20Orbital%20Earth%20Watch.pdf)
 - [Architecture and implementation](docs/P2-P3-ARCHITECTURE-AND-IMPLEMENTATION.md)
 - [M0 ingestion](docs/M0-INGESTION.md)
 - [Implementation plan](docs/P2-P3-IMPLEMENTATION-PLAN.md)
@@ -79,4 +84,5 @@ Configuration uses `P2P3_*` and `BACKEND_URL` environment variables documented i
 - [Alert engine](docs/P2-P3-ALERT-ENGINE.md)
 - [Testing](docs/P2-P3-TESTING.md)
 - [Real API integration test](docs/REAL-API-TEST.md)
-- [Real-time mobile camera setup and test](docs/MOBILE-CAMERA-STREAMING.md)
+- [Medical response (M22)](docs/M22-MEDICAL-RESPONSE.md)
+- [Historical dev logs & specs](docs/archive/)

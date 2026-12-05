@@ -1,4 +1,4 @@
--r ../../backend/incident-requirements.txt
+-r ../../requirements/incident.txt
 lightgbm==4.6.0
 optuna==4.5.0
 folium==0.20.0

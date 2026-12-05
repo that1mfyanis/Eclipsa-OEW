@@ -162,6 +162,21 @@ function computeCentroidLatLon(ring: LatLon[]): LatLon {
   return [sum[0] / open.length, sum[1] / open.length];
 }
 
+function pointInPolygon(point: LatLon, ring: LatLon[]): boolean {
+  if (ring.length < 3) return false;
+  const [py, px] = point;
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [yi, xi] = ring[i];
+    const [yj, xj] = ring[j];
+    const intersect =
+      yi > py !== yj > py &&
+      px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-12) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
 function buildFallbackLawnmower(
   center: LatLon,
   depotLonLat: [number, number] = [4.0459, 36.7118]
@@ -629,12 +644,11 @@ export function OewCockpit() {
     let cancelled = false;
     const lats = activeObservedPerimeter.map(([lat]) => lat);
     const lons = activeObservedPerimeter.map(([, lon]) => lon);
-    const pad = 0.03;
     const bbox = [
-      (Math.min(...lons) - pad).toFixed(4),
-      (Math.min(...lats) - pad).toFixed(4),
-      (Math.max(...lons) + pad).toFixed(4),
-      (Math.max(...lats) + pad).toFixed(4),
+      Math.min(...lons).toFixed(4),
+      Math.min(...lats).toFixed(4),
+      Math.max(...lons).toFixed(4),
+      Math.max(...lats).toFixed(4),
     ].join(",");
 
     const fallbackSpots = (): CockpitHotspot[] => {
@@ -650,10 +664,15 @@ export function OewCockpit() {
       const step = Math.max(1, Math.floor(activeObservedPerimeter.length / 4));
       for (let i = 0; i < activeObservedPerimeter.length && pts.length < 5; i += step) {
         const [vLat, vLon] = activeObservedPerimeter[i];
+        const candidate: LatLon = [
+          (vLat + activeFireCentroid[0]) / 2,
+          (vLon + activeFireCentroid[1]) / 2,
+        ];
+        if (!pointInPolygon(candidate, activeObservedPerimeter)) continue;
         pts.push({
           id: `${selectedIncidentCode}-H${pts.length + 1}`,
-          lat: (vLat + activeFireCentroid[0]) / 2,
-          lon: (vLon + activeFireCentroid[1]) / 2,
+          lat: candidate[0],
+          lon: candidate[1],
           frpMw: Math.round((58 + pts.length * 9.5) * 10) / 10,
           time: "14:30 UTC",
         });
@@ -661,7 +680,7 @@ export function OewCockpit() {
       return pts;
     };
 
-    fetch(`/backend/api/v1/detections?bbox=${encodeURIComponent(bbox)}&limit=80`)
+    fetch(`/backend/api/v1/detections?bbox=${encodeURIComponent(bbox)}&limit=120`)
       .then((r) => (r.ok ? r.json() : []))
       .then((rows: Array<{
         id?: string;
@@ -671,25 +690,28 @@ export function OewCockpit() {
         acquired_at?: string;
       }>) => {
         if (cancelled) return;
-        if (Array.isArray(rows) && rows.length > 0) {
+        const insideRows = Array.isArray(rows)
+          ? rows.filter(
+              (row) =>
+                typeof row.lat === "number" &&
+                typeof row.lon === "number" &&
+                pointInPolygon([row.lat, row.lon], activeObservedPerimeter)
+            )
+          : [];
+        if (insideRows.length > 0) {
           setHotspots(
-            rows
-              .filter(
-                (row) =>
-                  typeof row.lat === "number" && typeof row.lon === "number"
-              )
-              .map((row, idx) => ({
-                id: row.id ?? `${selectedIncidentCode}-${idx + 1}`,
-                lat: row.lat as number,
-                lon: row.lon as number,
-                frpMw:
-                  typeof row.frp_mw === "number" && Number.isFinite(row.frp_mw)
-                    ? Math.round(row.frp_mw * 10) / 10
-                    : 48.0,
-                time: row.acquired_at
-                  ? `${row.acquired_at.slice(11, 16)} UTC`
-                  : "14:30 UTC",
-              }))
+            insideRows.slice(0, 80).map((row, idx) => ({
+              id: row.id ?? `${selectedIncidentCode}-${idx + 1}`,
+              lat: row.lat as number,
+              lon: row.lon as number,
+              frpMw:
+                typeof row.frp_mw === "number" && Number.isFinite(row.frp_mw)
+                  ? Math.round(row.frp_mw * 10) / 10
+                  : 48.0,
+              time: row.acquired_at
+                ? `${row.acquired_at.slice(11, 16)} UTC`
+                : "14:30 UTC",
+            }))
           );
         } else {
           setHotspots(fallbackSpots());
@@ -1236,7 +1258,8 @@ export function OewCockpit() {
     : null;
 
   const missionDecision =
-    windSpeedKmh > 42
+    windSpeedKmh > 42 ||
+    (coveragePlan !== null && coveragePlan.coverage_fraction < 0.99)
       ? "SIMULATED_NO_GO"
       : coveragePlan?.feasibility.decision ?? "SIMULATED_GO";
 
@@ -1269,6 +1292,12 @@ export function OewCockpit() {
 
   const handleTogglePlay = async () => {
     const nextPlay = !isPlaying;
+    if (nextPlay && !missionId && missionDecision === "SIMULATED_NO_GO") {
+      showToast(
+        "NO GO : batterie ou conditions insuffisantes pour couvrir tout le polygone"
+      );
+      return;
+    }
     setIsPlaying(nextPlay);
 
     if (!droneBackendOnline) return;

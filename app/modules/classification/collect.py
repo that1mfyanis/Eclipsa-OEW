@@ -14,7 +14,7 @@ from zipfile import ZipFile
 
 import certifi
 
-ROOT = Path(__file__).resolve().parents[4]
+ROOT = Path(__file__).resolve().parents[3]
 RAW = ROOT / "data/external/thermal"
 WB = "https://thedocs.worldbank.org/en/doc/d01b4aebd8a10513c0e341de5e1f652e-0400072024/related/"
 SOURCES = {
