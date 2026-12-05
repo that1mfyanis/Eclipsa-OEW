@@ -46,6 +46,7 @@ import {
   type BaselineDetection,
   type BaselineStatus,
   type BaselineEventPage,
+  m11EventLabel,
   type DroneCoveragePlanResult,
   type DroneDecision,
   type DroneGeofenceCollection,
@@ -364,6 +365,16 @@ export function OewCockpit() {
   // Modals & scenario diff
   const [activeModal, setActiveModal] = useState<ActiveCockpitModal>(null);
   const [scenarioResult, setScenarioResult] = useState<{ key: string; diff: DroneScenarioDiff } | null>(null);
+  // Audit 4E: the plan of the last M11 revision made from the operator's wind (SYNTHETIC), per plan key.
+  const [scenarioPlan, setScenarioPlan] = useState<{
+    key: string;
+    scenarioId: string;
+    incidentId: string;
+    revisionId: string;
+    windKmh: number | null;
+    windFromDeg: number | null;
+    result: DroneCoveragePlanResult;
+  } | null>(null);
   const windInjectionPending = useRef(false);
   const scenarioIds = useRef(new Map<string, string>());
   const [statusToast, setStatusToast] = useState<string | null>(null);
@@ -421,8 +432,13 @@ export function OewCockpit() {
   const planKey = JSON.stringify([selectedIncidentCode, planRequest]);
   const launchWindows = windowResult?.key === planKey ? windowResult.windows : null;
   const scenarioDiff = scenarioResult?.key === planKey ? scenarioResult.diff : null;
-  const coveragePlan = resolvedPlan?.key === planKey ? resolvedPlan.result : null;
-  const planWind = resolvedPlan?.key === planKey ? resolvedPlan.wind : null;
+  const activeScenario = scenarioPlan?.key === planKey ? scenarioPlan : null;
+  const coveragePlan = activeScenario?.result ?? (resolvedPlan?.key === planKey ? resolvedPlan.result : null);
+  const planWind = activeScenario ? null : resolvedPlan?.key === planKey ? resolvedPlan.wind : null;
+  // Where the decision's weather comes from: the M0 grid at its time, or an M11 revision's synthetic wind.
+  const planNote = activeScenario
+    ? `révision M11 ${activeScenario.revisionId} • ${activeScenario.windKmh !== null ? `vent synthétique ${Math.round(activeScenario.windKmh)} km/h du ${Math.round(activeScenario.windFromDeg ?? 0)}°` : "météo M0"} • événements synthétiques`
+    : null;
   const perimeterEvidence = evidence?.footprintKey === footprintKey ? evidence : null;
 
   useEffect(() => {
@@ -934,8 +950,11 @@ export function OewCockpit() {
     async (spd: number, dir: number) => {
       setWindSpeedKmh(spd);
       setWindFromDeg(dir);
-      if (!droneBackendOnline || !syntheticId) {
-        showToast(demoSelected ? "Vent de démonstration mis à jour" : "Scénario M11 indisponible pour cette emprise");
+      // Audit 4E: the operator's wind becomes a SYNTHETIC M11 event and the P4 decision is re-planned
+      // under that revision. A footprint the drone API does not hold goes in as an inline target.
+      const scenarioIncidentId = syntheticId ?? incident?.id ?? (demoSelected ? "KAB-0412" : null);
+      if (!droneBackendOnline || !scenarioIncidentId || !footprint) {
+        showToast(droneBackendOnline ? "Aucune emprise : scénario M11 impossible" : "API drone hors ligne : vent appliqué au modèle navigateur seulement");
         return;
       }
       if (windInjectionPending.current) {
@@ -948,19 +967,101 @@ export function OewCockpit() {
       windInjectionPending.current = true;
       try {
         const diff = await DroneApi.createScenarioAndInjectWind({
-          scenarioId: id, incidentId: syntheticId, depotId: selectedDepotId,
+          scenarioId: id, incidentId: scenarioIncidentId, depotId: selectedDepotId,
           windSpeedKmh: spd, windFromDeg: dir, available: depotAvailable, batteryPct,
+          target: syntheticId ? null : {
+            geometry: footprint,
+            classification: demoSelected ? "SYNTHETIC" : "ESTIMATED",
+            provenance: demoSelected
+              ? "Périmètre de démonstration du cockpit (constant, non observé)"
+              : `Emprise P1 ${scenarioIncidentId} via P3 (estimée, non vérifiée)`,
+          },
         });
         setScenarioResult({ key: planKey, diff });
-        showToast("Révision M11 " + diff.after_revision_id);
+        const result = await DroneApi.scenarioCoveragePlan(id, scenarioIncidentId, selectedDepotId, diff.after_revision_id);
+        setScenarioPlan({
+          key: planKey, scenarioId: id, incidentId: scenarioIncidentId, revisionId: diff.after_revision_id,
+          windKmh: spd, windFromDeg: dir, result,
+        });
+        showToast(`Révision M11 ${diff.after_revision_id} : décision P4 recalculée (${P4_DECISION_LABELS[result.feasibility.decision]})`);
       } catch (error) {
         showToast(error instanceof Error ? error.message : "Révision M11 indisponible");
       } finally {
         windInjectionPending.current = false;
       }
     },
-    [droneBackendOnline, syntheticId, demoSelected, planKey, selectedDepotId, depotAvailable, batteryPct, showToast]
+    [droneBackendOnline, syntheticId, incident?.id, footprint, demoSelected, planKey, selectedDepotId, depotAvailable, batteryPct, showToast]
   );
+
+  // Audit 4E: one SYNTHETIC event in the selected footprint's M11 scenario (created on first use, with an
+  // inline target for a footprint the drone API does not hold). With `replan`, the P4 decision is
+  // recomputed under the new revision; an active scenario plan always is, so Play is not refused as stale.
+  const injectScenarioEvent = async (
+    event: { event_type: string; payload: Record<string, unknown> },
+    replan: boolean
+  ): Promise<DroneScenarioDiff | null> => {
+    const scenarioIncidentId = syntheticId ?? incident?.id ?? (demoSelected ? "KAB-0412" : null);
+    if (!droneBackendOnline || !scenarioIncidentId || !footprint) {
+      showToast(droneBackendOnline ? "Aucune emprise : scénario M11 impossible" : "API drone hors ligne : événement non injecté");
+      return null;
+    }
+    if (windInjectionPending.current) {
+      showToast("Une révision M11 est en cours");
+      return null;
+    }
+    const randomId = () => [...crypto.getRandomValues(new Uint32Array(4))].map(n => n.toString(16).padStart(8, "0")).join("");
+    const id = scenarioIds.current.get(planKey) ?? ("cockpit-" + randomId());
+    scenarioIds.current.set(planKey, id);
+    windInjectionPending.current = true;
+    try {
+      const diff = await DroneApi.createScenarioAndInjectWind({
+        scenarioId: id, incidentId: scenarioIncidentId, depotId: selectedDepotId,
+        available: depotAvailable, batteryPct, event,
+        target: syntheticId ? null : {
+          geometry: footprint,
+          classification: demoSelected ? "SYNTHETIC" : "ESTIMATED",
+          provenance: demoSelected
+            ? "Périmètre de démonstration du cockpit (constant, non observé)"
+            : `Emprise P1 ${scenarioIncidentId} via P3 (estimée, non vérifiée)`,
+        },
+      });
+      setScenarioResult({ key: planKey, diff });
+      const current = activeScenario?.scenarioId === id ? activeScenario : null;
+      if (replan || current) {
+        const result = await DroneApi.scenarioCoveragePlan(id, scenarioIncidentId, selectedDepotId, diff.after_revision_id);
+        setScenarioPlan({
+          key: planKey, scenarioId: id, incidentId: scenarioIncidentId, revisionId: diff.after_revision_id,
+          windKmh: current?.windKmh ?? null, windFromDeg: current?.windFromDeg ?? null, result,
+        });
+        showToast(`${m11EventLabel(event.event_type)} : révision M11 ${diff.after_revision_id}, décision P4 recalculée (${P4_DECISION_LABELS[result.feasibility.decision]})`);
+      }
+      return diff;
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Révision M11 indisponible");
+      return null;
+    } finally {
+      windInjectionPending.current = false;
+    }
+  };
+
+  // Audit 4E: a SYNTHETIC NEW_HOTSPOT event. The drone API records it in the revision but does not
+  // propagate it (M1–M3 clustering is missing), so plans do not change.
+  const handleInjectHotspot = async (frpMw: number, dLat: number, dLon: number) => {
+    const base = incidentPolygons[0]?.[0]?.[0] ?? DEFAULT_CENTER;
+    const lat = base[0] + dLat;
+    const lon = base[1] + dLon;
+    const hotspotId = "HS-SYN-" + crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8, "0");
+    const diff = await injectScenarioEvent(
+      { event_type: "NEW_HOTSPOT", payload: { hotspot_id: hotspotId, lon, lat, frp_mw: frpMw } },
+      false
+    );
+    if (!diff) return;
+    setSyntheticHotspots((prev) => [...prev, {
+      id: hotspotId, lat, lon, frpMw, time: simClockText, synthetic: true,
+      sourceLabel: `Scénario M11, révision ${diff.after_revision_id} (SYNTHÉTIQUE ; non propagé : M1–M3 absents)`,
+    }]);
+    showToast(`Point chaud ${hotspotId} ajouté à la révision M11 ${diff.after_revision_id} (sans effet sur le plan)`);
+  };
 
   const runMissionCommand = async (action: () => Promise<void>) => {
     if (!droneBackendOnline || commandLock.current) {
@@ -991,7 +1092,11 @@ export function OewCockpit() {
       showToast("Mission non lancée · " + decision);
       return;
     }
-    const created = await DroneApi.createMission({ ...planRequest, speed });
+    const created = activeScenario
+      ? await DroneApi.createScenarioMission(
+          activeScenario.scenarioId, activeScenario.incidentId, selectedDepotId, activeScenario.revisionId, speed
+        )
+      : await DroneApi.createMission({ ...planRequest, speed });
     const id = created.mission.mission_id;
     const ready = created.state === "PLANNED" ? created : await DroneApi.commandMission(id, "restart");
     setMissionTarget({ id: selectedIncidentCode, geometry: footprint });
@@ -1413,9 +1518,19 @@ export function OewCockpit() {
                 </button>
               </div>
 
-            {scenarioDiff && (
+            {footprint && droneBackendOnline && (
+              <button type="button" className="mr-3 mt-2 text-xs text-[#F6D583] hover:underline" onClick={() => setActiveModal("hotspot")}>
+                Point chaud synthétique (M11)
+              </button>
+            )}
+            {footprint && droneBackendOnline && (
               <button type="button" className="mt-2 text-xs text-[#F6D583] hover:underline" onClick={() => setActiveModal("diff")}>
-                Comparer les révisions M11
+                Scénario M11 : événements et révisions
+              </button>
+            )}
+            {activeScenario && (
+              <button type="button" className="ml-3 mt-2 text-xs text-[#F6D583] hover:underline" onClick={() => setScenarioPlan(null)}>
+                Revenir au plan M0
               </button>
             )}
             <div className="mt-2.5 space-y-1 text-[12px]">
@@ -1780,6 +1895,7 @@ export function OewCockpit() {
           totalFlightSec={totalFlightSec}
           feasibility={coveragePlan?.feasibility ?? null}
           planWind={planWind}
+          planNote={planNote}
           droneBackendOnline={droneBackendOnline}
           droneModel={depots.find((d) => d.depot_id === selectedDepotId)?.profile.model ?? null}
           onOpenFeasibility={() => setActiveModal("depot")}
@@ -1849,22 +1965,7 @@ export function OewCockpit() {
       <CockpitModals
         modal={activeModal}
         onClose={() => setActiveModal(null)}
-        onInjectHotspot={(frpMw, dLat, dLon) => {
-          const nextId = `FIRMS-SYN-${syntheticHotspots.length + 1}`;
-          setSyntheticHotspots((prev) => [
-            ...prev,
-            {
-              id: nextId,
-              lat: DEFAULT_CENTER[0] + dLat,
-              lon: DEFAULT_CENTER[1] + dLon,
-              frpMw,
-              time: simClockText,
-              synthetic: true,
-              sourceLabel: "Injecté dans le cockpit (local, non envoyé au backend)",
-            },
-          ]);
-          showToast(`Point chaud ${nextId} (${frpMw} MW) injecté`);
-        }}
+        onInjectHotspot={(frpMw, dLat, dLon) => void handleInjectHotspot(frpMw, dLat, dLon)}
         windSpeedKmh={windSpeedKmh}
         windFromDeg={windFromDeg}
         onApplyWind={handleCommitWind}
@@ -1875,6 +1976,7 @@ export function OewCockpit() {
         maxGustKmh={maxGustKmh}
         coveragePlan={coveragePlan}
         planWind={planWind}
+        planNote={planNote}
         launchWindows={launchWindows}
         onUpdateDepotPlan={async ({
           depotId,
@@ -1901,6 +2003,7 @@ export function OewCockpit() {
           setWindowResult({ key: planKey, windows: res });
         }}
         scenarioDiff={scenarioDiff}
+        onScenarioEvent={async (event) => { await injectScenarioEvent(event, true); }}
       />
     </div>
   );

@@ -116,7 +116,11 @@ Review D verified on 2026-12-05. The active incident, evidence, coverage plan, l
 - [ ] Website shows: active scenario, type, real / synthetic label, timestamp, previous and current revision, affected modules, result changes, updated feasibility and coverage plan, updated route or telemetry, replanning explanation
 - [ ] Replace the hardcoded "before" snapshot with the previous revision (see section 0)
 - [ ] Synthetic data is never mixed with observations without a clear label
-- [ ] The operator's wind (wind HUD) does not reach the P4 decision (decision C.6). To make it count, send it as a scenario event and re-plan. `createScenarioAndInjectWind` still names `INC-SYN-001`, and M11 outputs only cover registered incidents (review C)
+- [x] The operator's wind (wind HUD) does not reach the P4 decision (decision C.6). Done 2026-12-05: a committed wind creates a SYNTHETIC M11 revision for any selected footprint (inline target for P1 and demo), the plan is recomputed under that revision and shown with a note, "Revenir au plan M0" drops it, and Play creates the mission through the scenario at that revision. Checked live on CLUSTER-0008 and INC-SYN-001
+- [x] The diff window shows the synthetic label, revisions, summary, events in words and the disclaimer; the wind window's false text is fixed (review E)
+- [x] The hotspot window is unreachable and only adds a local browser marker. Done 2026-12-05: a "Point chaud synthétique (M11)" control sends a SYNTHETIC `NEW_HOTSPOT` revision, and the marker and toast say it is recorded but not propagated (M1–M3 missing). Checked live on CLUSTER-0001
+- [x] Controls for gust, depot wind limit and depot reserve (each re-plans under the new revision); revision list; replay check. Done 2026-12-05; the depot wind limit and the revision list were checked live. The replay was confirmed through the API: its on-screen text was not seen, because the window closed while the user used the tab
+- [ ] No control for `INCIDENT_FOOTPRINT_CHANGE` (no drawing tool) and no screen for saved scenarios (save, list, load, import)
 - [ ] No control opens the hotspot, wind or scenario-diff windows: `setActiveModal` is only called with "depot" (`OewCockpit.tsx:1283`) and null. Re-read matrix rows E.1–E.9 with this in mind (review A)
 
 ### F. M22 — predictive medical response and ambulance routing

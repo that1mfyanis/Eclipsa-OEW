@@ -686,3 +686,35 @@ Full write-up: `docs/audit/04-reviews.md` part B. The user left the design choic
 - Extended the P1 target regression through a genuine wind revision, full-plan recalculation, stale mission attempt, undeclared target attempt and a revision-matched mission. The full plan's selected coverage matches the stored M9 summary for that exact revision.
 - Hardened the pre-existing critical-sector replanning regression: it now chooses a positive-area polygonal west strip of the uncovered gap instead of assuming a bounding-box corner lies inside a concave polygon. Production behavior was unchanged.
 - **Verification:** M11 API, store/replanning and scenario persistence/diff: **59 passed**, two dependency deprecation warnings. The earlier zero-area test failure is resolved without weakening its priority-coverage assertions.
+
+## 2026-12-05 — Review E, website: operator wind into the P4 decision through M11
+
+- Request: "CONTINUE". First incomplete item: TODO §4E (reviews A–D committed; teammates had done D and E's backend prerequisites).
+- `services/droneApi.ts`: plan mapping shared (`toPlanResult`); `scenarioCoveragePlan` and `createScenarioMission` with `expected_revision_id`; inline target (geometry, ESTIMATED or SYNTHETIC, provenance) for scenario creation; `m11EventLabel`.
+- `OewCockpit.tsx`, `DroneMissionSidebar.tsx`, `CockpitModals.tsx`: a committed wind creates a SYNTHETIC revision and re-plans under it; the decision note names the revision and wind; "Revenir au plan M0"; Play creates the mission through the scenario; the diff window is labelled; the wind window's false text is fixed.
+- Tests (run): `tsc --noEmit` and lint exit 0. No backend change.
+- Website check (run): CLUSTER-0008 at 50 km/h re-planned with "vent au-delà de la limite du drone"; diff :0 → :1 in words; back to M0; INC-SYN-001 at 20 km/h with simulated inputs feasible, mission MSN-d6ffbca723c2cdf6 created at revision :3 (state SURVEY).
+- Left: hotspot window and other event types without controls; saved scenarios, replay and revision list have no screen. Nothing committed.
+
+## 2026-12-05 — Review E, website: synthetic hotspot through M11
+
+- A "Point chaud synthétique (M11)" control opens the hotspot window. The window sends a SYNTHETIC `NEW_HOTSPOT` event as a new revision of the footprint's scenario. The marker is labelled with the revision and "non propagé : M1–M3 absents", and an active wind plan is re-planned at the new revision.
+- `services/droneApi.ts`: `createScenarioAndInjectWind` takes another event in place of the wind.
+- Tests (run): `tsc` and lint exit 0.
+- Website check (run): CLUSTER-0001, HS-SYN-a83ce138 in revision :1. The diff shows the event and both outputs carried over. `/hotspots` lists it as SYNTHETIC.
+- Left: no controls for the gust, depot-limit and footprint events; no screen for the revision list, saved scenarios or replay. Nothing committed.
+
+## 2026-12-05 — Review E, website: other M11 events, revision list, replay
+
+- The scenario window ("Scénario M11 : événements et révisions", available for any selected footprint) has:
+  - SYNTHETIC GUST_CHANGE, DEPOT_WIND_LIMIT_CHANGE and DEPOT_OPERATIONAL_LIMIT_CHANGE controls, each of which re-plans the P4 decision under the new revision;
+  - the revision list;
+  - a "Rejouer et vérifier" replay check.
+
+  The hotspot and these events share `injectScenarioEvent`. `droneApi.ts` adds `listScenarioRevisions` and `replayScenario`.
+- Tests (run): `tsc` and lint exit 0.
+- Website check (run):
+  - INC-SYN-001: a depot wind limit of 20 km/h gave revision :1 and NO GO (simulé), with "vent au-delà de la limite du drone". The window listed both revisions.
+  - Replay: its on-screen text was not seen, because the user was using the tab and the window closed. The direct API call returned `equivalent: true`.
+  - The gust and reserve controls were not sent live.
+- Left: no footprint-change control (no drawing tool); no saved-scenario screen. Nothing committed.

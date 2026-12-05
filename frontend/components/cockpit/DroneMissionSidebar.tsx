@@ -56,6 +56,8 @@ interface DroneMissionSidebarProps {
   totalFlightSec?: number;
   feasibility: DroneFeasibilityView | null;
   planWind: DroneWeatherSample | null;
+  /** Audit 4E: set when the decision comes from an M11 revision instead of the M0 weather. */
+  planNote?: string | null;
   droneBackendOnline: boolean;
   droneModel: string | null;
   onOpenFeasibility: () => void;
@@ -93,6 +95,7 @@ export function DroneMissionSidebar({
   totalFlightSec,
   feasibility,
   planWind,
+  planNote,
   droneBackendOnline,
   droneModel,
   onOpenFeasibility,
@@ -252,7 +255,7 @@ export function DroneMissionSidebar({
             {windLine && <div className="font-light">Vent utilisé : {windLine}</div>}
             {feasibility.generated_at && (
               <div className="font-light text-white/80">
-                Calculée pour {formatDateTimeUtc(feasibility.generated_at)} (heure des données M0)
+                Calculée pour {formatDateTimeUtc(feasibility.generated_at)} ({planNote ?? "heure des données M0"})
               </div>
             )}
           </div>

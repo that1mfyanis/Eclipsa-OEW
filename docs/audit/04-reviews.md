@@ -543,3 +543,71 @@ Verified in Edge: P1 Polygon planning, synthetic INC-SYN-006 with two visible po
 A: verified the full quality disclosure and quarantine pagination in Edge. Selected weather duplicates and read page two of 227 records. The EONET layer fetched every page for the cockpit extent and displayed all seven event geometries.
 
 B: retained the configurable severity thresholds after reviewing OWE.md and M7. Entries missing from the score inputs are recorded in triggering measurements and shown in alert details. The alert, metrics and import suites passed 11 tests, including the unknown and known-zero population regression.
+
+## E. P6 / M11 scenario injection and replanning (website part)
+
+**Starting point.** The teammates' commits after review C had already done the backend prerequisites (inline P1 or demo targets with classification and provenance, `expected_revision_id`, 409 `STALE_REVISION`, scenario isolation in P3). The cockpit already sent the wind for registered synthetic incidents (INC-SYN-*) and showed a revision diff. Three gaps were left on the website:
+- **The operator's wind did not reach the P4 decision.** The revision was created, but the sidebar kept the M0 plan, and missions were created outside the scenario.
+- **P1 footprints and the demo perimeter had no scenario:** "Scénario M11 indisponible pour cette emprise".
+- **The diff and wind windows:**
+  - the diff window showed raw event types and no synthetic label or disclaimer;
+  - the unreachable wind window still said "Limite Atlas-Recon-X1: 42 km/h" and described a `wind_override` event that does not exist.
+
+**Changes (frontend only):**
+- **`services/droneApi.ts`:**
+  - the plan mapping moved into `toPlanResult`, so the M0 plan and a scenario plan read the same way;
+  - new `scenarioCoveragePlan` (`POST /scenarios/{id}/coverage-plan` with `expected_revision_id`) and `createScenarioMission` (`POST /scenarios/{id}/missions` with `expected_revision_id`);
+  - `createScenarioAndInjectWind` takes an inline target (geometry, `ESTIMATED` for a P1 footprint or `SYNTHETIC` for the demo perimeter, provenance);
+  - `m11EventLabel` gives the backend's event types in words.
+- **`OewCockpit.tsx`:**
+  - a committed wind creates the SYNTHETIC revision, then re-plans under it;
+  - the sidebar and the depot window then show that plan. The decision note reads "révision M11 … • vent synthétique X km/h du D°" in place of "heure des données M0";
+  - "Revenir au plan M0" drops the scenario plan;
+  - the start button creates the mission through the scenario, at that revision.
+- **`DroneMissionSidebar.tsx`, `CockpitModals.tsx`:**
+  - the note is shown;
+  - the diff window gains "événements SYNTHÉTIQUES", the revision pair, the summary counts, events in words and the disclaimer;
+  - the wind window's text now describes WIND_VECTOR_CHANGE, with the limit read from the depot profile.
+
+This replaces decision C.6's "the operator's wind stays in the browser model". The M0 plan is still the default until a wind is committed.
+
+**Tests (run):** `tsc --noEmit` and `npm run lint` exit 0. No backend change, so the drone suite was not re-run.
+
+**Website check (run):**
+- **CLUSTER-0008 (P1 footprint), wind set to 50 km/h on the map's wind control:**
+  - scenario created, event, diff and coverage-plan calls all returned 200;
+  - the sidebar read "Vent utilisé : max 50 km/h • grille SCENARIO:WIND-43, SCENARIO:WIND-42", with the note "révision M11 cockpit-…:1 • vent synthétique 50 km/h du 315°";
+  - the reasons gained "vent au-delà de la limite du drone".
+- **Diff window:** revision :0 → :1, "Vent modifié · 2026-12-01 23:00 UTC · EVT-0001", M8 preliminary and M9 coverage both "Modifié" with the reasons before and after.
+- **"Revenir au plan M0"** brought back "max 25 km/h • grille WIND-43, WIND-42 … (heure des données M0)".
+- **INC-SYN-001 with simulated "available" and battery, wind 20 km/h:**
+  - "Faisable en simulation", note "révision M11 cockpit-…:3";
+  - Play created mission MSN-d6ffbca723c2cdf6. The drone API reports scenario cockpit-…, revision cockpit-…:3, state SURVEY.
+
+**Hotspot injection (done after the first part, same day):**
+- A "Point chaud synthétique (M11)" control now opens the hotspot window. It is shown when a footprint is selected and the drone API is online.
+- The window sends a SYNTHETIC `NEW_HOTSPOT` event (id `HS-SYN-…`, FRP, position offset from the footprint's first vertex) to the footprint's scenario, as a new revision. The map marker is labelled with that revision and "non propagé : M1–M3 absents".
+- The drone API records hotspots but does not propagate them (`NOT_PROPAGATED_M1_M3_MISSING`), so plans are carried over unchanged, and the window and the toast say so. If a wind plan of that scenario is active, it is re-planned at the new revision so that Play is not refused as stale.
+- **Checked live (CLUSTER-0001):**
+  - toast "Point chaud HS-SYN-a83ce138 ajouté à la révision M11 cockpit-…:1 (sans effet sur le plan)";
+  - diff :0 → :1, "Point chaud synthétique · 2026-12-01 23:00 UTC · EVT-0001", both outputs "Repris de la révision précédente";
+  - `GET /scenarios/{id}/hotspots` lists it as SYNTHETIC, 118 MW.
+- `tsc` and lint exit 0.
+
+**Other events, revision list and replay (done the same day):**
+- **Panel button:** "Scénario M11 : événements et révisions" now opens the scenario window whenever a footprint is selected and the drone API is online.
+- **Event controls:** gusts (`GUST_CHANGE`), the depot wind limit (`DEPOT_WIND_LIMIT_CHANGE`) and the depot return reserve (`DEPOT_OPERATIONAL_LIMIT_CHANGE`). Each sends one SYNTHETIC event and re-plans the P4 decision under the new revision.
+- **Decision note:** a scenario plan without a wind change reads "révision M11 … • météo M0 • événements synthétiques".
+- **Revision list:** sequence, triggering event, time, and the number of outputs recalculated or carried over.
+- **"Rejouer et vérifier"** calls `POST /scenarios/{id}/replay` and states whether every revision recomputes identically.
+- **Code:** the hotspot and the new events share one cockpit function, `injectScenarioEvent`.
+- **Checked live (INC-SYN-001):**
+  - a depot wind limit of 20 km/h gave the toast "Limite de vent du dépôt : révision M11 cockpit-…:1, décision P4 recalculée (NO GO (simulé))", and the sidebar added "vent au-delà de la limite du drone";
+  - the window listed "0 · base M0 … recalculés 2" and "1 · EVT-0001 … recalculés 2".
+- **The replay text was not seen on screen.** The user was using the same tab, and the window closed. The UI's replay request returned 200, and the same call made directly returned `equivalent: true` for 2 revisions.
+- **The gust and reserve controls were not sent live.** They use the same code path.
+
+**Left open:**
+- **The footprint change (`INCIDENT_FOOTPRINT_CHANGE`) has no control,** because the cockpit has no geometry drawing tool.
+- **Saved scenarios (save, list, load, import) have no screen.**
+- **A revision is not refreshed** when another client changes the same scenario. The backend rejects a stale mission (409) and the toast shows its message.

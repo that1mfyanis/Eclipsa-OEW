@@ -526,6 +526,110 @@ async function droneFetch<T>(
   }
 }
 
+type RawCoveragePlan = {
+  uncovered_geometry: { type: string; coordinates: unknown } | null;
+  parameters?: { swath_m?: number };
+  covered_geometry: { type: string; coordinates: unknown } | null;
+  quality_flags: string[];
+  disclaimer: string;
+  preliminary?: {
+    status: DroneFeasibilityStatus;
+    decision: DroneDecision;
+    reason_codes: string[];
+  } | null;
+  selected?: {
+    gap_count: number;
+    orientation_deg: number;
+    line_count: number;
+    line_spacing_m: number;
+    coverage_fraction: number;
+    covered_area_m2: number;
+    target_area_m2: number;
+    uncovered_area_m2: number;
+    feasibility_status:
+      | "SIMULATION_FEASIBLE"
+      | "SIMULATION_INFEASIBLE"
+      | "UNKNOWN";
+    decision: "SIMULATED_GO" | "SIMULATED_NO_GO" | "SIMULATED_UNDETERMINED";
+    reason_codes: string[];
+    route?: {
+      route_id: string;
+      depot_id: string;
+      segments: DroneRouteSegment[];
+    } | null;
+    feasibility?: {
+      generated_at: string;
+      quality_flags: string[];
+      battery: NonNullable<DroneFeasibilityView["battery"]>;
+      weather_quality: NonNullable<DroneFeasibilityView["weather"]>;
+      wind_constraints: Record<string, number | null>;
+      gust_constraints: {
+        max_gust_ms: number | null;
+        evaluated: boolean;
+        required: boolean;
+        observed_gust_available: boolean;
+      };
+      durations: NonNullable<DroneFeasibilityView["durations"]>;
+      inputs_used: DroneFeasibilityView["inputs_used"];
+    } | null;
+  } | null;
+};
+
+/** The plan as the cockpit uses it, from POST /coverage/plan or an M11 scenario's /coverage-plan. */
+function toPlanResult(raw: RawCoveragePlan, depotId: string): DroneCoveragePlanResult {
+  const sel = raw.selected;
+  return {
+    orientation_deg: sel?.orientation_deg ?? null,
+    line_count: sel?.line_count ?? null,
+    line_spacing_m: sel?.line_spacing_m ?? null,
+    swath_m: raw.parameters?.swath_m ?? null,
+    coverage_fraction: sel?.coverage_fraction ?? null,
+    covered_area_m2: sel?.covered_area_m2 ?? null,
+    target_area_m2: sel?.target_area_m2 ?? null,
+    uncovered_area_m2: sel?.uncovered_area_m2 ?? null,
+    gap_count: sel?.gap_count ?? null,
+    uncovered_geometry: raw.uncovered_geometry ?? null,
+    covered_geometry: raw.covered_geometry ?? null,
+    route: sel?.route ?? {
+      route_id: "none",
+      depot_id: depotId,
+      segments: [],
+    },
+    feasibility: toFeasibilityView(sel, raw.preliminary ?? null),
+    quality_flags: raw.quality_flags ?? [],
+    disclaimer: raw.disclaimer ?? "",
+  };
+}
+
+/** Audit 4E: M11 event types in words (all cockpit events are SYNTHETIC). */
+const M11_EVENT_LABELS: Record<string, string> = {
+  NEW_HOTSPOT: "Point chaud synthétique",
+  WIND_VECTOR_CHANGE: "Vent modifié",
+  SUSTAINED_WIND_CHANGE: "Vent soutenu modifié",
+  GUST_CHANGE: "Rafales modifiées",
+  DEPOT_AVAILABILITY_CHANGE: "Disponibilité du dépôt",
+  DEPOT_OPERATIONAL_LIMIT_CHANGE: "Limite opérationnelle du dépôt",
+  DEPOT_WIND_LIMIT_CHANGE: "Limite de vent du dépôt",
+  BATTERY_STATE_CHANGE: "État de la batterie",
+  INCIDENT_FOOTPRINT_CHANGE: "Emprise de l'incident modifiée",
+};
+
+/** GET /api/v1/scenarios/{id}/revisions (M11), the fields the cockpit lists. */
+export interface DroneScenarioRevision {
+  revision_id: string;
+  sequence: number;
+  previous_revision_id: string | null;
+  triggering_event_id: string | null;
+  generated_at: string;
+  recalculated_outputs: string[];
+  carried_over_outputs: string[];
+  unsupported_outputs: string[];
+}
+
+export function m11EventLabel(eventType: string): string {
+  return M11_EVENT_LABELS[eventType] ?? eventType;
+}
+
 export const DroneApi = {
   wsUrlForMission(missionId: string, since = 0): string {
     return `${DRONE_WS_BASE}/api/v1/missions/${encodeURIComponent(missionId)}/telemetry/ws?since=${since}`;
@@ -648,80 +752,12 @@ export const DroneApi = {
     else if (params.incidentGeometry)
       body.incident_geometry = params.incidentGeometry;
 
-    const raw = await droneFetch<{
-      uncovered_geometry: { type: string; coordinates: unknown } | null;
-      parameters?: { swath_m?: number };
-      covered_geometry: { type: string; coordinates: unknown } | null;
-      quality_flags: string[];
-      disclaimer: string;
-      preliminary?: {
-        status: DroneFeasibilityStatus;
-        decision: DroneDecision;
-        reason_codes: string[];
-      } | null;
-      selected?: {
-        gap_count: number;
-        orientation_deg: number;
-        line_count: number;
-        line_spacing_m: number;
-        coverage_fraction: number;
-        covered_area_m2: number;
-        target_area_m2: number;
-        uncovered_area_m2: number;
-        feasibility_status:
-          | "SIMULATION_FEASIBLE"
-          | "SIMULATION_INFEASIBLE"
-          | "UNKNOWN";
-        decision: "SIMULATED_GO" | "SIMULATED_NO_GO" | "SIMULATED_UNDETERMINED";
-        reason_codes: string[];
-        route?: {
-          route_id: string;
-          depot_id: string;
-          segments: DroneRouteSegment[];
-        } | null;
-        feasibility?: {
-          generated_at: string;
-          quality_flags: string[];
-          battery: NonNullable<DroneFeasibilityView["battery"]>;
-          weather_quality: NonNullable<DroneFeasibilityView["weather"]>;
-          wind_constraints: Record<string, number | null>;
-          gust_constraints: {
-            max_gust_ms: number | null;
-            evaluated: boolean;
-            required: boolean;
-            observed_gust_available: boolean;
-          };
-          durations: NonNullable<DroneFeasibilityView["durations"]>;
-          inputs_used: DroneFeasibilityView["inputs_used"];
-        } | null;
-      } | null;
-    }>("/api/v1/coverage/plan", {
+    const raw = await droneFetch<RawCoveragePlan>("/api/v1/coverage/plan", {
       method: "POST",
       body: JSON.stringify(body),
     });
 
-    const sel = raw.selected;
-    return {
-      orientation_deg: sel?.orientation_deg ?? null,
-      line_count: sel?.line_count ?? null,
-      line_spacing_m: sel?.line_spacing_m ?? null,
-      swath_m: raw.parameters?.swath_m ?? null,
-      coverage_fraction: sel?.coverage_fraction ?? null,
-      covered_area_m2: sel?.covered_area_m2 ?? null,
-      target_area_m2: sel?.target_area_m2 ?? null,
-      uncovered_area_m2: sel?.uncovered_area_m2 ?? null,
-      gap_count: sel?.gap_count ?? null,
-      uncovered_geometry: raw.uncovered_geometry ?? null,
-      covered_geometry: raw.covered_geometry ?? null,
-      route: sel?.route ?? {
-        route_id: "none",
-        depot_id: params.depotId,
-        segments: [],
-      },
-      feasibility: toFeasibilityView(sel, raw.preliminary ?? null),
-      quality_flags: raw.quality_flags ?? [],
-      disclaimer: raw.disclaimer ?? "",
-    };
+    return toPlanResult(raw, params.depotId);
   },
 
   async createMission(
@@ -841,12 +877,64 @@ export const DroneApi = {
     });
   },
 
+  /** Audit 4E: every revision of an M11 scenario, oldest first. */
+  async listScenarioRevisions(scenarioId: string) {
+    return droneFetch<DroneScenarioRevision[]>(`/api/v1/scenarios/${encodeURIComponent(scenarioId)}/revisions`);
+  },
+
+  /** Audit 4E: recompute every revision from the baseline and the recorded events, and compare. */
+  async replayScenario(scenarioId: string) {
+    return droneFetch<{ scenario_id: string; revisions: number; equivalent: boolean; first_mismatch_revision: string | null }>(
+      `/api/v1/scenarios/${encodeURIComponent(scenarioId)}/replay`,
+      { method: "POST" }
+    );
+  },
+
+  /** Audit 4E: the full M9/M8 plan under one M11 revision (409 STALE_REVISION if it is no longer current). */
+  async scenarioCoveragePlan(scenarioId: string, incidentId: string, depotId: string, expectedRevisionId: string) {
+    const raw = await droneFetch<RawCoveragePlan>(
+      `/api/v1/scenarios/${encodeURIComponent(scenarioId)}/coverage-plan`,
+      {
+        method: "POST",
+        body: JSON.stringify({ incident_id: incidentId, depot_id: depotId, expected_revision_id: expectedRevisionId }),
+      }
+    );
+    return toPlanResult(raw, depotId);
+  },
+
+  /** Audit 4E: a mission flown under one M11 revision; scenario missions always keep the launch gate. */
+  async createScenarioMission(
+    scenarioId: string,
+    incidentId: string,
+    depotId: string,
+    expectedRevisionId: string,
+    speed: number
+  ) {
+    return droneFetch<DroneMissionView>(`/api/v1/scenarios/${encodeURIComponent(scenarioId)}/missions`, {
+      method: "POST",
+      body: JSON.stringify({
+        incident_id: incidentId,
+        depot_id: depotId,
+        expected_revision_id: expectedRevisionId,
+        simulation: { speed },
+      }),
+    });
+  },
+
   async createScenarioAndInjectWind(params: {
     scenarioId: string;
     incidentId: string;
+    /** Inline target for an incident the drone API does not hold (P1 footprint, demo perimeter). */
+    target?: {
+      geometry: { type: string; coordinates: unknown };
+      classification: "OBSERVED" | "ESTIMATED" | "SYNTHETIC";
+      provenance: string;
+    } | null;
     depotId: string;
-    windSpeedKmh: number;
-    windFromDeg: number;
+    windSpeedKmh?: number;
+    windFromDeg?: number;
+    /** Audit 4E: another M11 event to inject instead of the wind (e.g. NEW_HOTSPOT). */
+    event?: { event_type: string; payload: Record<string, unknown> };
     available: boolean | null;
     batteryPct: number | null;
   }) {
@@ -869,7 +957,19 @@ export const DroneApi = {
         method: "POST",
         body: JSON.stringify({
           scenario_id: params.scenarioId,
-          targets: [{ incident_id: params.incidentId, depot_id: params.depotId }],
+          targets: [
+            {
+              incident_id: params.incidentId,
+              depot_id: params.depotId,
+              ...(params.target
+                ? {
+                    incident_geometry: params.target.geometry,
+                    data_classification: params.target.classification,
+                    provenance: params.target.provenance,
+                  }
+                : {}),
+            },
+          ],
           events,
         }),
       });
@@ -882,12 +982,14 @@ export const DroneApi = {
       {
         method: "POST",
         body: JSON.stringify({
-          event_type: "WIND_VECTOR_CHANGE",
-          payload: {
-            // The drone API takes the speed in m/s and the "from" bearing in [0, 360).
-            wind_speed_ms: params.windSpeedKmh / 3.6,
-            wind_from_deg: ((params.windFromDeg % 360) + 360) % 360,
-          },
+          ...(params.event ?? {
+            event_type: "WIND_VECTOR_CHANGE",
+            payload: {
+              // The drone API takes the speed in m/s and the "from" bearing in [0, 360).
+              wind_speed_ms: (params.windSpeedKmh ?? 0) / 3.6,
+              wind_from_deg: (((params.windFromDeg ?? 0) % 360) + 360) % 360,
+            },
+          }),
           ...COCKPIT_EVENT_SOURCE,
         }),
       }

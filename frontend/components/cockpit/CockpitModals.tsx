@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   BatteryCharging,
   Clock,
@@ -16,6 +16,9 @@ import {
   p4InputSourceLabel,
   p4ReasonLabel,
   p4WindLine,
+  m11EventLabel,
+  DroneApi,
+  type DroneScenarioRevision,
   type DroneCoveragePlanResult,
   type DroneDepot,
   type DroneScenarioDiff,
@@ -44,6 +47,7 @@ interface CockpitModalsProps {
   maxGustKmh: number | null;
   coveragePlan: DroneCoveragePlanResult | null;
   planWind: DroneWeatherSample | null;
+  planNote?: string | null;
   launchWindows: LaunchWindowsResponse | null;
   onUpdateDepotPlan: (params: {
     depotId: string;
@@ -53,6 +57,8 @@ interface CockpitModalsProps {
   }) => Promise<void>;
   onCheckLaunchWindows: () => Promise<void>;
   scenarioDiff: DroneScenarioDiff | null;
+  /** Audit 4E: send one SYNTHETIC M11 event for the selected footprint and re-plan under it. */
+  onScenarioEvent: (event: { event_type: string; payload: Record<string, unknown> }) => Promise<void>;
 }
 
 export function CockpitModals({
@@ -69,12 +75,29 @@ export function CockpitModals({
   maxGustKmh,
   coveragePlan,
   planWind,
+  planNote,
   launchWindows,
   onUpdateDepotPlan,
   onCheckLaunchWindows,
   scenarioDiff,
+  onScenarioEvent,
 }: CockpitModalsProps) {
   const [frp, setFrp] = useState(118);
+  const [scenGust, setScenGust] = useState(40);
+  const [scenWindLimit, setScenWindLimit] = useState(42);
+  const [scenReserve, setScenReserve] = useState(20);
+  const [revisions, setRevisions] = useState<DroneScenarioRevision[] | null>(null);
+  const [replay, setReplay] = useState<{ rev: string; text: string } | null>(null);
+  const diffScenarioId = scenarioDiff?.scenario_id ?? null;
+  const diffRevision = scenarioDiff?.after_revision_id ?? null;
+  useEffect(() => {
+    if (modal !== "diff" || !diffScenarioId) return;
+    let cancelled = false;
+    DroneApi.listScenarioRevisions(diffScenarioId)
+      .then((list) => { if (!cancelled) setRevisions(list); })
+      .catch(() => { if (!cancelled) setRevisions(null); });
+    return () => { cancelled = true; };
+  }, [modal, diffScenarioId, diffRevision]);
   const [latOff, setLatOff] = useState(0.008);
   const [lonOff, setLonOff] = useState(0.012);
 
@@ -108,7 +131,7 @@ export function CockpitModals({
               {modal === "hotspot" && "Injecter un point chaud synthétique"}
               {modal === "wind" && "Modifier les conditions de vent (Scénario M11)"}
               {modal === "depot" && "État du dépôt, batterie UAV & fenêtres de lancement"}
-              {modal === "diff" && "Comparaison Avant / Après (Scénario & Révision)"}
+              {modal === "diff" && "Scénario M11 : événements synthétiques, révisions, comparaison"}
             </h3>
           </div>
           <button
@@ -125,8 +148,10 @@ export function CockpitModals({
           {modal === "hotspot" && (
             <div className="space-y-3.5">
               <p className="font-light text-white">
-                Ajoute une détection thermique synthétique (FIRMS/VIIRS) et
-                réévalue l&apos;intensité FRP ainsi que les alertes d&apos;escalade.
+                Ajoute un point chaud SYNTHÉTIQUE (événement NEW_HOTSPOT) à une nouvelle
+                révision M11 du scénario de cette emprise, décalé du premier sommet de
+                l&apos;emprise. Il est enregistré et affiché, mais ne modifie ni l&apos;emprise
+                ni le plan : le regroupement M1–M3 n&apos;existe pas.
               </p>
               <div className="grid grid-cols-3 gap-3">
                 <div>
@@ -190,9 +215,9 @@ export function CockpitModals({
           {modal === "wind" && (
             <div className="space-y-3.5">
               <p className="font-light text-white">
-                Injecte un événement météo synthétique (`wind_override`) dans le
-                moteur M8/M11, recalcule la faisabilité UAV et l&apos;axe de
-                propagation.
+                Crée une révision de scénario M11 avec un vent synthétique
+                (WIND_VECTOR_CHANGE) et recalcule la décision P4 sous cette révision.
+                Le modèle de propagation du navigateur suit aussi ce vent.
               </p>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -208,7 +233,7 @@ export function CockpitModals({
                     className="font-medium astro-well mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono text-white focus:border-[#E5B84B] focus:outline-none"
                   />
                   <span className="font-light mt-1 block font-mono text-[10px] text-white">
-                    Limite Atlas-Recon-X1: 42 km/h (11.67 m/s)
+                    Limite de vent : {selectedDepot ? `${Math.round(selectedDepot.profile.max_sustained_wind_ms * 3.6)} km/h (${selectedDepot.profile.model})` : "profil du dépôt indisponible"}
                   </span>
                 </div>
                 <div>
@@ -363,7 +388,7 @@ export function CockpitModals({
                 </div>
               )}
 
-              {coveragePlan && <FeasibilityDetails plan={coveragePlan} planWind={planWind} />}
+              {coveragePlan && <FeasibilityDetails plan={coveragePlan} planWind={planWind} planNote={planNote} />}
 
               {launchWindows && (
                 <div className="astro-well rounded-xl p-3">
@@ -467,12 +492,63 @@ export function CockpitModals({
 
           {modal === "diff" && (
             <div className="space-y-3.5">
+              <ScenarioEventControls
+                depotId={selectedDepotId}
+                busy={busy}
+                gust={scenGust}
+                setGust={setScenGust}
+                windLimit={scenWindLimit}
+                setWindLimit={setScenWindLimit}
+                reserve={scenReserve}
+                setReserve={setScenReserve}
+                send={async (event) => {
+                  setBusy(true);
+                  try {
+                    await onScenarioEvent(event);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              />
+              {diffScenarioId && revisions && revisions.length > 0 && (
+                <div className="astro-well space-y-1 rounded-lg p-2 text-xs text-white">
+                  <p className="font-medium">Révisions du scénario ({revisions.length})</p>
+                  <ul className="space-y-0.5 font-mono text-[11px]">
+                    {revisions.map((r) => (
+                      <li key={r.revision_id}>
+                        {r.sequence} · {r.triggering_event_id ?? "base M0"} · {formatDateTimeUtc(r.generated_at)} · recalculés {r.recalculated_outputs.length} · repris {r.carried_over_outputs.length}
+                      </li>
+                    ))}
+                  </ul>
+                  <button
+                    type="button"
+                    className="astro-well astro-hover rounded px-2 py-0.5"
+                    onClick={async () => {
+                      try {
+                        const res = await DroneApi.replayScenario(diffScenarioId);
+                        setReplay({
+                          rev: diffRevision ?? "",
+                          text: res.equivalent
+                            ? `Rejeu : ${res.revisions} révisions recalculées depuis la base M0, identiques`
+                            : `Rejeu : écart à partir de ${res.first_mismatch_revision}`,
+                        });
+                      } catch (error) {
+                        setReplay({ rev: diffRevision ?? "", text: error instanceof Error ? error.message : "Rejeu indisponible" });
+                      }
+                    }}
+                  >
+                    Rejouer et vérifier
+                  </button>
+                  {replay && replay.rev === diffRevision && <p>{replay.text}</p>}
+                </div>
+              )}
               {scenarioDiff ? (
                 <div className="max-h-[65vh] space-y-3 overflow-auto text-xs text-white">
-                  <p>Scénario simulé {scenarioDiff.scenario_id}</p>
-                  <p>{scenarioDiff.before_revision_id} → {scenarioDiff.after_revision_id}</p>
+                  <p>Scénario simulé {scenarioDiff.scenario_id} • événements SYNTHÉTIQUES</p>
+                  <p>Révision {scenarioDiff.before_revision_id} → {scenarioDiff.after_revision_id}</p>
+                  <p className="text-white/70">{Object.entries(scenarioDiff.summary).map(([k, v]) => `${k.replaceAll("_", " ")} : ${v}`).join(" • ")}</p>
                   <ul>{scenarioDiff.events_between.map(event => (
-                    <li key={event.event_id}>{event.event_type} · {formatDateTimeUtc(event.effective_at)} · {event.event_id}</li>
+                    <li key={event.event_id} title={event.event_type}>{m11EventLabel(event.event_type)} · {formatDateTimeUtc(event.effective_at)} · {event.event_id}</li>
                   ))}</ul>
                   {scenarioDiff.outputs.map(output => {
                     const fields = [...new Set(["status", "decision", ...output.changed_fields])].filter(field =>
@@ -487,6 +563,7 @@ export function CockpitModals({
                       </div>)}</dl>
                     </div>;
                   })}
+                  <p className="text-white/70">{scenarioDiff.disclaimer}</p>
                 </div>
               ) : <p className="text-xs text-white">Comparaison de révisions indisponible</p>}
 
@@ -514,9 +591,11 @@ const fmtMin = (s: number | null | undefined) =>
 function FeasibilityDetails({
   plan,
   planWind,
+  planNote,
 }: {
   plan: DroneCoveragePlanResult;
   planWind: DroneWeatherSample | null;
+  planNote?: string | null;
 }) {
   const f = plan.feasibility;
   const d = f.durations;
@@ -543,7 +622,7 @@ function FeasibilityDetails({
       <div>
         {P4_STATUS_LABELS[f.status]}
         {f.stage === "preliminary" ? " • pré-sélection seulement, pas de route finale" : ""}
-        {f.generated_at ? ` • calculée pour ${formatDateTimeUtc(f.generated_at)} (heure des données M0)` : ""}
+        {f.generated_at ? ` • calculée pour ${formatDateTimeUtc(f.generated_at)} (${planNote ?? "heure des données M0"})` : ""}
       </div>
       {f.reason_codes.length > 0 && (
         <div>Motifs : {f.reason_codes.map(p4ReasonLabel).join(" • ")}</div>
@@ -648,4 +727,67 @@ function revisionValue(value: unknown): string | null {
     return value.length ? value.map(p4ReasonLabel).join(" · ") : null;
   }
   return null;
+}
+
+type ScenarioEvent = { event_type: string; payload: Record<string, unknown> };
+
+/** Audit 4E: SYNTHETIC M11 events whose effect on the P4 decision is computed by the drone API. */
+function ScenarioEventControls({
+  depotId, busy, gust, setGust, windLimit, setWindLimit, reserve, setReserve, send,
+}: {
+  depotId: string;
+  busy: boolean;
+  gust: number;
+  setGust: (v: number) => void;
+  windLimit: number;
+  setWindLimit: (v: number) => void;
+  reserve: number;
+  setReserve: (v: number) => void;
+  send: (event: ScenarioEvent) => Promise<void>;
+}) {
+  const row = (label: string, value: number, set: (v: number) => void, max: number, event: ScenarioEvent) => (
+    <div className="flex flex-wrap items-center gap-2">
+      <label className="flex items-center gap-2">
+        {label}
+        <input
+          type="number"
+          min={0}
+          max={max}
+          value={value}
+          onChange={(e) => set(Number(e.target.value))}
+          className="astro-well w-16 rounded px-1.5 py-0.5 font-mono text-white"
+        />
+      </label>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => void send(event)}
+        className="astro-well astro-hover rounded px-2 py-0.5 disabled:opacity-50"
+      >
+        Envoyer
+      </button>
+    </div>
+  );
+  return (
+    <div className="astro-well space-y-2 rounded-lg p-2 text-xs text-white">
+      <p className="font-light">
+        Événements SYNTHÉTIQUES : chaque envoi crée une révision du scénario de l&apos;emprise et
+        recalcule la décision P4 sous cette révision (dépôt {depotId}). Vent : flèche de la carte ;
+        point chaud : bouton du panneau.
+      </p>
+      {row("Rafales (km/h)", gust, setGust, 540, { event_type: "GUST_CHANGE", payload: { gust_ms: gust / 3.6 } })}
+      {row("Limite de vent du dépôt (km/h)", windLimit, setWindLimit, 360, {
+        event_type: "DEPOT_WIND_LIMIT_CHANGE",
+        payload: { depot_id: depotId, max_sustained_wind_ms: windLimit / 3.6 },
+      })}
+      {row("Réserve retour du dépôt (%)", reserve, setReserve, 99, {
+        event_type: "DEPOT_OPERATIONAL_LIMIT_CHANGE",
+        payload: { depot_id: depotId, return_reserve_fraction: reserve / 100 },
+      })}
+      <p className="text-white/70">
+        Changement d&apos;emprise (INCIDENT_FOOTPRINT_CHANGE) : pas de contrôle, le cockpit n&apos;a pas
+        d&apos;outil de dessin de géométrie.
+      </p>
+    </div>
+  );
 }
