@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import datetime
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from pathlib import Path
 
 import pyarrow.parquet as pq
@@ -21,6 +21,14 @@ from app.core.units import kmh_to_ms, min_to_s
 from .verify_m0 import DEFAULT_BUNDLE, EXPECTED_MANIFEST_SHA256, ROOT
 
 SYNTHETIC_INCIDENTS = ROOT / "data/synthetic/incident_polygons.geojson"
+
+# Columns served as M0 stored them. ``as_of``, ``generated_at`` and ``model_version`` are the same on
+# every row and come from the manifest instead.
+DETECTION_COLUMNS = ["id", "lat", "lon", "acquired_at", "frp_mw", "confidence_raw", "confidence_level",
+                     "satellite", "sensor", "daynight", "scan_m", "track_m", "synthetic", "scenario_id",
+                     "revision", "source", "provenance", "quality_flags", "raw"]
+EVENT_COLUMNS = ["id", "title", "categories", "sources", "closed", "scenario_id", "revision", "source",
+                 "provenance", "quality_flags"]
 
 
 def _parse_ts(s: str) -> datetime:
@@ -69,6 +77,75 @@ class Baseline:
 
     def zones(self) -> dict:
         return json.loads((self.bundle / "zones.geojson").read_text(encoding="utf-8"))
+
+    @cached_property
+    def detections(self) -> list[dict]:
+        """The FIRMS detections as M0 stored them, newest first (ties by id). Unknown values stay None."""
+        rows = pq.read_table(self.bundle / "detections.parquet", columns=DETECTION_COLUMNS).to_pylist()
+        rows.sort(key=lambda r: r["id"])
+        rows.sort(key=lambda r: r["acquired_at"], reverse=True)
+        return rows
+
+    @cached_property
+    def detections_by_id(self) -> dict[str, dict]:
+        return {r["id"]: r for r in self.detections}
+
+    @cached_property
+    def events(self) -> list[dict]:
+        """The EONET events with their geometries (``event_geometries.geojson``), newest first.
+
+        ``latest_valid_at`` is the latest ``valid_at`` of the event's geometries, or None."""
+        rows = pq.read_table(self.bundle / "events.parquet", columns=EVENT_COLUMNS).to_pylist()
+        fc = json.loads((self.bundle / "event_geometries.geojson").read_text(encoding="utf-8"))
+        geoms: dict[str, list[dict]] = {}
+        for f in fc["features"]:
+            p = f.get("properties") or {}
+            valid_at = p.get("valid_at")
+            geoms.setdefault(p.get("event_id"), []).append({
+                "geometry": f["geometry"], "geometry_index": p.get("geometry_index"),
+                "valid_at": _parse_ts(valid_at) if valid_at else None,
+                "quality_flags": p.get("quality_flags") or []})
+        for r in rows:
+            g = sorted(geoms.get(r["id"], []), key=lambda x: x["geometry_index"] or 0)
+            r["geometries"] = g
+            r["latest_valid_at"] = max((x["valid_at"] for x in g if x["valid_at"]), default=None)
+        rows.sort(key=lambda r: r["id"])
+        rows.sort(key=lambda r: r["latest_valid_at"].timestamp() if r["latest_valid_at"] else float("-inf"),
+                  reverse=True)
+        return rows
+
+    @cached_property
+    def quality_report(self) -> dict:
+        return json.loads((self.bundle / "quality_report.json").read_text(encoding="utf-8"))
+
+    def quarantine_records(self, collection: str, kind: str) -> list[dict]:
+        """Records M0 set aside for one collection: ``duplicates`` or ``rejected`` (with reasons)."""
+        path = self.bundle / "quarantine" / f"{collection}_{kind}.jsonl"
+        if not path.exists():
+            return []
+        return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+    @cached_property
+    def quarantine_counts(self) -> dict[str, dict[str, int]]:
+        out: dict[str, dict[str, int]] = {}
+        for p in sorted((self.bundle / "quarantine").glob("*.jsonl")):
+            collection, _, kind = p.stem.rpartition("_")
+            out.setdefault(collection, {})[kind] = sum(
+                1 for line in p.read_text(encoding="utf-8").splitlines() if line.strip())
+        return out
+
+    @cached_property
+    def artifact_check(self) -> dict:
+        """Hash every artifact the manifest lists and compare with the manifest (read-only, once)."""
+        expected = self.manifest.get("output_sha256") or {}
+        missing, mismatched = [], []
+        for name, sha in sorted(expected.items()):
+            p = self.bundle / name
+            if not p.is_file():
+                missing.append(name)
+            elif hashlib.sha256(p.read_bytes()).hexdigest() != sha:
+                mismatched.append(name)
+        return {"checked": len(expected), "missing": missing, "mismatched": mismatched}
 
 
 @lru_cache(maxsize=4)

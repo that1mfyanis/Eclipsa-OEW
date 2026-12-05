@@ -1,10 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import {
-  BellRing,
-  CheckCircle2,
   Crosshair,
   Flame,
   Fuel,
@@ -21,7 +19,6 @@ import {
   Marker,
   Polygon,
   Polyline,
-  Popup,
   ScaleControl,
   TileLayer,
   Tooltip,
@@ -32,11 +29,14 @@ import {
   type FuelClass,
   type ZoneThreatEstimate,
 } from "@/lib/fireSpreadModel";
-import { compassDirection, formatFlightDuration } from "@/lib/utils";
+import { compassDirection, formatCoord, formatFlightDuration } from "@/lib/utils";
 import type { CockpitCopy } from "@/lib/i18n";
-import type { DroneDepot, DroneRouteSegment } from "@/services/droneApi";
+import {
+  baselineFlagLabel,
+  type DroneDepot,
+  type DroneRouteSegment,
+} from "@/services/droneApi";
 import type { LatLon } from "@/types/wildfire";
-import type { PlaceNotificationState } from "./CockpitIntelDesktop";
 
 export interface CockpitLayerState {
   detections: boolean;
@@ -53,14 +53,32 @@ export interface CockpitHotspot {
   id: string;
   lat: number;
   lon: number;
-  frpMw: number;
+  /** null when the source has no valid FRP: M0 keeps it unknown. */
+  frpMw: number | null;
+  /** Acquisition time as display text (UTC). */
   time: string;
+  /** Set for M0 detections (null when unknown); absent for hotspots injected in the cockpit. */
+  confidence?: string | null;
+  satellite?: string | null;
+  qualityFlags?: string[];
+  synthetic?: boolean;
+  /** Where the record comes from (file and row, or the cockpit injection). */
+  sourceLabel?: string;
+}
+
+export interface CockpitIncidentFootprint {
+  id: string;
+  /** Outer ring of each polygon part, [lat, lon]. */
+  rings: LatLon[][];
+  tooltip: string[];
 }
 
 export interface CockpitZone {
   id: string;
   name: string;
   critical: boolean;
+  /** Organizer criticality, as shown. */
+  criticalityLabel: string;
   category: string;
   exposureNote: string;
   polygon: LatLon[];
@@ -80,6 +98,8 @@ export interface CockpitMapProps {
   forecast6h: LatLon[];
   timelineHoursOffset: number; // 0..6 hours from 12:00
   hotspots: CockpitHotspot[];
+  /** M0 detections in the map's box: null when unavailable, undefined while loading. */
+  hotspotTotal?: number | null;
   zones: CockpitZone[];
   zoneThreats: Record<string, ZoneThreatEstimate>;
   hoveredZoneId: string | null;
@@ -123,8 +143,10 @@ export interface CockpitMapProps {
   baseMap: "satellite" | "dark" | "osm";
   onChangeBaseMap: (mode: "satellite" | "dark" | "osm") => void;
   onSelectDepot: (depotId: string) => void;
-  placeNotifications?: Record<string, PlaceNotificationState>;
-  onResendPlaceAlert?: (zoneId: string, zoneName: string) => void;
+  /** Audit 4B: P2/P3's threat to each zone, as one line of text. */
+  zoneP3Status?: Record<string, string>;
+  /** Audit 4B: estimated incident footprints held by P3 (P1 output), drawn in the footprint layer. */
+  incidentFootprints?: CockpitIncidentFootprint[];
   flightElapsedSec?: number;
   totalFlightSec?: number;
 }
@@ -262,6 +284,7 @@ export default function CockpitMapCanvas({
   forecast6h,
   timelineHoursOffset,
   hotspots,
+  hotspotTotal,
   zones,
   zoneThreats,
   hoveredZoneId,
@@ -293,8 +316,8 @@ export default function CockpitMapCanvas({
   baseMap,
   onChangeBaseMap,
   onSelectDepot,
-  placeNotifications,
-  onResendPlaceAlert,
+  zoneP3Status,
+  incidentFootprints,
   flightElapsedSec,
   totalFlightSec,
 }: CockpitMapProps) {
@@ -392,6 +415,59 @@ export default function CockpitMapCanvas({
     center[1] - 0.05,
   ];
 
+  // Memoized: a few hundred markers must not be rebuilt on every clock or telemetry tick.
+  const hotspotMarkers = useMemo(
+    () =>
+      hotspots.map((hs) => {
+        const strong = hs.frpMw !== null && hs.frpMw >= 80;
+        const observedFields =
+          hs.confidence !== undefined || hs.satellite !== undefined;
+        return (
+          <CircleMarker
+            key={hs.id}
+            center={[hs.lat, hs.lon]}
+            radius={strong ? 5.5 : 4}
+            pathOptions={{
+              color: hs.synthetic ? "#E879F9" : "#FEF08A",
+              weight: 1,
+              dashArray: hs.synthetic ? "2 2" : undefined,
+              // Grey when the FRP is unknown: an unknown value is not drawn as a weak fire.
+              fillColor:
+                hs.frpMw === null ? "#94A3B8" : strong ? "#F97316" : "#FACC15",
+              fillOpacity: 0.92,
+            }}
+          >
+            <Tooltip direction="top" className="forestguard-tooltip">
+              <div className="font-mono text-[10px]">
+                <div className="font-semibold text-[#F59E0B]">{hs.id}</div>
+                {hs.synthetic && <div className="text-[#E879F9]">SYNTHÉTIQUE</div>}
+                <div>
+                  FRP : {hs.frpMw !== null ? `${hs.frpMw.toFixed(1)} MW` : "inconnue"} •{" "}
+                  {hs.time}
+                </div>
+                {observedFields && (
+                  <div>
+                    Confiance : {hs.confidence ?? "inconnue"} •{" "}
+                    {hs.satellite ?? "satellite inconnu"}
+                  </div>
+                )}
+                <div>{formatCoord(hs.lat, hs.lon)}</div>
+                {hs.qualityFlags && hs.qualityFlags.length > 0 && (
+                  <div className="text-[#FCA5A5]">
+                    Qualité : {hs.qualityFlags.map(baselineFlagLabel).join(" • ")}
+                  </div>
+                )}
+                {hs.sourceLabel && (
+                  <div className="text-white/60">{hs.sourceLabel}</div>
+                )}
+              </div>
+            </Tooltip>
+          </CircleMarker>
+        );
+      }),
+    [hotspots]
+  );
+
   return (
     <div className="astro-map-frame relative h-full min-h-[430px] w-full overflow-hidden rounded-xl">
       {/* Subtle Astronomical Observatory Corner Reticles */}
@@ -488,45 +564,6 @@ export default function CockpitMapCanvas({
             </button>
           )}
         </div>
-
-        {/* Direct On-Map Endangered Place Signal Controls */}
-        {onResendPlaceAlert &&
-          zones
-            .filter((z) => {
-              const th = zoneThreats[z.id];
-              return (
-                z.critical ||
-                th?.criticality === "CRITIQUE" ||
-                th?.criticality === "MENACÉE"
-              );
-            })
-            .map((z) => {
-              const notif = placeNotifications?.[z.id];
-              return (
-                <div
-                  key={`map-alert-${z.id}`}
-                  onMouseDown={(e) => e.stopPropagation()}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  className="astro-glass-elevated pointer-events-auto flex items-center gap-2 rounded-lg border border-[#EF4444]/40 px-2.5 py-1.5 font-mono text-[10px] text-white"
-                >
-                  <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#EF4444]" />
-                  <span className="font-semibold text-white">{z.name}</span>
-                  <span className="inline-flex items-center gap-1 font-medium text-[#4ADE80]">
-                    <CheckCircle2 className="h-3 w-3 shrink-0" />
-                    Notifié ×{notif?.count ?? 1}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onResendPlaceAlert(z.id, z.name)}
-                    title={`Relancer l'alerte pour ${z.name}`}
-                    className="inline-flex items-center gap-1 rounded-md bg-[#EF4444] px-2 py-0.5 text-[9px] font-bold text-white shadow-[0_2px_8px_rgba(239,68,68,0.45)] transition hover:bg-[#DC2626] active:scale-95"
-                  >
-                    <BellRing className="h-2.5 w-2.5" />
-                    <span>Signaler</span>
-                  </button>
-                </div>
-              );
-            })}
 
         {/* Inline On-Map Rotatable Wind Arrow, Topo & Conditions HUD (No Modal Popup) */}
         {layers.wind && windEditorOpen && (
@@ -1174,17 +1211,20 @@ export default function CockpitMapCanvas({
                   </span>
                   <span
                     className={`rounded px-1.5 py-0.5 text-[9px] font-semibold ${
-                      threat?.criticality === "CRITIQUE"
-                        ? "bg-[#EF4444]/25 text-[#FCA5A5]"
-                        : threat?.criticality === "MENACÉE"
-                          ? "bg-[#F59E0B]/25 text-[#FCD34D]"
-                          : "bg-[#38BDF8]/20 text-[#7DD3FC]"
+                      z.critical ? "bg-[#EF4444]/25 text-[#FCA5A5]" : "bg-[#F59E0B]/20 text-[#FCD34D]"
                     }`}
+                    title="Criticité de la zone (données organisateur)"
                   >
-                    {threat?.criticality ?? (z.critical ? "CRITIQUE" : "SURVEILLÉE")}
+                    {z.criticalityLabel}
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-1 pt-1 text-[9px] tabular-nums">
+                <div className="pt-0.5 text-[9px] text-white">
+                  {zoneP3Status?.[z.id] ?? "Menace P2/P3 : non disponible"}
+                </div>
+                <div className="text-[8px] font-light text-white/70">
+                  Estimation navigateur (périmètre constant, non observé) :
+                </div>
+                <div className="grid grid-cols-2 gap-1 text-[9px] tabular-nums">
                   <span>
                     ETI:{" "}
                     <strong className="text-[#F6D583]">
@@ -1253,35 +1293,6 @@ export default function CockpitMapCanvas({
                   <Tooltip direction="top" className="forestguard-tooltip">
                     {tooltipBody}
                   </Tooltip>
-                  {(z.critical ||
-                    threat?.criticality === "CRITIQUE" ||
-                    threat?.criticality === "MENACÉE") &&
-                    onResendPlaceAlert && (
-                      <Popup className="forestguard-popup">
-                        <div className="min-w-[205px] space-y-2 font-mono text-[10px] text-white">
-                          <div className="font-semibold text-[#F6D583]">
-                            {z.name}
-                          </div>
-                          <div className="flex items-center gap-1 text-[#4ADE80]">
-                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                            <span>
-                              Notifié ×{placeNotifications?.[z.id]?.count ?? 1}
-                              {placeNotifications?.[z.id]?.lastSentAt
-                                ? ` • ${placeNotifications[z.id].lastSentAt}`
-                                : ""}
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => onResendPlaceAlert(z.id, z.name)}
-                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-[#EF4444] px-2.5 py-1.5 text-[10px] font-bold text-white hover:bg-[#DC2626]"
-                          >
-                            <BellRing className="h-3 w-3" />
-                            <span>Signaler encore</span>
-                          </button>
-                        </div>
-                      </Popup>
-                    )}
                 </Marker>
               </React.Fragment>
             );
@@ -1371,6 +1382,34 @@ export default function CockpitMapCanvas({
           </>
         )}
 
+        {/* 3b. Estimated incident footprints held by P3 (P1 output; not verified perimeters) */}
+        {layers.footprint &&
+          (incidentFootprints ?? []).map((f) =>
+            f.rings.map((ring, idx) => (
+              <Polygon
+                key={`p3-fp-${f.id}-${idx}`}
+                positions={ring}
+                pathOptions={{
+                  color: "#FB923C",
+                  weight: 2,
+                  dashArray: "6 4",
+                  fillColor: "#F97316",
+                  fillOpacity: 0.16,
+                }}
+              >
+                <Tooltip sticky className="forestguard-tooltip">
+                  <div className="min-w-[220px] space-y-0.5 font-mono text-[10px]">
+                    {f.tooltip.map((line, i) => (
+                      <div key={i} className={i === 0 ? "font-semibold text-[#F6D583]" : "text-white"}>
+                        {line}
+                      </div>
+                    ))}
+                  </div>
+                </Tooltip>
+              </Polygon>
+            ))
+          )}
+
         {/* 4. Scanned UAV Coverage Swath Overlay */}
         {layers.coverage &&
           coveredRings.map((ring, idx) => (
@@ -1387,29 +1426,7 @@ export default function CockpitMapCanvas({
           ))}
 
         {/* 5. Satellite Hotspots */}
-        {layers.detections &&
-          hotspots.map((hs) => (
-            <CircleMarker
-              key={hs.id}
-              center={[hs.lat, hs.lon]}
-              radius={hs.frpMw >= 80 ? 5.5 : 4}
-              pathOptions={{
-                color: "#FEF08A",
-                weight: 1,
-                fillColor: hs.frpMw >= 80 ? "#F97316" : "#FACC15",
-                fillOpacity: 0.92,
-              }}
-            >
-              <Tooltip direction="top" className="forestguard-tooltip">
-                <div className="font-mono text-[10px]">
-                  <div className="font-semibold text-[#F59E0B]">{hs.id}</div>
-                  <div>
-                    FRP: {hs.frpMw.toFixed(1)} MW • {hs.time}
-                  </div>
-                </div>
-              </Tooltip>
-            </CircleMarker>
-          ))}
+        {layers.detections && hotspotMarkers}
 
         {/* 6. UAV Depots */}
         {layers.depots &&
@@ -1436,6 +1453,17 @@ export default function CockpitMapCanvas({
                     {(d.profile.max_sustained_wind_ms * 3.6).toFixed(0)} km/h •
                     RTB Reserve:{" "}
                     {Math.round(d.profile.return_reserve_fraction * 100)}%
+                  </div>
+                  {/* Audit 4C: the launch state is unknown in the organizer file; say so. */}
+                  <div className="font-light font-mono text-[10px] text-white">
+                    Disponibilité :{" "}
+                    {d.available === null ? "inconnue" : d.available ? "oui" : "non"} • Batterie :{" "}
+                    {d.battery_pct === null ? "inconnue" : `${d.battery_pct} %`}
+                  </div>
+                  <div className="font-light text-[10px] text-white/80">
+                    {droneBackendOnline
+                      ? "Fichier dépôt de la base M0 (API drone)"
+                      : "API drone hors ligne : copie locale du fichier dépôt"}
                   </div>
                 </div>
               </Tooltip>
@@ -1508,6 +1536,10 @@ export default function CockpitMapCanvas({
           <span>{copy.legendEstimated}</span>
         </div>
         <div className="flex items-center gap-1.5">
+          <span className="h-0.5 w-3.5 border-t-2 border-dashed border-[#FB923C]" />
+          <span>{copy.legendIncidentFootprints}</span>
+        </div>
+        <div className="flex items-center gap-1.5">
           <span className="h-0.5 w-3.5 border-t-2 border-dashed border-[#22D3EE]" />
           <span>{copy.legendForecasts}</span>
         </div>
@@ -1521,7 +1553,20 @@ export default function CockpitMapCanvas({
         </div>
         <div className="flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full bg-[#F59E0B] shadow-[0_0_6px_#F59E0B]" />
-          <span>{copy.legendHotspots}</span>
+          <span>
+            {copy.legendHotspots}
+            {hotspotTotal === null
+              ? ` · ${copy.legendHotspotsUnavailable}`
+              : hotspotTotal !== undefined
+                ? ` · ${copy.legendHotspotsShown
+                    .replace("{shown}", String(hotspots.filter((h) => !h.synthetic).length))
+                    .replace("{total}", String(hotspotTotal))}`
+                : ""}
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-[#94A3B8]" />
+          <span>{copy.legendFrpUnknown}</span>
         </div>
         <div className="flex items-center gap-1.5">
           <svg

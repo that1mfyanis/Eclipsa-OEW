@@ -19,10 +19,15 @@ export interface CockpitCopy {
   };
   legendTitle: string;
   legendEstimated: string;
+  legendIncidentFootprints: string;
   legendForecasts: string;
   legendZones: string;
   legendDronePath: string;
   legendHotspots: string;
+  /** "{shown}" and "{total}" are replaced: M0 detections drawn / in the map's box. */
+  legendHotspotsShown: string;
+  legendHotspotsUnavailable: string;
+  legendFrpUnknown: string;
   actions: {
     injectHotspot: string;
     changeWind: string;
@@ -79,11 +84,15 @@ export const UI_COPY: Record<UILang, CockpitCopy> = {
       coverage: "Couverture",
     },
     legendTitle: "Légende",
-    legendEstimated: "Empreinte estimée",
+    legendEstimated: "Périmètre KAB-0412 (constant, non observé)",
+    legendIncidentFootprints: "Emprises estimées P1 (P3, non vérifiées)",
     legendForecasts: "Prévisions (+1h, +3h, +6h)",
     legendZones: "Zones protégées",
     legendDronePath: "Trajet drone",
     legendHotspots: "Points chauds",
+    legendHotspotsShown: "{shown} plus récentes sur {total} (base M0)",
+    legendHotspotsUnavailable: "indisponibles",
+    legendFrpUnknown: "FRP inconnue",
     actions: {
       injectHotspot: "Injecter un point chaud",
       changeWind: "Changer le vent",
@@ -140,11 +149,15 @@ export const UI_COPY: Record<UILang, CockpitCopy> = {
       coverage: "التغطية",
     },
     legendTitle: "المفتاح",
-    legendEstimated: "النطاق المقدّر",
+    legendEstimated: "محيط KAB-0412 (ثابت، غير مرصود)",
+    legendIncidentFootprints: "نطاقات P1 المقدّرة (P3، غير مؤكدة)",
     legendForecasts: "التوقعات (+1س، +3س، +6س)",
     legendZones: "مناطق محمية",
     legendDronePath: "مسار الطائرة",
     legendHotspots: "بؤر حرارية",
+    legendHotspotsShown: "أحدث {shown} من أصل {total} (قاعدة M0)",
+    legendHotspotsUnavailable: "غير متاحة",
+    legendFrpUnknown: "FRP غير معروفة",
     actions: {
       injectHotspot: "إضافة بؤرة حرارية",
       changeWind: "تعديل الرياح",
@@ -201,11 +214,15 @@ export const UI_COPY: Record<UILang, CockpitCopy> = {
       coverage: "Coverage",
     },
     legendTitle: "Legend",
-    legendEstimated: "Estimated footprint",
+    legendEstimated: "KAB-0412 perimeter (constant, not observed)",
+    legendIncidentFootprints: "P1 estimated footprints (P3, unverified)",
     legendForecasts: "Forecasts (+1h, +3h, +6h)",
     legendZones: "Protected zones",
     legendDronePath: "Drone path",
     legendHotspots: "Hotspots",
+    legendHotspotsShown: "{shown} newest of {total} (M0 baseline)",
+    legendHotspotsUnavailable: "unavailable",
+    legendFrpUnknown: "Unknown FRP",
     actions: {
       injectHotspot: "Inject hotspot",
       changeWind: "Change wind",

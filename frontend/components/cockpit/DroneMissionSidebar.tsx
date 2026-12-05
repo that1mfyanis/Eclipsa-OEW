@@ -16,8 +16,17 @@ import {
   Scan,
 } from "lucide-react";
 import type { CockpitCopy } from "@/lib/i18n";
-import { cn, formatFlightDuration } from "@/lib/utils";
-import type { DroneTelemetrySnapshot } from "@/services/droneApi";
+import { cn, formatDateTimeUtc, formatFlightDuration } from "@/lib/utils";
+import {
+  P4_DECISION_LABELS,
+  P4_STATUS_LABELS,
+  p4ReasonLabel,
+  p4WindLine,
+  type DroneDecision,
+  type DroneFeasibilityView,
+  type DroneTelemetrySnapshot,
+  type DroneWeatherSample,
+} from "@/services/droneApi";
 import type { LatLon } from "@/types/wildfire";
 import { CameraStreamPanel } from "./CameraStreamPanel";
 
@@ -33,20 +42,35 @@ interface DroneMissionSidebarProps {
   open: boolean;
   onToggleOpen: () => void;
   missionId: string | null;
-  missionDecision: string;
+  missionDecision: DroneDecision | null;
   missionPhase: MissionPhase;
   isPlaying: boolean;
   onTogglePlay: () => void;
   onReturnToBase: () => void;
   onResetMission: () => void;
   displayCoveragePct: number;
-  displayReturnBatteryPct: number;
+  displayReturnBatteryPct: number | null;
   scannedAreaHa: number | null;
   telemetry: DroneTelemetrySnapshot | null;
   dronePosition: LatLon | null;
   batteryRemainingMin: number | null;
+  /** True when the battery figures come from telemetry, false when from the P4 plan. */
+  batteryInFlight: boolean;
   flightElapsedSec: number;
   totalFlightSec: number;
+  feasibility: DroneFeasibilityView | null;
+  planWind: DroneWeatherSample | null;
+  droneBackendOnline: boolean;
+  droneModel: string | null;
+  onOpenFeasibility: () => void;
+}
+
+/** Button and chip colours for a P4 decision; grey when there is none. */
+function decisionTone(decision: DroneDecision | null): string {
+  if (decision === "SIMULATED_GO") return "border border-[#22C55E]/45 bg-[#22C55E]/25 text-[#4ADE80]";
+  if (decision === "SIMULATED_NO_GO") return "border border-[#EF4444]/45 bg-[#EF4444]/25 text-[#FCA5A5]";
+  if (decision === "SIMULATED_UNDETERMINED") return "border border-[#F59E0B]/45 bg-[#F59E0B]/25 text-[#FCD34D]";
+  return "border border-white/25 bg-white/10 text-white";
 }
 
 export function DroneMissionSidebar({
@@ -66,9 +90,19 @@ export function DroneMissionSidebar({
   telemetry,
   dronePosition,
   batteryRemainingMin,
+  batteryInFlight,
   flightElapsedSec,
   totalFlightSec,
+  feasibility,
+  planWind,
+  droneBackendOnline,
+  droneModel,
+  onOpenFeasibility,
 }: DroneMissionSidebarProps) {
+  const modelLabel = (droneModel ?? "UAV").toUpperCase();
+  const decisionLabel = missionDecision ? P4_DECISION_LABELS[missionDecision] : "Décision indisponible";
+  const batteryLow = displayReturnBatteryPct !== null && displayReturnBatteryPct < 20;
+  const windLine = p4WindLine(feasibility, planWind);
   const speedKmh = telemetry ? Math.round(telemetry.speed_ms * 3.6) : 65;
   const altM = telemetry?.altitude_amsl_m
     ? Math.round(telemetry.altitude_amsl_m)
@@ -98,17 +132,18 @@ export function DroneMissionSidebar({
             )}
           />
           <span className="font-mono text-[10px] font-semibold tracking-wider text-[#F6D583] lg:rotate-180 lg:[writing-mode:vertical-rl]">
-            ATLAS-X1
+            {modelLabel}
           </span>
         </div>
 
         <span
+          title={decisionLabel}
           className={cn(
             "font-mono text-[10px] font-semibold tabular-nums",
-            displayReturnBatteryPct >= 20 ? "text-[#F6D583]" : "text-[#FCA5A5]"
+            batteryLow ? "text-[#FCA5A5]" : "text-[#F6D583]"
           )}
         >
-          {displayReturnBatteryPct}%
+          {displayReturnBatteryPct !== null ? `${displayReturnBatteryPct}%` : "—"}
         </span>
       </div>
     );
@@ -152,7 +187,7 @@ export function DroneMissionSidebar({
         <div className="relative h-28 w-full overflow-hidden rounded-lg bg-[radial-gradient(ellipse_at_center,rgba(229,184,75,0.16)_0%,rgba(8,13,27,0.85)_65%,rgba(5,8,20,0.95)_100%)]">
           <Image
             src="/images/drone.png"
-            alt="Atlas-Recon-X1 UAV"
+            alt={`${droneModel ?? "UAV"} (illustration)`}
             fill
             sizes="280px"
             className="object-contain object-center p-2 drop-shadow-[0_8px_16px_rgba(0,0,0,0.75)]"
@@ -166,16 +201,15 @@ export function DroneMissionSidebar({
                 isPlaying ? "bg-[#22C55E]" : "bg-[#E5B84B]"
               )}
             />
-            ATLAS-RECON-X1
+            {modelLabel}
           </div>
           <button
             type="button"
             onClick={onTogglePlay}
+            title={`Décision P4 : ${decisionLabel}`}
             className={cn(
               "absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-mono text-[10px] font-semibold backdrop-blur-md transition-colors",
-              missionDecision === "SIMULATED_GO"
-                ? "border border-[#22C55E]/45 bg-[#22C55E]/25 text-[#4ADE80]"
-                : "border border-[#EF4444]/45 bg-[#EF4444]/25 text-[#FCA5A5]"
+              decisionTone(missionDecision)
             )}
           >
             {isPlaying ? (
@@ -183,11 +217,48 @@ export function DroneMissionSidebar({
             ) : (
               <Play className="h-3 w-3" />
             )}
-            <span>
-              {missionDecision === "SIMULATED_GO" ? "GO (simulé)" : "NO GO"}
-            </span>
+            <span>{decisionLabel}</span>
           </button>
         </div>
+      </div>
+
+      {/* Audit 4C: the P4 (M8) result behind the button: status, reasons, the wind and time it used */}
+      <div className="astro-well rounded-xl p-2.5 text-[11px] leading-snug">
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-[10px] font-light uppercase tracking-wider text-white">
+            Faisabilité P4
+          </span>
+          <button
+            type="button"
+            onClick={onOpenFeasibility}
+            className="font-mono text-[10px] text-[#F6D583] hover:underline"
+          >
+            Détails et entrées
+          </button>
+        </div>
+        {feasibility ? (
+          <div className="mt-1 space-y-0.5 text-white">
+            <div className="font-medium">
+              {P4_STATUS_LABELS[feasibility.status]}
+              {feasibility.stage === "preliminary" ? " (pré-sélection seulement)" : ""}
+            </div>
+            {feasibility.reason_codes.length > 0 && (
+              <div className="font-light">
+                {feasibility.reason_codes.map(p4ReasonLabel).join(" • ")}
+              </div>
+            )}
+            {windLine && <div className="font-light">Vent utilisé : {windLine}</div>}
+            {feasibility.generated_at && (
+              <div className="font-light text-white/80">
+                Calculée pour {formatDateTimeUtc(feasibility.generated_at)} (heure des données M0)
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="mt-1 font-light text-white">
+            {droneBackendOnline ? "Calcul en cours…" : "API drone hors ligne : pas de décision P4"}
+          </div>
+        )}
       </div>
 
       {/* Full-Width Coverage Bar (below drone picture) */}
@@ -214,36 +285,41 @@ export function DroneMissionSidebar({
       {/* Icon-Only Telemetry Grid: Battery / Speed / Position / Scanned Area */}
       <div className="grid grid-cols-2 gap-1.5 font-mono tabular-nums">
         <div
-          title="Batterie"
+          title={
+            batteryInFlight
+              ? "Batterie (télémétrie) • autonomie restante"
+              : "Batterie prévue à l'atterrissage (plan P4) • marge au-delà de la réserve de retour"
+          }
           aria-label="Batterie"
           className="astro-well flex items-center gap-2 rounded-xl px-2.5 py-2"
         >
           <div
             className={cn(
               "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg",
-              displayReturnBatteryPct >= 20
-                ? "bg-[#E5B84B]/14 text-[#F6D583]"
-                : "bg-[#EF4444]/16 text-[#FCA5A5]"
+              batteryLow ? "bg-[#EF4444]/16 text-[#FCA5A5]" : "bg-[#E5B84B]/14 text-[#F6D583]"
             )}
           >
             <Battery className="h-4 w-4" />
           </div>
-          <div className="flex min-w-0 items-baseline gap-1.5">
-            <span
-              className={cn(
-                "text-[14px] font-semibold leading-none",
-                displayReturnBatteryPct >= 20
-                  ? "text-[#F6D583]"
-                  : "text-[#FCA5A5]"
-              )}
-            >
-              {displayReturnBatteryPct}%
-            </span>
-            {batteryRemainingMin !== null && (
-              <span className="text-[11px] font-light leading-none text-white">
-                {batteryRemainingMin}m
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <div className="flex items-baseline gap-1.5">
+              <span
+                className={cn(
+                  "text-[14px] font-semibold leading-none",
+                  batteryLow ? "text-[#FCA5A5]" : "text-[#F6D583]"
+                )}
+              >
+                {displayReturnBatteryPct !== null ? `${displayReturnBatteryPct}%` : "—"}
               </span>
-            )}
+              {batteryRemainingMin !== null && (
+                <span className="text-[11px] font-light leading-none text-white">
+                  {batteryRemainingMin}m
+                </span>
+              )}
+            </div>
+            <span className="text-[8px] font-light leading-none text-white/80">
+              {batteryInFlight ? "en vol" : displayReturnBatteryPct !== null ? "à l'arrivée • marge" : "inconnue"}
+            </span>
           </div>
         </div>
 

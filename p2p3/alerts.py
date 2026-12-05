@@ -22,6 +22,11 @@ from .schemas import (
 
 
 SEVERITY_RANK = {Severity.INFO: 0, Severity.WARNING: 1, Severity.HIGH: 2, Severity.CRITICAL: 3}
+# Each alert with how many unchanged repetitions were suppressed for it, and the last one.
+_ALERT_SELECT = (
+    "SELECT a.*, (SELECT COUNT(*) FROM suppressions s WHERE s.alert_id=a.id) AS suppressed_repetitions, "
+    "(SELECT MAX(s.suppressed_at) FROM suppressions s WHERE s.alert_id=a.id) AS last_suppressed_at FROM alerts a"
+)
 
 
 class AlertEngine:
@@ -321,14 +326,14 @@ class AlertEngine:
         return self.get(alert_id)
 
     def get(self, alert_id: str) -> dict[str, Any]:
-        row = self.database.one("SELECT * FROM alerts WHERE id=?", (alert_id,))
+        row = self.database.one(_ALERT_SELECT + " WHERE a.id=?", (alert_id,))
         if not row:
             raise KeyError(f"Alert not found: {alert_id}")
         return _alert_dict(row)
 
     def list(self, incident_id: str | None = None) -> list[dict[str, Any]]:
         rows = self.database.all(
-            "SELECT * FROM alerts WHERE incident_id=? ORDER BY created_at DESC" if incident_id else "SELECT * FROM alerts ORDER BY created_at DESC",
+            _ALERT_SELECT + " WHERE a.incident_id=? ORDER BY a.created_at DESC" if incident_id else _ALERT_SELECT + " ORDER BY a.created_at DESC",
             (incident_id,) if incident_id else (),
         )
         return [_alert_dict(row) for row in rows]

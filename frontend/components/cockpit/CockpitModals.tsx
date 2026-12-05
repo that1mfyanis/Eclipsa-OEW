@@ -9,11 +9,17 @@ import {
   Wind,
   X,
 } from "lucide-react";
-import { cn, formatFlightDuration } from "@/lib/utils";
-import type {
-  DroneCoveragePlanResult,
-  DroneDepot,
-  LaunchWindowsResponse,
+import { cn, formatDateTimeUtc, formatFlightDuration } from "@/lib/utils";
+import {
+  P4_DECISION_LABELS,
+  P4_STATUS_LABELS,
+  p4InputSourceLabel,
+  p4ReasonLabel,
+  p4WindLine,
+  type DroneCoveragePlanResult,
+  type DroneDepot,
+  type DroneWeatherSample,
+  type LaunchWindowsResponse,
 } from "@/services/droneApi";
 
 export type ActiveCockpitModal =
@@ -32,15 +38,16 @@ interface CockpitModalsProps {
   onApplyWind: (speedKmh: number, fromDeg: number) => Promise<void>;
   depots: DroneDepot[];
   selectedDepotId: string;
-  depotAvailable: boolean;
-  batteryPct: number;
+  depotAvailable: boolean | null;
+  batteryPct: number | null;
   maxGustKmh: number | null;
   coveragePlan: DroneCoveragePlanResult | null;
+  planWind: DroneWeatherSample | null;
   launchWindows: LaunchWindowsResponse | null;
   onUpdateDepotPlan: (params: {
     depotId: string;
-    available: boolean;
-    batteryPct: number;
+    available: boolean | null;
+    batteryPct: number | null;
     maxGustKmh: number | null;
   }) => Promise<void>;
   onCheckLaunchWindows: () => Promise<void>;
@@ -56,7 +63,7 @@ interface CockpitModalsProps {
   currentSnapshot: {
     windSpeedKmh: number;
     windFromDeg: number;
-    batteryPct: number;
+    batteryPct: number | null;
     decision: string;
     coveragePct: number;
     returnBatteryPct: number | null;
@@ -79,6 +86,7 @@ export function CockpitModals({
   batteryPct,
   maxGustKmh,
   coveragePlan,
+  planWind,
   launchWindows,
   onUpdateDepotPlan,
   onCheckLaunchWindows,
@@ -94,12 +102,13 @@ export function CockpitModals({
   const [windDir, setWindDir] = useState(windFromDeg);
 
   const [depotId, setDepotId] = useState(selectedDepotId);
-  const [avail, setAvail] = useState(depotAvailable);
-  const [batt, setBatt] = useState(batteryPct);
+  const [avail, setAvail] = useState<boolean | null>(depotAvailable);
+  const [batt, setBatt] = useState<number | null>(batteryPct);
   const [gustLimit, setGustLimit] = useState<string>(
     maxGustKmh !== null ? String(maxGustKmh) : ""
   );
   const [busy, setBusy] = useState(false);
+  const selectedDepot = depots.find((d) => d.depot_id === depotId) ?? null;
 
   if (!modal) return null;
 
@@ -268,11 +277,12 @@ export function CockpitModals({
           )}
 
           {modal === "depot" && (
-            <div className="space-y-4">
+            <div className="max-h-[70vh] space-y-4 overflow-y-auto pr-1">
+              {/* Audit 4C: launch inputs. Unknown is a real choice: the depot file leaves both empty. */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="font-light block font-mono text-[10px] uppercase tracking-wider text-white">
-                    Dépôt UAV (Atlas-Recon-X1)
+                    Dépôt UAV ({selectedDepot?.profile.model ?? "profil inconnu"})
                   </label>
                   <select
                     value={depotId}
@@ -287,47 +297,60 @@ export function CockpitModals({
                   </select>
                 </div>
 
-                <div className="flex items-end">
-                  <label className="astro-well flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2">
-                    <span className="font-normal text-white">
-                      Dépôt disponible (Override synthétique)
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={avail}
-                      onChange={(e) => setAvail(e.target.checked)}
-                      className="h-4 w-4 accent-[#E5B84B]"
-                    />
+                <div>
+                  <label className="font-light block font-mono text-[10px] uppercase tracking-wider text-white">
+                    Disponibilité du dépôt
                   </label>
+                  <select
+                    value={avail === null ? "unknown" : avail ? "yes" : "no"}
+                    onChange={(e) =>
+                      setAvail(e.target.value === "unknown" ? null : e.target.value === "yes")
+                    }
+                    className="font-medium astro-well mt-1 w-full rounded-lg bg-[#080D1B] px-2.5 py-1.5 font-mono text-white focus:border-[#E5B84B] focus:outline-none"
+                  >
+                    <option value="unknown">Inconnue (fichier dépôt)</option>
+                    <option value="yes">Disponible (valeur simulée)</option>
+                    <option value="no">Indisponible (valeur simulée)</option>
+                  </select>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <div className="flex justify-between text-[11px]">
+                  <label className="flex items-center justify-between text-[11px]">
                     <span className="font-light font-mono uppercase tracking-wider text-white">
-                      Batterie initiale (%)
+                      Batterie initiale
                     </span>
-                    <span className="font-mono font-medium text-[#F6D583]">
-                      {batt}%
+                    <span className="flex items-center gap-1.5 font-mono text-[10px] text-white">
+                      <input
+                        type="checkbox"
+                        checked={batt !== null}
+                        onChange={(e) => setBatt(e.target.checked ? 100 : null)}
+                        className="h-3.5 w-3.5 accent-[#E5B84B]"
+                      />
+                      valeur simulée
                     </span>
-                  </div>
-                  <input
-                    type="range"
-                    min="10"
-                    max="100"
-                    value={batt}
-                    onChange={(e) => setBatt(Number(e.target.value))}
-                    className="mt-2 w-full accent-[#E5B84B]"
-                  />
-                  <span className="font-light block font-mono text-[10px] text-white">
-                    Réserve RTB obligatoire: 20%
-                  </span>
+                  </label>
+                  {batt !== null ? (
+                    <>
+                      <input
+                        type="range"
+                        min="10"
+                        max="100"
+                        value={batt}
+                        onChange={(e) => setBatt(Number(e.target.value))}
+                        className="mt-2 w-full accent-[#E5B84B]"
+                      />
+                      <span className="font-mono text-[11px] font-medium text-[#F6D583]">{batt} %</span>
+                    </>
+                  ) : (
+                    <div className="mt-2 font-mono text-[11px] text-white">Inconnue (fichier dépôt)</div>
+                  )}
                 </div>
 
                 <div>
                   <label className="font-light block font-mono text-[10px] uppercase tracking-wider text-white">
-                    Limite rafale optionnelle (km/h)
+                    Limite de rafale (km/h, valeur simulée)
                   </label>
                   <input
                     type="number"
@@ -339,57 +362,54 @@ export function CockpitModals({
                 </div>
               </div>
 
-              {coveragePlan && (
-                <div className="astro-well rounded-xl p-3 font-mono text-[11px]">
-                  <div className="flex items-center justify-between">
-                    <span className="font-light text-white">Résultat M8/M9:</span>
-                    <span
-                      className={cn(
-                        "rounded-md px-2 py-0.5 font-medium",
-                        coveragePlan.feasibility.decision === "SIMULATED_GO"
-                          ? "bg-[#22C55E]/15 text-[#4ADE80]"
-                          : coveragePlan.feasibility.decision === "SIMULATED_NO_GO"
-                            ? "bg-[#EF4444]/15 text-[#FCA5A5]"
-                            : "bg-[#F59E0B]/15 text-[#FCD34D]"
-                      )}
-                    >
-                      {coveragePlan.feasibility.decision}
+              {selectedDepot && (
+                <div className="astro-well rounded-xl p-3 font-mono text-[11px] text-white">
+                  <div className="mb-1 font-light uppercase tracking-wider text-[10px]">
+                    Profil drone ({selectedDepot.profile.model}, synthétique, base M0)
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 tabular-nums">
+                    <span>Autonomie : {Math.round(selectedDepot.profile.max_battery_s / 60)} min</span>
+                    <span>Croisière : {Math.round(selectedDepot.profile.cruise_airspeed_ms * 3.6)} km/h</span>
+                    <span>Fauchée capteur : {Math.round(selectedDepot.profile.sensor_swath_m)} m</span>
+                    <span>Vent max : {Math.round(selectedDepot.profile.max_sustained_wind_ms * 3.6)} km/h</span>
+                    <span>
+                      Rafale max :{" "}
+                      {selectedDepot.profile.max_gust_ms !== null
+                        ? `${Math.round(selectedDepot.profile.max_gust_ms * 3.6)} km/h`
+                        : "non configurée"}
                     </span>
+                    <span>Réserve retour : {Math.round(selectedDepot.profile.return_reserve_fraction * 100)} %</span>
                   </div>
-                  <div className="font-normal mt-1.5 text-white tabular-nums">
-                    Couverture: {Math.round(coveragePlan.coverage_fraction * 100)}% •
-                    Marge batterie:{" "}
-                    {coveragePlan.feasibility.battery_margin_pct !== undefined &&
-                    coveragePlan.feasibility.battery_margin_pct !== null
-                      ? `${coveragePlan.feasibility.battery_margin_pct.toFixed(1)}%`
-                      : "N/A"}
-                    {coveragePlan.feasibility.durations?.total_s
-                      ? ` • Temps de vol: ${formatFlightDuration(coveragePlan.feasibility.durations.total_s)}`
-                      : ""}
-                  </div>
-                  {coveragePlan.feasibility.reason_codes.length > 0 && (
-                    <div className="font-light mt-1 text-[10px] text-white">
-                      Codes: {coveragePlan.feasibility.reason_codes.join(", ")}
-                    </div>
-                  )}
                 </div>
               )}
 
+              {coveragePlan && <FeasibilityDetails plan={coveragePlan} planWind={planWind} />}
+
               {launchWindows && (
                 <div className="astro-well rounded-xl p-3">
-                  <div className="mb-2 flex items-center justify-between text-[11px]">
+                  <div className="mb-1 flex items-center justify-between text-[11px]">
                     <span className="flex items-center gap-1.5 font-medium text-white">
                       <Clock className="h-3.5 w-3.5 text-[#E5B84B]" />
-                      Fenêtres de lancement (6h)
+                      Fenêtres de lancement ({launchWindows.horizon_h} h, pas {launchWindows.step_min} min)
                     </span>
                     <span className="font-mono text-[10px] text-[#F6D583]">
-                      {launchWindows.outcome}
+                      {p4ReasonLabel(launchWindows.outcome)}
                     </span>
+                  </div>
+                  <div className="mb-2 font-mono text-[10px] font-light text-white">
+                    Depuis {formatDateTimeUtc(launchWindows.start)} •{" "}
+                    {launchWindows.incident_id === "REQUEST-GEOMETRY"
+                      ? "périmètre affiché"
+                      : launchWindows.incident_id}
+                    {launchWindows.first_go_launch_at
+                      ? ` • premier GO ${formatDateTimeUtc(launchWindows.first_go_launch_at)}`
+                      : ""}
                   </div>
                   <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7 font-mono text-[10px]">
                     {launchWindows.windows.map((w) => (
                       <div
                         key={w.launch_at}
+                        title={w.reason_codes.map(p4ReasonLabel).join(" • ")}
                         className={cn(
                           "rounded-lg border p-1.5 text-center",
                           w.decision === "SIMULATED_GO"
@@ -407,7 +427,7 @@ export function CockpitModals({
                             ? "GO"
                             : w.decision === "SIMULATED_NO_GO"
                               ? "NO GO"
-                              : "UNK"}
+                              : "ND"}
                         </div>
                       </div>
                     ))}
@@ -493,7 +513,10 @@ export function CockpitModals({
                     Vent: {currentSnapshot.windSpeedKmh} km/h (
                     {currentSnapshot.windFromDeg}°)
                   </div>
-                  <div>Batterie init: {currentSnapshot.batteryPct}%</div>
+                  <div>
+                    Batterie init:{" "}
+                    {currentSnapshot.batteryPct !== null ? `${currentSnapshot.batteryPct}%` : "inconnue"}
+                  </div>
                   <div
                     className={cn(
                       "font-semibold",
@@ -537,6 +560,126 @@ export function CockpitModals({
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+const fmtMin = (s: number | null | undefined) =>
+  s === null || s === undefined ? "—" : formatFlightDuration(s);
+
+/** Audit 4C: everything the P4 (M8) result says about the selected route, in words. */
+function FeasibilityDetails({
+  plan,
+  planWind,
+}: {
+  plan: DroneCoveragePlanResult;
+  planWind: DroneWeatherSample | null;
+}) {
+  const f = plan.feasibility;
+  const d = f.durations;
+  const bat = f.battery;
+  const wind = p4WindLine(f, planWind);
+  const used = f.inputs_used;
+  return (
+    <div className="astro-well space-y-2 rounded-xl p-3 font-mono text-[11px] text-white">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-light">Faisabilité P4 (M8)</span>
+        <span
+          className={cn(
+            "rounded-md px-2 py-0.5 font-medium",
+            f.decision === "SIMULATED_GO"
+              ? "bg-[#22C55E]/15 text-[#4ADE80]"
+              : f.decision === "SIMULATED_NO_GO"
+                ? "bg-[#EF4444]/15 text-[#FCA5A5]"
+                : "bg-[#F59E0B]/15 text-[#FCD34D]"
+          )}
+        >
+          {P4_DECISION_LABELS[f.decision]}
+        </span>
+      </div>
+      <div>
+        {P4_STATUS_LABELS[f.status]}
+        {f.stage === "preliminary" ? " • pré-sélection seulement, pas de route finale" : ""}
+        {f.generated_at ? ` • calculée pour ${formatDateTimeUtc(f.generated_at)} (heure des données M0)` : ""}
+      </div>
+      {f.reason_codes.length > 0 && (
+        <div>Motifs : {f.reason_codes.map(p4ReasonLabel).join(" • ")}</div>
+      )}
+      <div>
+        Entrées : disponibilité{" "}
+        {used.available
+          ? `${used.available.value === null ? "inconnue" : used.available.value ? "oui" : "non"} (${p4InputSourceLabel(used.available.source)})`
+          : "—"}
+        {" • "}batterie{" "}
+        {used.battery_pct
+          ? `${used.battery_pct.value === null ? "inconnue" : `${used.battery_pct.value} %`} (${p4InputSourceLabel(used.battery_pct.source)})`
+          : "—"}
+        {used.max_gust_ms ? ` • limite de rafale ${Math.round(Number(used.max_gust_ms.value) * 3.6)} km/h (valeur simulée)` : ""}
+      </div>
+      {d && (
+        <div className="tabular-nums">
+          Durées : aller {fmtMin(d.outbound_s)} • relevé {fmtMin(d.survey_s)} • virages {fmtMin(d.turn_s)}
+          {d.transit_s ? ` • transit ${fmtMin(d.transit_s)}` : ""} • retour {fmtMin(d.return_s)} •{" "}
+          <strong className="font-semibold">total {fmtMin(d.total_s)}</strong>
+        </div>
+      )}
+      {bat && (
+        <div className="tabular-nums">
+          Batterie : départ {bat.initial_battery_pct !== null ? `${bat.initial_battery_pct} %` : "inconnue"} • réserve
+          retour {Math.round(bat.reserve_fraction * 100)} % • disponible {fmtMin(bat.available_s)} • requis{" "}
+          {fmtMin(bat.required_s)} • marge {fmtMin(bat.margin_s)} • à l&apos;arrivée{" "}
+          {bat.end_battery_pct !== null ? `${Math.round(bat.end_battery_pct)} %` : "—"} • réserve{" "}
+          {bat.reserve_satisfied === null ? "non vérifiable" : bat.reserve_satisfied ? "respectée" : "non respectée"}
+        </div>
+      )}
+      {f.battery && (
+        <div className="text-[10px] font-light">
+          Batterie estimée en temps de vol (pas de modèle d&apos;énergie) : pas de Wh ni de puissance.
+        </div>
+      )}
+      {(wind || f.wind) && (
+        <div className="tabular-nums">
+          Vent utilisé : {wind ?? "—"}
+          {f.wind?.max_sustained_wind_ms !== null && f.wind?.max_sustained_wind_ms !== undefined
+            ? ` • limite ${Math.round(f.wind.max_sustained_wind_ms * 3.6)} km/h`
+            : ""}
+          {f.wind?.max_crosswind_ms !== null && f.wind?.max_crosswind_ms !== undefined
+            ? ` • travers max ${Math.round(f.wind.max_crosswind_ms * 3.6)} km/h`
+            : ""}
+          {f.wind?.min_ground_speed_ms !== null && f.wind?.min_ground_speed_ms !== undefined
+            ? ` • vitesse sol min ${Math.round(f.wind.min_ground_speed_ms * 3.6)} km/h`
+            : ""}
+        </div>
+      )}
+      {f.weather && (
+        <div className="tabular-nums">
+          Fraîcheur météo : âge max{" "}
+          {f.weather.max_age_s !== null ? `${Math.round(f.weather.max_age_s / 60)} min` : "—"} • distance max{" "}
+          {f.weather.max_distance_m !== null ? `${(f.weather.max_distance_m / 1000).toFixed(1)} km` : "—"}
+          {f.weather.stale ? " • trop ancienne" : ""}
+          {f.weather.too_far ? " • trop éloignée" : ""}
+          {f.weather.missing ? " • manquante" : ""}
+        </div>
+      )}
+      {f.gust && (
+        <div>
+          Rafales :{" "}
+          {f.gust.evaluated
+            ? `vérifiées (limite ${f.gust.max_gust_ms !== null ? `${Math.round(f.gust.max_gust_ms * 3.6)} km/h` : "—"})`
+            : `non vérifiées${f.gust.observed_gust_available ? "" : " (aucune rafale observée dans la grille)"}${
+                f.gust.max_gust_ms === null ? " (pas de limite configurée)" : ""
+              }`}
+          {" "}• signalé, ne bloque pas la décision
+        </div>
+      )}
+      <div className="tabular-nums">
+        Couverture modélisée : {Math.round(plan.coverage_fraction * 100)} %
+      </div>
+      {f.quality_flags.length > 0 && (
+        <div className="text-[10px] font-light">
+          Hypothèses : {f.quality_flags.map(p4ReasonLabel).join(" • ")}
+        </div>
+      )}
     </div>
   );
 }

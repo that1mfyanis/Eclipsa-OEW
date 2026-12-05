@@ -8,6 +8,7 @@ OpenAPI: /docs and /openapi.json. All UAV outputs are offline simulation only.
 from fastapi import FastAPI
 
 from app.api import errors
+from app.api.baseline import router as baseline_router
 from app.api.coverage import router as coverage_router
 from app.api.drone_ops import router as drone_ops_router
 from app.api.feasibility import router as feasibility_router
@@ -29,3 +30,4 @@ app.include_router(weather_router)
 app.include_router(terrain_router)
 app.include_router(drone_ops_router)
 app.include_router(medical_response_router)
+app.include_router(baseline_router)

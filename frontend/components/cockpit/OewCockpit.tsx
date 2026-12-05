@@ -6,8 +6,6 @@ import Link from "next/link";
 import {
   Activity,
   AlertTriangle,
-  BellRing,
-  CheckCircle2,
   Clock,
   Droplets,
   FileDown,
@@ -38,28 +36,46 @@ import {
   estimateZoneThreat,
   type FireEnvConditions,
   type FuelClass,
+  type ZoneThreatEstimate,
 } from "@/lib/fireSpreadModel";
 import { UI_COPY, type UILang } from "@/lib/i18n";
-import { cn, formatFlightDuration, haversineKm } from "@/lib/utils";
+import { cn, formatDateTimeUtc, formatFlightDuration, haversineKm, pointInRing } from "@/lib/utils";
 import {
   DroneApi,
+  P4_DECISION_LABELS,
+  p4ReasonLabel,
+  type BaselineDetection,
+  type BaselineStatus,
   type DroneCoveragePlanResult,
+  type DroneDecision,
+  type DroneGeofenceCollection,
+  type DroneWeatherSample,
   type DroneDepot,
   type DroneRouteSegment,
   type DroneTelemetrySnapshot,
   type LaunchWindowsResponse,
 } from "@/services/droneApi";
+import {
+  EMPTY_P3_SNAPSHOT,
+  P3Api,
+  P3_ALERT_TYPE_LABELS,
+  P3_SEVERITY_LABELS,
+  geometryRingsLatLon,
+  p3CategoryLabel,
+  p3ZoneImpacts,
+  p3ZoneStatusText,
+  type P3Snapshot,
+  type P3Threat,
+  type P3Zone,
+} from "@/services/p3Api";
 import type { LatLon } from "@/types/wildfire";
 import Silk from "@/components/cosmic/Silk";
 import { CockpitMap } from "./CockpitMap";
-import {
-  CockpitIntelDesktop,
-  type PlaceNotificationState,
-  type SignalHistoryEntry,
-} from "./CockpitIntelDesktop";
+import { CockpitIntelDesktop } from "./CockpitIntelDesktop";
 import { DroneMissionSidebar } from "./DroneMissionSidebar";
 import type {
   CockpitHotspot,
+  CockpitIncidentFootprint,
   CockpitLayerState,
   CockpitZone,
 } from "./CockpitMapCanvas";
@@ -184,8 +200,8 @@ const DEFAULT_DEPOTS: DroneDepot[] = [
     name: "Tizi Ouzou Civil Protection Airfield",
     lon: 4.0459,
     lat: 36.7118,
-    available: true,
-    battery_pct: 100,
+    available: null,
+    battery_pct: null,
     profile: {
       model: "Atlas-Recon-X1",
       max_battery_s: 3300,
@@ -201,8 +217,8 @@ const DEFAULT_DEPOTS: DroneDepot[] = [
     name: "El Tarf Forestry Recon Base",
     lon: 8.3138,
     lat: 36.7672,
-    available: true,
-    battery_pct: 100,
+    available: null,
+    battery_pct: null,
     profile: {
       model: "Atlas-Recon-X1",
       max_battery_s: 3300,
@@ -215,46 +231,73 @@ const DEFAULT_DEPOTS: DroneDepot[] = [
   },
 ];
 
-const DEFAULT_ZONES: CockpitZone[] = [
-  {
-    id: "GF-01",
-    name: "Réserve Yakouren",
-    critical: false,
-    category: "Réserve forestière protégée",
-    exposureNote: "Chênaie-zène dense • Couloir écologique sensible",
-    labelPos: [36.75, 4.49],
-    polygon: [
-      [36.732, 4.455],
-      [36.768, 4.455],
-      [36.768, 4.525],
-      [36.732, 4.525],
-      [36.732, 4.455],
-    ],
-  },
-  {
-    id: "GF-02",
-    name: "Hôpital Azazga",
-    critical: true,
-    category: "Infrastructure hospitalière critique",
-    exposureNote: "Urgences & patients • Priorité évacuation / pare-feu",
-    labelPos: [36.718, 4.355],
-    polygon: [
-      [36.705, 4.332],
-      [36.732, 4.332],
-      [36.732, 4.378],
-      [36.705, 4.378],
-      [36.705, 4.332],
-    ],
-  },
+// Audit 4B: the protected zones are the organizer geofences as P2/P3 holds them (the zones its threat
+// assessment and alerts use), or the drone API's copy of the M0 baseline when P2/P3 is down. The
+// organizer zones are single polygons; of a multi-part zone only the first part would be drawn.
+function zoneToCockpit(z: P3Zone, sourceLabel: string): CockpitZone | null {
+  const ring = geometryRingsLatLon(z.geometry)[0];
+  if (!ring || ring.length < 4) return null;
+  const pts = ring.slice(0, -1);
+  const labelPos: LatLon = [
+    pts.reduce((acc, p) => acc + p[0], 0) / pts.length,
+    pts.reduce((acc, p) => acc + p[1], 0) / pts.length,
+  ];
+  return {
+    id: z.id,
+    name: z.name,
+    critical: z.criticality === "CRITICAL",
+    criticalityLabel: P3_SEVERITY_LABELS[z.criticality] ?? z.criticality,
+    category: p3CategoryLabel(z.category),
+    exposureNote: `Source : ${z.source} (${sourceLabel})`,
+    polygon: ring,
+    labelPos,
+  };
+}
+
+function geofenceToP3Zone(f: DroneGeofenceCollection["features"][number]): P3Zone {
+  return {
+    id: f.properties.zone_id,
+    name: f.properties.name,
+    category: f.properties.category ?? "",
+    geometry: f.geometry,
+    criticality: (f.properties.priority ?? "INFO") as P3Zone["criticality"],
+    population_estimate: null,
+    source: "geofences_and_uav_depots.json",
+  };
+}
+
+const P3_REFRESH_MS = 30_000;
+// Who acknowledges from this console: the cockpit has no operator login.
+const P3_OPERATOR = "Opérateur cockpit";
+// Evidence for the selected perimeter: M0 detections inside it, EONET events touching its box.
+const PERIMETER_BBOX: [number, number, number, number] = [
+  Math.min(...DEFAULT_OBSERVED_PERIMETER.map((p) => p[1])),
+  Math.min(...DEFAULT_OBSERVED_PERIMETER.map((p) => p[0])),
+  Math.max(...DEFAULT_OBSERVED_PERIMETER.map((p) => p[1])),
+  Math.max(...DEFAULT_OBSERVED_PERIMETER.map((p) => p[0])),
 ];
 
-const DEFAULT_HOTSPOTS: CockpitHotspot[] = [
-  { id: "FIRMS-01", lat: 36.713, lon: 4.146, frpMw: 88.4, time: "14:12 UTC" },
-  { id: "FIRMS-02", lat: 36.717, lon: 4.154, frpMw: 96.2, time: "14:21 UTC" },
-  { id: "FIRMS-03", lat: 36.714, lon: 4.161, frpMw: 94.1, time: "14:28 UTC" },
-  { id: "FIRMS-04", lat: 36.708, lon: 4.151, frpMw: 72.5, time: "14:30 UTC" },
-  { id: "FIRMS-05", lat: 36.719, lon: 4.158, frpMw: 81.0, time: "14:32 UTC" },
-];
+// Audit 4A: the map's thermal detections are the M0 baseline's FIRMS detections (drone API):
+// the newest ones in a box around the cockpit's default view (W, S, E, N). The total in the box
+// is shown with them. Offline, none are drawn: no stand-in detections are invented.
+const MAP_DETECTION_BBOX: [number, number, number, number] = [3.86, 36.465, 4.56, 36.965];
+const MAP_DETECTION_LIMIT = 300;
+
+function detectionToHotspot(d: BaselineDetection): CockpitHotspot {
+  const row = d.provenance?.row;
+  return {
+    id: d.id,
+    lat: d.lat,
+    lon: d.lon,
+    frpMw: d.frp_mw,
+    time: formatDateTimeUtc(d.acquired_at),
+    confidence: d.confidence_level,
+    satellite: d.satellite,
+    qualityFlags: d.quality_flags,
+    synthetic: d.synthetic,
+    sourceLabel: `${d.source ?? "source inconnue"}${row !== undefined ? ` • ligne ${row}` : ""} • base M0`,
+  };
+}
 
 type MissionPhase =
   | "PLANNED"
@@ -287,8 +330,10 @@ export function OewCockpit() {
   const [selectedIncidentCode, setSelectedIncidentCode] =
     useState("KAB-0412");
   const [selectedDepotId, setSelectedDepotId] = useState("DEPOT-TIZI");
-  const [depotAvailable, setDepotAvailable] = useState(true);
-  const [batteryPct, setBatteryPct] = useState(100);
+  // Audit 4C: launch values the operator set as SYNTHETIC simulation inputs; null = unknown, the
+  // depot record decides (both are empty in the organizer file, so P4 stays UNDETERMINED).
+  const [depotAvailable, setDepotAvailable] = useState<boolean | null>(null);
+  const [batteryPct, setBatteryPct] = useState<number | null>(null);
   const [maxGustKmh, setMaxGustKmh] = useState<number | null>(null);
 
   // Wind, Topography & Ecological Tree/Fuel Fire-Spread Conditions
@@ -367,20 +412,33 @@ export function OewCockpit() {
       el.removeEventListener("touchend", onTouchEnd);
     };
   }, [lang, switchDesktop]);
-  const [hotspots, setHotspots] = useState<CockpitHotspot[]>(DEFAULT_HOTSPOTS);
-  const [frpSeries, setFrpSeries] = useState([
-    { t: "12h", frp: 36 },
-    { t: "12h30", frp: 48 },
-    { t: "13h", frp: 54 },
-    { t: "13h30", frp: 72 },
-    { t: "14h", frp: 96 },
-    { t: "14h30", frp: 92 },
-    { t: "15h", frp: 84 },
-  ]);
+  const [baselineStatus, setBaselineStatus] = useState<BaselineStatus | null>(null);
+  const [detectionLayer, setDetectionLayer] = useState<{
+    status: "idle" | "ok" | "error";
+    items: CockpitHotspot[];
+    total: number | null;
+  }>({ status: "idle", items: [], total: null });
+  const [syntheticHotspots, setSyntheticHotspots] = useState<CockpitHotspot[]>([]);
+  const hotspots = useMemo(
+    () => [...detectionLayer.items, ...syntheticHotspots],
+    [detectionLayer.items, syntheticHotspots]
+  );
+  // Audit 4B: P2/P3 state, and the drone API's M0 zones when P2/P3 is down.
+  const [p3, setP3] = useState<P3Snapshot>(EMPTY_P3_SNAPSHOT);
+  const [m0Zones, setM0Zones] = useState<P3Zone[] | null>(null);
+  const seenAlertIdsRef = useRef<Set<string> | null>(null);
+  // Audit 4B: evidence for the selected perimeter (replaces a constant FRP series and "FIRMS + EONET").
+  const [perimeterEvidence, setPerimeterEvidence] = useState<{
+    status: "ok" | "error";
+    detections: BaselineDetection[];
+    eventsTotal: number;
+  } | null>(null);
 
   // Coverage & Live Mission State
   const [coveragePlan, setCoveragePlan] =
     useState<DroneCoveragePlanResult | null>(null);
+  // Audit 4C: the wind M8 used, sampled from the same grid at the decision time (direction included).
+  const [planWind, setPlanWind] = useState<DroneWeatherSample | null>(null);
   const [launchWindows, setLaunchWindows] =
     useState<LaunchWindowsResponse | null>(null);
   const [missionId, setMissionId] = useState<string | null>(null);
@@ -411,24 +469,32 @@ export function OewCockpit() {
     setTimeout(() => setStatusToast(null), 4200);
   }, []);
 
+  // The P4 target: the drone API's synthetic incident by id, otherwise the cockpit's constant
+  // perimeter (D.1). Plan, mission and launch windows all use the same one.
+  const planTarget = useMemo(
+    () =>
+      selectedIncidentCode === "INC-SYN-001"
+        ? { incidentId: "INC-SYN-001" }
+        : { incidentGeometry: DEFAULT_OBSERVED_GEOJSON },
+    [selectedIncidentCode]
+  );
+
   // Load real depots & initial coverage plan from OEW Drone Ops backend (:8001)
   const runCoveragePlan = useCallback(
     async (opts?: {
       depotId?: string;
-      avail?: boolean;
-      batt?: number;
+      avail?: boolean | null;
+      batt?: number | null;
       gustKmh?: number | null;
     }) => {
       const targetDepot = opts?.depotId ?? selectedDepotId;
-      const targetAvail = opts?.avail ?? depotAvailable;
-      const targetBatt = opts?.batt ?? batteryPct;
+      const targetAvail = opts?.avail !== undefined ? opts.avail : depotAvailable;
+      const targetBatt = opts?.batt !== undefined ? opts.batt : batteryPct;
       const targetGust = opts?.gustKmh !== undefined ? opts.gustKmh : maxGustKmh;
 
       try {
         const plan = await DroneApi.planCoverage({
-          ...(selectedIncidentCode === "INC-SYN-001"
-            ? { incidentId: "INC-SYN-001" }
-            : { incidentGeometry: DEFAULT_OBSERVED_GEOJSON }),
+          ...planTarget,
           depotId: targetDepot,
           available: targetAvail,
           batteryPct: targetBatt,
@@ -436,11 +502,25 @@ export function OewCockpit() {
         });
         setCoveragePlan(plan);
         setDroneBackendOnline(true);
+        // The direction is not in the plan result: sample the grid M8 used, at the decision time,
+        // and keep it only when it is that grid (one grid along the whole route).
+        const grids = plan.feasibility.weather?.grid_ids ?? [];
+        const seg = plan.route.segments[0];
+        if (grids.length === 1 && seg) {
+          const sample = await DroneApi.sampleWeather(
+            (seg.start.lon + seg.end.lon) / 2,
+            (seg.start.lat + seg.end.lat) / 2,
+            plan.feasibility.generated_at
+          ).catch(() => null);
+          setPlanWind(sample && sample.grid_id === grids[0] ? sample : null);
+        } else {
+          setPlanWind(null);
+        }
       } catch {
-        // Keep clean fallback if offline
+        // Offline: no P4 decision; the screen says so.
       }
     },
-    [selectedDepotId, depotAvailable, batteryPct, maxGustKmh, selectedIncidentCode]
+    [selectedDepotId, depotAvailable, batteryPct, maxGustKmh, planTarget]
   );
 
   useEffect(() => {
@@ -454,11 +534,8 @@ export function OewCockpit() {
         if (cancelled) return;
         setDroneBackendOnline(true);
         if (fetchedDepots.length > 0) setDepots(fetchedDepots);
-        await runCoveragePlan({
-          depotId: "DEPOT-TIZI",
-          avail: true,
-          batt: 100,
-        });
+        // Audit 4C: no assumed availability or battery; the depot record decides.
+        await runCoveragePlan({ depotId: "DEPOT-TIZI" });
       } catch {
         if (!cancelled) setDroneBackendOnline(false);
       }
@@ -467,6 +544,94 @@ export function OewCockpit() {
       cancelled = true;
     };
   }, [runCoveragePlan]);
+
+  // Audit 4A: M0 baseline status and detections from the drone API, once it answers.
+  useEffect(() => {
+    if (!droneBackendOnline) return;
+    let cancelled = false;
+    DroneApi.listBaselineDetections({
+      bbox: MAP_DETECTION_BBOX,
+      limit: MAP_DETECTION_LIMIT,
+    })
+      .then((page) => {
+        if (cancelled) return;
+        setDetectionLayer({
+          status: "ok",
+          items: page.items.map(detectionToHotspot),
+          total: page.total,
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setDetectionLayer({ status: "error", items: [], total: null });
+      });
+    DroneApi.baselineStatus()
+      .then((s) => {
+        if (!cancelled) setBaselineStatus(s);
+      })
+      .catch(() => {
+        if (!cancelled) setBaselineStatus(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [droneBackendOnline]);
+
+  // Audit 4B: what M0 holds for the displayed perimeter: the FIRMS detections inside it (the FRP
+  // chart) and the EONET events whose extent touches its box. Replaces a constant FRP series and a
+  // fixed "FIRMS + EONET".
+  useEffect(() => {
+    if (!droneBackendOnline) return;
+    let cancelled = false;
+    Promise.all([
+      DroneApi.listBaselineDetections({ bbox: PERIMETER_BBOX, limit: 1000 }),
+      DroneApi.listBaselineEvents(PERIMETER_BBOX, 1),
+    ])
+      .then(([detections, events]) => {
+        if (cancelled) return;
+        setPerimeterEvidence({
+          status: "ok",
+          detections: detections.items.filter((d) =>
+            pointInRing(d.lat, d.lon, DEFAULT_OBSERVED_PERIMETER)
+          ),
+          eventsTotal: events.total,
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setPerimeterEvidence({ status: "error", detections: [], eventsTotal: 0 });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [droneBackendOnline]);
+
+  const frpPoints = useMemo(
+    () =>
+      (perimeterEvidence?.detections ?? [])
+        .filter((d) => d.frp_mw !== null)
+        .sort((x, y) => x.acquired_at.localeCompare(y.acquired_at))
+        .map((d) => ({
+          t: `${d.acquired_at.slice(8, 10)}/${d.acquired_at.slice(5, 7)} ${d.acquired_at.slice(11, 16)}`,
+          frp: d.frp_mw as number,
+          id: d.id,
+        })),
+    [perimeterEvidence]
+  );
+  const perimeterEvidenceText = !droneBackendOnline
+    ? "indisponibles (API drone hors ligne)"
+    : perimeterEvidence === null
+      ? "lecture de la base M0…"
+      : perimeterEvidence.status === "error"
+        ? "indisponibles (base M0 non lue)"
+        : `${perimeterEvidence.detections.length} détection(s) FIRMS • ${perimeterEvidence.eventsTotal} événement(s) EONET`;
+  const frpEmptyText = !droneBackendOnline
+    ? "Détections M0 indisponibles (API drone hors ligne)"
+    : perimeterEvidence === null
+      ? "Lecture de la base M0…"
+      : perimeterEvidence.status === "error"
+        ? "Base M0 non lue : pas de FRP à afficher"
+        : perimeterEvidence.detections.length === 0
+          ? "Aucune détection M0 dans ce périmètre"
+          : `${perimeterEvidence.detections.length} détection(s), FRP non renseignée`;
 
   // Connect WebSocket when a live mission exists
   useEffect(() => {
@@ -691,164 +856,155 @@ export function OewCockpit() {
     [windFromDeg, envConditions]
   );
 
-  const gf02Threat = useMemo(
+  const cockpitZones = useMemo<CockpitZone[]>(() => {
+    const list = p3.status === "ok" ? p3.zones : (m0Zones ?? []);
+    const label = p3.status === "ok" ? "P2/P3" : "base M0 via l'API drone ; P2/P3 hors ligne";
+    return list
+      .map((z) => zoneToCockpit(z, label))
+      .filter((z): z is CockpitZone => z !== null);
+  }, [p3.status, p3.zones, m0Zones]);
+
+  // The browser's own estimate (lib/fireSpreadModel) on the constant perimeter: context only, labelled.
+  const browserZoneThreats = useMemo(
     () =>
-      estimateZoneThreat(
-        DEFAULT_OBSERVED_PERIMETER,
-        FIRE_CENTROID,
-        DEFAULT_ZONES[1].polygon,
-        envConditions
-      ),
+      Object.fromEntries(
+        cockpitZones.map((z) => [
+          z.id,
+          estimateZoneThreat(DEFAULT_OBSERVED_PERIMETER, FIRE_CENTROID, z.polygon, envConditions),
+        ])
+      ) as Record<string, ZoneThreatEstimate>,
+    [cockpitZones, envConditions]
+  );
+  const noZoneThreat = useMemo(
+    () => estimateZoneThreat(DEFAULT_OBSERVED_PERIMETER, FIRE_CENTROID, [], envConditions),
     [envConditions]
   );
-
-  const gf01Threat = useMemo(
+  const gf02Threat = browserZoneThreats["GF-02"] ?? noZoneThreat;
+  const menaceRows = useMemo(
     () =>
-      estimateZoneThreat(
-        DEFAULT_OBSERVED_PERIMETER,
-        FIRE_CENTROID,
-        DEFAULT_ZONES[0].polygon,
-        envConditions
-      ),
-    [envConditions]
+      ["GF-02", "GF-01"].flatMap((id) => {
+        const zone = cockpitZones.find((z) => z.id === id);
+        return zone ? [{ zone, threat: browserZoneThreats[id] ?? noZoneThreat }] : [];
+      }),
+    [cockpitZones, browserZoneThreats, noZoneThreat]
   );
 
-  // Automatic danger notifications + per-place signal history
-  const [placeNotifications, setPlaceNotifications] = useState<
-    Record<string, PlaceNotificationState>
-  >({
-    "GF-02": {
-      zoneId: "GF-02",
-      zoneName: DEFAULT_ZONES[1].name,
-      notified: true,
-      count: 1,
-      lastSentAt: "Auto",
-    },
-    "GF-03": {
-      zoneId: "GF-03",
-      zoneName: "Parc National El Kala",
-      notified: true,
-      count: 1,
-      lastSentAt: "Auto",
-    },
-  });
+  const zoneP3Status = useMemo(() => {
+    if (p3.status !== "ok") return undefined;
+    const impacts = p3ZoneImpacts(p3.threats);
+    return Object.fromEntries(
+      p3.zones.map((z) => [z.id, `P2/P3 : ${p3ZoneStatusText(z.id, impacts)}`])
+    ) as Record<string, string>;
+  }, [p3.status, p3.threats, p3.zones]);
 
-  const [signalHistory, setSignalHistory] = useState<SignalHistoryEntry[]>([
-    {
-      id: "sig-init-tizi",
-      placeId: "TIZI",
-      zoneId: "GF-02",
-      targetName: DEFAULT_ZONES[1].name,
-      triggerType: "AUTO",
-      attempt: 1,
-      sentAt: "12:00:00",
-    },
-    {
-      id: "sig-init-kala",
-      placeId: "KALA",
-      zoneId: "GF-03",
-      targetName: "Parc National El Kala",
-      triggerType: "AUTO",
-      attempt: 1,
-      sentAt: "12:00:00",
-    },
-  ]);
+  const incidentFootprints = useMemo<CockpitIncidentFootprint[]>(
+    () =>
+      p3.incidents.map((inc) => {
+        const active = p3.alerts.filter(
+          (a) => a.incident_id === inc.id && a.lifecycle === "ACTIVE"
+        ).length;
+        return {
+          id: inc.id,
+          rings: geometryRingsLatLon(inc.observed_geometry),
+          tooltip: [
+            `${inc.id} • état P3 : ${inc.current_state}`,
+            "Emprise estimée (P1), pas un périmètre vérifié",
+            `Dernière observation : ${formatDateTimeUtc(inc.observed_at)}`,
+            `${Math.round(inc.observed_area_m2 / 10_000).toLocaleString("fr-FR")} ha • ${active} alerte(s) P3 active(s)`,
+          ],
+        };
+      }),
+    [p3.incidents, p3.alerts]
+  );
+
+  // Audit 4B: P2/P3 zones, incidents, threats and alerts, read together every 30 s. A toast
+  // announces each alert that appears after the first read; nothing is sent from the browser.
+  const refreshP3 = useCallback(async () => {
+    try {
+      const [zones, incidents, alerts, metrics] = await Promise.all([
+        P3Api.listZones(),
+        P3Api.listIncidents(),
+        P3Api.listAlerts(),
+        P3Api.alertMetrics(),
+      ]);
+      const threatLists = await Promise.all(
+        incidents.map((i) => P3Api.latestThreats(i.id).catch(() => [] as P3Threat[]))
+      );
+      const threats: Record<string, P3Threat[]> = {};
+      incidents.forEach((i, idx) => {
+        threats[i.id] = threatLists[idx];
+      });
+      setP3({
+        status: "ok",
+        zones,
+        incidents,
+        threats,
+        alerts,
+        metrics,
+        checkedAt: new Date().toISOString(),
+        error: null,
+      });
+      const seen = seenAlertIdsRef.current;
+      const fresh = seen ? alerts.filter((a) => !seen.has(a.id)) : [];
+      seenAlertIdsRef.current = new Set(alerts.map((a) => a.id));
+      if (fresh.length > 0) {
+        const a = fresh[0];
+        const zone = a.protected_zone_id
+          ? (zones.find((z) => z.id === a.protected_zone_id)?.name ?? a.protected_zone_id)
+          : null;
+        showToast(
+          `Nouvelle alerte P3 : ${P3_ALERT_TYPE_LABELS[a.alert_type] ?? a.alert_type}${
+            zone ? ` — ${zone}` : ""
+          } (${a.incident_id})${fresh.length > 1 ? ` et ${fresh.length - 1} autre(s)` : ""}`
+        );
+      }
+    } catch (err) {
+      setP3((prev) => ({
+        ...prev,
+        status: "offline",
+        error: err instanceof Error ? err.message : String(err),
+      }));
+    }
+  }, [showToast]);
 
   useEffect(() => {
-    const checks = [
-      { zone: DEFAULT_ZONES[1], threat: gf02Threat },
-      { zone: DEFAULT_ZONES[0], threat: gf01Threat },
-    ];
-    const newlyEndangered = checks.filter(({ zone, threat }) => {
-      const inDanger =
-        zone.critical ||
-        threat.criticality === "CRITIQUE" ||
-        threat.criticality === "MENACÉE";
-      return inDanger && !placeNotifications[zone.id];
-    });
-    if (newlyEndangered.length === 0) return;
+    let cancelled = false;
+    const tick = async () => {
+      if (!cancelled) await refreshP3();
+    };
+    void tick();
+    const timer = window.setInterval(() => void tick(), P3_REFRESH_MS);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [refreshP3]);
 
-    const timer = window.setTimeout(() => {
-      const nowLabel = new Date().toLocaleTimeString("fr-FR", {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-      });
-      setPlaceNotifications((prev) => {
-        const next = { ...prev };
-        for (const { zone } of newlyEndangered) {
-          if (!next[zone.id]) {
-            next[zone.id] = {
-              zoneId: zone.id,
-              zoneName: zone.name,
-              notified: true,
-              count: 1,
-              lastSentAt: nowLabel,
-            };
-          }
-        }
-        return next;
-      });
-      setSignalHistory((prev) => [
-        ...newlyEndangered.map(({ zone }, idx) => ({
-          id: `sig-auto-${zone.id}-${Date.now()}-${idx}`,
-          placeId: (zone.id === "GF-03" ? "KALA" : "TIZI") as "TIZI" | "KALA",
-          zoneId: zone.id,
-          targetName: zone.name,
-          triggerType: "AUTO" as const,
-          attempt: 1,
-          sentAt: nowLabel,
-        })),
-        ...prev,
-      ]);
-      const first = newlyEndangered[0];
-      showToast(`Alerte automatique envoyée → ${first.zone.name}`);
-      void fetch("/backend/api/v1/threats/INC-SYN-001/assess", {
-        method: "POST",
-      }).catch(() => null);
-    }, 0);
+  // P2/P3 down: draw the zones from the drone API's copy of the M0 baseline instead.
+  useEffect(() => {
+    if (p3.status !== "offline" || !droneBackendOnline || m0Zones !== null) return;
+    let cancelled = false;
+    DroneApi.listGeofences()
+      .then((fc) => {
+        if (!cancelled) setM0Zones(fc.features.map(geofenceToP3Zone));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [p3.status, droneBackendOnline, m0Zones]);
 
-    return () => window.clearTimeout(timer);
-  }, [gf01Threat, gf02Threat, placeNotifications, showToast]);
-
-  const handleResendPlaceAlert = useCallback(
-    (zoneId: string, zoneName: string) => {
-      const nowLabel = new Date().toLocaleTimeString("fr-FR", {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-      });
-      const currentCount = placeNotifications[zoneId]?.count ?? 0;
-      const nextCount = currentCount + 1;
-      setPlaceNotifications((prev) => ({
-        ...prev,
-        [zoneId]: {
-          zoneId,
-          zoneName,
-          notified: true,
-          count: (prev[zoneId]?.count ?? 0) + 1,
-          lastSentAt: nowLabel,
-        },
-      }));
-      const placeId: "TIZI" | "KALA" = zoneId === "GF-03" ? "KALA" : "TIZI";
-      setSignalHistory((prev) => [
-        {
-          id: `sig-manual-${zoneId}-${Date.now()}-${nextCount}`,
-          placeId,
-          zoneId,
-          targetName: zoneName,
-          triggerType: "RELANCE",
-          attempt: nextCount,
-          sentAt: nowLabel,
-        },
-        ...prev,
-      ]);
-      showToast(`Signal d'urgence relancé → ${zoneName} (×${nextCount})`);
-      void fetch("/backend/api/v1/threats/INC-SYN-001/assess", {
-        method: "POST",
-      }).catch(() => null);
+  const handleAcknowledgeAlert = useCallback(
+    async (alertId: string) => {
+      try {
+        await P3Api.acknowledgeAlert(alertId, P3_OPERATOR);
+        showToast("Alerte acquittée dans P3");
+      } catch (err) {
+        showToast(`P3 a refusé l'acquittement : ${err instanceof Error ? err.message : String(err)}`);
+      }
+      await refreshP3();
     },
-    [placeNotifications, showToast]
+    [refreshP3, showToast]
   );
 
   // Simulated clock text HH:MM UTC starting at 12:00
@@ -868,21 +1024,34 @@ export function OewCockpit() {
         ? Math.round(coveragePlan.coverage_fraction * 100)
         : 96;
 
-  const displayReturnBatteryPct = telemetry?.battery_pct !== undefined && telemetry?.battery_pct !== null
-    ? Math.round(telemetry.battery_pct)
-    : coveragePlan?.feasibility.battery_margin_pct !== undefined &&
-        coveragePlan?.feasibility.battery_margin_pct !== null
-      ? Math.max(0, Math.round(coveragePlan.feasibility.battery_margin_pct))
-      : 24;
+  // Audit 4C: in flight, the telemetry battery; before, the battery the plan expects at landing
+  // (BatteryBudget.end_battery_pct); null when unknown.
+  const displayReturnBatteryPct: number | null =
+    telemetry?.battery_pct !== undefined && telemetry?.battery_pct !== null
+      ? Math.round(telemetry.battery_pct)
+      : coveragePlan?.feasibility.battery?.end_battery_pct !== undefined &&
+          coveragePlan?.feasibility.battery?.end_battery_pct !== null
+        ? Math.max(0, Math.round(coveragePlan.feasibility.battery.end_battery_pct))
+        : null;
+  const batteryInFlight =
+    telemetry?.battery_pct !== undefined && telemetry?.battery_pct !== null;
+  // In flight, the telemetry's remaining time; before, the plan's margin above the reserve.
+  const batteryRemainingMin: number | null =
+    telemetry?.battery_time_remaining_s !== null &&
+    telemetry?.battery_time_remaining_s !== undefined
+      ? Math.round(telemetry.battery_time_remaining_s / 60)
+      : coveragePlan?.feasibility.battery?.margin_s !== undefined &&
+          coveragePlan?.feasibility.battery?.margin_s !== null
+        ? Math.round(coveragePlan.feasibility.battery.margin_s / 60)
+        : null;
 
   const scannedAreaHa = coveragePlan
     ? (coveragePlan.target_area_m2 / 10000) * (displayCoveragePct / 100)
     : null;
 
-  const missionDecision =
-    windSpeedKmh > 42
-      ? "SIMULATED_NO_GO"
-      : coveragePlan?.feasibility.decision ?? "SIMULATED_GO";
+  // Audit 4C: the decision is the drone API's (P4/M8), or none. The browser no longer turns its own
+  // wind above 42 km/h into NO GO, and no plan no longer reads as GO.
+  const missionDecision: DroneDecision | null = coveragePlan?.feasibility.decision ?? null;
 
   const etiGf02 = gf02Threat.label;
 
@@ -898,6 +1067,7 @@ export function OewCockpit() {
             depotId: selectedDepotId,
             windSpeedKmh: spd,
             windFromDeg: dir,
+            available: depotAvailable,
             batteryPct,
           });
           setScenarioDiffRaw(diff);
@@ -905,23 +1075,35 @@ export function OewCockpit() {
           // ignore if scenario store resets
         }
       }
-      await runCoveragePlan();
-      showToast(`Vent mis à jour: ${Math.round(spd)} km/h (${dir}°)`);
+      // Audit 4C: the P4 plan uses the M0 weather, not this wind, so it is not recomputed here.
+      // Routing an operator wind into the decision goes through M11 scenarios (review E).
+      showToast(
+        `Vent du modèle navigateur : ${Math.round(spd)} km/h (${dir}°). La décision P4 garde la météo M0.`
+      );
     },
-    [droneBackendOnline, selectedDepotId, batteryPct, runCoveragePlan, showToast]
+    [droneBackendOnline, selectedDepotId, depotAvailable, batteryPct, showToast]
   );
 
   const handleTogglePlay = async () => {
     const nextPlay = !isPlaying;
+    // Audit 4C: the drone API refuses to fly a mission that is not SIMULATED_GO; say why here
+    // instead of animating a flight the backend did not accept.
+    if (droneBackendOnline && !missionId && nextPlay && missionDecision !== "SIMULATED_GO") {
+      const reasons = (coveragePlan?.feasibility.reason_codes ?? []).map(p4ReasonLabel).join(", ");
+      showToast(
+        missionDecision === null
+          ? "Pas de décision P4 : mission non lancée"
+          : `Mission non lancée : ${P4_DECISION_LABELS[missionDecision]}${reasons ? ` (${reasons})` : ""}`
+      );
+      return;
+    }
     setIsPlaying(nextPlay);
 
     if (!droneBackendOnline) return;
     try {
       if (!missionId && nextPlay) {
         const created = await DroneApi.createMission({
-          ...(selectedIncidentCode === "INC-SYN-001"
-            ? { incidentId: "INC-SYN-001" }
-            : { incidentGeometry: DEFAULT_OBSERVED_GEOJSON }),
+          ...planTarget,
           depotId: selectedDepotId,
           available: depotAvailable,
           batteryPct,
@@ -1153,11 +1335,17 @@ export function OewCockpit() {
               forecast6h={forecast6h}
               timelineHoursOffset={timelineMinutes / 60}
               hotspots={hotspots}
-              zones={DEFAULT_ZONES}
-              zoneThreats={{
-                "GF-02": gf02Threat,
-                "GF-01": gf01Threat,
-              }}
+              hotspotTotal={
+                detectionLayer.status === "ok"
+                  ? detectionLayer.total
+                  : detectionLayer.status === "error" || !droneBackendOnline
+                    ? null
+                    : undefined
+              }
+              zones={cockpitZones}
+              zoneThreats={browserZoneThreats}
+              zoneP3Status={zoneP3Status}
+              incidentFootprints={incidentFootprints}
               hoveredZoneId={hoveredZoneId}
               onHoverZone={setHoveredZoneId}
               depots={depots}
@@ -1218,8 +1406,6 @@ export function OewCockpit() {
                 setSelectedDepotId(id);
                 setActiveModal("depot");
               }}
-              placeNotifications={placeNotifications}
-              onResendPlaceAlert={handleResendPlaceAlert}
               flightElapsedSec={flightElapsedSec}
               totalFlightSec={totalFlightSec}
             />
@@ -1364,7 +1550,7 @@ export function OewCockpit() {
               <div className="font-normal flex items-center gap-2 text-white">
                 <Satellite className="h-3.5 w-3.5 text-[#E5B84B]" />
                 <span className="font-medium">{copy.rightPanel.evidence}:</span>
-                <span className="font-mono text-[#F6D583]">FIRMS + EONET</span>
+                <span className="font-mono text-[#F6D583]">{perimeterEvidenceText}</span>
               </div>
               <div className="font-light text-white">
                 {copy.rightPanel.classification} :{" "}
@@ -1447,59 +1633,69 @@ export function OewCockpit() {
             </div>
           </div>
 
-          {/* FRP (MW) Sparkline Chart */}
+          {/* FRP (MW): M0 FIRMS detections inside the displayed perimeter (audit 4B) */}
           <div className="border-b border-[#E5B84B]/18 pb-3">
-            <div className="mb-1.5 flex items-center justify-between">
+            <div className="mb-1 flex items-center justify-between">
               <span className="font-light font-mono text-[11px] uppercase tracking-wider text-white">
                 FRP (MW)
               </span>
               <span className="font-mono text-[12px] font-medium text-[#F6D583] tabular-nums">
-                {frpSeries[frpSeries.length - 1]?.frp ?? 84} MW
+                {frpPoints.length > 0 ? `${frpPoints[frpPoints.length - 1].frp} MW` : "—"}
               </span>
             </div>
-            <div className="h-[104px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart
-                  data={frpSeries}
-                  margin={{ top: 6, right: 6, left: -24, bottom: 0 }}
-                >
-                  <defs>
-                    <linearGradient id="frpGold" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#E5B84B" stopOpacity={0.38} />
-                      <stop offset="95%" stopColor="#E5B84B" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <XAxis
-                    dataKey="t"
-                    tick={{ fill: "#FFFFFF", fontSize: 10, fontWeight: 300 }}
-                    axisLine={{ stroke: "rgba(229,184,75,0.2)" }}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tick={{ fill: "#FFFFFF", fontSize: 10, fontWeight: 300 }}
-                    axisLine={false}
-                    tickLine={false}
-                    domain={[0, 120]}
-                  />
-                  <RechartsTooltip
-                    contentStyle={{
-                      backgroundColor: "rgba(7, 11, 24, 0.92)",
-                      borderColor: "rgba(229, 184, 75, 0.32)",
-                      borderRadius: "8px",
-                      fontSize: "11px",
-                    }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="frp"
-                    stroke="#F6D583"
-                    strokeWidth={2}
-                    dot={{ r: 2.5, fill: "#E5B84B" }}
-                    fill="url(#frpGold)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
+            <p className="mb-1.5 text-[10px] font-light leading-snug text-white/80">
+              Base M0 (FIRMS) : une valeur par détection dans le périmètre affiché, capteurs et
+              passages mélangés.
+            </p>
+            {frpPoints.length > 0 ? (
+              <div className="h-[104px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart
+                    data={frpPoints}
+                    margin={{ top: 6, right: 6, left: -24, bottom: 0 }}
+                  >
+                    <defs>
+                      <linearGradient id="frpGold" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#E5B84B" stopOpacity={0.38} />
+                        <stop offset="95%" stopColor="#E5B84B" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <XAxis
+                      dataKey="t"
+                      tick={{ fill: "#FFFFFF", fontSize: 10, fontWeight: 300 }}
+                      axisLine={{ stroke: "rgba(229,184,75,0.2)" }}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      tick={{ fill: "#FFFFFF", fontSize: 10, fontWeight: 300 }}
+                      axisLine={false}
+                      tickLine={false}
+                      domain={[0, "auto"]}
+                    />
+                    <RechartsTooltip
+                      contentStyle={{
+                        backgroundColor: "rgba(7, 11, 24, 0.92)",
+                        borderColor: "rgba(229, 184, 75, 0.32)",
+                        borderRadius: "8px",
+                        fontSize: "11px",
+                      }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="frp"
+                      stroke="#F6D583"
+                      strokeWidth={2}
+                      dot={{ r: 2.5, fill: "#E5B84B" }}
+                      fill="url(#frpGold)"
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <div className="astro-well rounded-lg px-2.5 py-2 text-[11px] font-light text-white">
+                {frpEmptyText}
+              </div>
+            )}
           </div>
 
           {/* Menaces */}
@@ -1520,10 +1716,16 @@ export function OewCockpit() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#94A3B8]/10 font-mono">
-                  {[
-                    { zone: DEFAULT_ZONES[1], threat: gf02Threat },
-                    { zone: DEFAULT_ZONES[0], threat: gf01Threat },
-                  ].map(({ zone, threat }) => {
+                  {menaceRows.length === 0 && (
+                    <tr>
+                      <td colSpan={3} className="py-2 font-sans font-light text-white">
+                        {p3.status === "loading"
+                          ? "Lecture des zones…"
+                          : "Zones indisponibles (P2/P3 et API drone hors ligne)"}
+                      </td>
+                    </tr>
+                  )}
+                  {menaceRows.map(({ zone, threat }) => {
                     const isHovered = hoveredZoneId === zone.id;
                     return (
                       <tr
@@ -1582,63 +1784,17 @@ export function OewCockpit() {
                   })}
                 </tbody>
               </table>
-
-              {/* Automatic Danger Alerts + Repeat Signal Controls */}
-              <div className="mt-2.5 space-y-1.5">
-                {[
-                  { zone: DEFAULT_ZONES[1], threat: gf02Threat },
-                  { zone: DEFAULT_ZONES[0], threat: gf01Threat },
-                ]
-                  .filter(
-                    ({ zone, threat }) =>
-                      zone.critical ||
-                      threat.criticality === "CRITIQUE" ||
-                      threat.criticality === "MENACÉE"
-                  )
-                  .map(({ zone }) => {
-                    const notif = placeNotifications[zone.id];
-                    return (
-                      <div
-                        key={`alert-${zone.id}`}
-                        className="astro-well flex items-center justify-between gap-2 rounded-lg border border-[#EF4444]/35 px-2.5 py-1.5 font-mono text-[10px]"
-                      >
-                        <div className="min-w-0">
-                          <div className="truncate font-semibold text-white">
-                            {zone.name}
-                          </div>
-                          <div className="flex items-center gap-1 text-[9px] font-medium text-[#4ADE80]">
-                            <CheckCircle2 className="h-3 w-3 shrink-0" />
-                            <span>
-                              Notifié ×{notif?.count ?? 1}
-                              {notif?.lastSentAt ? ` • ${notif.lastSentAt}` : ""}
-                            </span>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleResendPlaceAlert(zone.id, zone.name)
-                          }
-                          title="Envoyer un nouveau signal d'alerte"
-                          className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#EF4444] px-2 py-1 text-[9px] font-bold text-white shadow-[0_2px_8px_rgba(239,68,68,0.45)] transition hover:bg-[#DC2626] active:scale-95"
-                        >
-                          <BellRing className="h-2.5 w-2.5" />
-                          <span>Signaler encore</span>
-                        </button>
-                      </div>
-                    );
-                  })}
-              </div>
+              <p className="mt-1.5 text-[10px] font-light leading-snug text-white/80">
+                Estimation navigateur sur le périmètre constant (non observé). Menaces P2/P3 : panneau
+                Intel.
+              </p>
 
               {/* Floating Place Information Card on Hover (row or map polygon) */}
               {hoveredZoneId &&
                 (() => {
-                  const zone = DEFAULT_ZONES.find(
-                    (z) => z.id === hoveredZoneId
-                  );
-                  const threat =
-                    hoveredZoneId === "GF-02" ? gf02Threat : gf01Threat;
+                  const zone = cockpitZones.find((z) => z.id === hoveredZoneId);
                   if (!zone) return null;
+                  const threat = browserZoneThreats[zone.id] ?? noZoneThreat;
                   return (
                     <div className="font-medium astro-glass-elevated mt-2 rounded-xl p-2.5 font-mono text-[10px] text-white">
                       <div className="flex items-center justify-between border-b border-[#E5B84B]/20 pb-1">
@@ -1694,14 +1850,25 @@ export function OewCockpit() {
               </span>
             </div>
             <span
+              title={missionDecision ? P4_DECISION_LABELS[missionDecision] : "Décision P4 indisponible"}
               className={cn(
                 "rounded px-1.5 py-0.5 font-mono text-[9px] font-semibold",
                 missionDecision === "SIMULATED_GO"
                   ? "bg-[#22C55E]/20 text-[#4ADE80]"
-                  : "bg-[#EF4444]/20 text-[#FCA5A5]"
+                  : missionDecision === "SIMULATED_NO_GO"
+                    ? "bg-[#EF4444]/20 text-[#FCA5A5]"
+                    : missionDecision === "SIMULATED_UNDETERMINED"
+                      ? "bg-[#F59E0B]/20 text-[#FCD34D]"
+                      : "bg-white/10 text-white"
               )}
             >
-              {missionDecision === "SIMULATED_GO" ? "GO" : "NO"}
+              {missionDecision === "SIMULATED_GO"
+                ? "GO"
+                : missionDecision === "SIMULATED_NO_GO"
+                  ? "NO"
+                  : missionDecision === "SIMULATED_UNDETERMINED"
+                    ? "ND"
+                    : "—"}
             </span>
           </div>
         )}
@@ -1735,16 +1902,15 @@ export function OewCockpit() {
           scannedAreaHa={scannedAreaHa}
           telemetry={telemetry}
           dronePosition={dronePosition}
-          batteryRemainingMin={
-            telemetry?.battery_time_remaining_s !== null &&
-            telemetry?.battery_time_remaining_s !== undefined
-              ? Math.round(telemetry.battery_time_remaining_s / 60)
-              : coveragePlan?.feasibility.battery_remaining_s
-                ? Math.round(coveragePlan.feasibility.battery_remaining_s / 60)
-                : null
-          }
+          batteryRemainingMin={batteryRemainingMin}
+          batteryInFlight={batteryInFlight}
           flightElapsedSec={flightElapsedSec}
           totalFlightSec={totalFlightSec}
+          feasibility={coveragePlan?.feasibility ?? null}
+          planWind={planWind}
+          droneBackendOnline={droneBackendOnline}
+          droneModel={depots.find((d) => d.depot_id === selectedDepotId)?.profile.model ?? null}
+          onOpenFeasibility={() => setActiveModal("depot")}
         />
           </div>
 
@@ -1770,12 +1936,11 @@ export function OewCockpit() {
               )}
               spreadAreasHa={spreadAreasHa}
               downwindRosMMin={downwindRosMMin}
-              gf02Threat={gf02Threat}
-              gf01Threat={gf01Threat}
               droneBackendOnline={droneBackendOnline}
               missionDecision={missionDecision}
               selectedDepotId={selectedDepotId}
               batteryPct={displayReturnBatteryPct}
+              droneModel={depots.find((d) => d.depot_id === selectedDepotId)?.profile.model ?? null}
               droneCoveragePct={displayCoveragePct}
               droneSpeedKmh={telemetry ? Math.round(telemetry.speed_ms * 3.6) : 65}
               droneAltM={
@@ -1788,10 +1953,13 @@ export function OewCockpit() {
               }
               flightElapsedSec={flightElapsedSec}
               totalFlightSec={totalFlightSec}
-              hotspotsCount={hotspots.length}
-              placeNotifications={placeNotifications}
-              signalHistory={signalHistory}
-              onResendPlaceAlert={handleResendPlaceAlert}
+              hotspotsCount={
+                detectionLayer.status === "ok" ? detectionLayer.total : null
+              }
+              mapDetectionsShown={detectionLayer.items.length}
+              baselineStatus={baselineStatus}
+              p3={p3}
+              onAcknowledgeAlert={handleAcknowledgeAlert}
               onApplyPlacePresetToMap={(placeId) => {
                 applyPlacePreset(placeId);
                 switchDesktop(0);
@@ -1810,8 +1978,8 @@ export function OewCockpit() {
         modal={activeModal}
         onClose={() => setActiveModal(null)}
         onInjectHotspot={(frpMw, dLat, dLon) => {
-          const nextId = `FIRMS-SYN-${hotspots.length + 1}`;
-          setHotspots((prev) => [
+          const nextId = `FIRMS-SYN-${syntheticHotspots.length + 1}`;
+          setSyntheticHotspots((prev) => [
             ...prev,
             {
               id: nextId,
@@ -1819,11 +1987,9 @@ export function OewCockpit() {
               lon: DEFAULT_CENTER[1] + dLon,
               frpMw,
               time: simClockText,
+              synthetic: true,
+              sourceLabel: "Injecté dans le cockpit (local, non envoyé au backend)",
             },
-          ]);
-          setFrpSeries((prev) => [
-            ...prev.slice(0, -1),
-            { t: "15h", frp: Math.round(frpMw) },
           ]);
           showToast(`Point chaud ${nextId} (${frpMw} MW) injecté`);
         }}
@@ -1836,6 +2002,7 @@ export function OewCockpit() {
         batteryPct={batteryPct}
         maxGustKmh={maxGustKmh}
         coveragePlan={coveragePlan}
+        planWind={planWind}
         launchWindows={launchWindows}
         onUpdateDepotPlan={async ({
           depotId,
@@ -1860,11 +2027,13 @@ export function OewCockpit() {
             showToast("Backend Drone Ops hors ligne");
             return;
           }
+          // Audit 4C: the same target and launch values as the plan on screen (was always INC-SYN-001).
           const res = await DroneApi.launchWindows({
-            incidentId: "INC-SYN-001",
+            ...planTarget,
             depotId: selectedDepotId,
             available: depotAvailable,
             batteryPct,
+            maxGustMs: maxGustKmh !== null ? maxGustKmh / 3.6 : null,
             horizonH: 6,
             stepMin: 60,
           });
@@ -1883,7 +2052,7 @@ export function OewCockpit() {
           windSpeedKmh,
           windFromDeg,
           batteryPct,
-          decision: missionDecision,
+          decision: missionDecision ?? "INDISPONIBLE",
           coveragePct: displayCoveragePct,
           returnBatteryPct: displayReturnBatteryPct,
           etiLabel: etiGf02,

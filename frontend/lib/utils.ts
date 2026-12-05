@@ -24,6 +24,17 @@ export function formatDateTimeUtc(iso: string): string {
   return d.toISOString().replace("T", " ").slice(0, 16) + " UTC";
 }
 
+/** Ray casting on a ring of [lat, lon] points (the ring may be closed or not). */
+export function pointInRing(lat: number, lon: number, ring: [number, number][]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [yi, xi] = ring[i];
+    const [yj, xj] = ring[j];
+    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
 export function formatRelativeMinutes(iso: string, referenceIso: string): string {
   const diffMs = new Date(referenceIso).getTime() - new Date(iso).getTime();
   const mins = Math.max(0, Math.round(diffMs / 60000));

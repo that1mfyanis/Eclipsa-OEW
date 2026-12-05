@@ -26,9 +26,9 @@ GeoJSON is EPSG:4326 with `[longitude, latitude]`. All timestamps must include a
 | POST | `/api/v1/zones/import-overpass` | Bounded optional OSM import for supported categories. |
 | POST | `/api/v1/threats/{id}/assess` | Intersect observed/internal projection steps with every zone. |
 | GET | `/api/v1/threats/{id}` | Latest scenario ETIs and threatened zones. |
-| GET | `/api/v1/alerts` | Alerts, optionally filtered with `incident_id`. |
+| GET | `/api/v1/alerts` | Alerts, optionally filtered with `incident_id`, newest first. Each alert carries `suppressed_repetitions` (unchanged repetitions suppressed for it) and `last_suppressed_at`. |
 | GET | `/api/v1/alerts/metrics` | Generation, suppression, bypass, acknowledgement, and critical metrics. |
-| GET | `/api/v1/alerts/{id}` | Alert lifecycle and score detail. |
+| GET | `/api/v1/alerts/{id}` | Alert lifecycle and score detail, with `suppressed_repetitions` and `last_suppressed_at`. |
 | GET | `/api/v1/alerts/{id}/history` | Append-only transition audit. |
 | POST | `/api/v1/alerts/{id}/acknowledge` | Record operator acknowledgement without resolving. |
 | POST | `/api/v1/alerts/{id}/resolve` | Resolve while preserving history. |
@@ -86,6 +86,8 @@ Run a synthetic/offline simulation:
 ```
 
 The simulation response includes `eti_by_zone`. Each protected zone maps to `OPTIMISTIC`, `BASELINE`, and `PESSIMISTIC`, with `eti_minutes`, `status`, `threat_level`, and `intersects_observed`. Starting the service through `p2p3 serve` idempotently imports the organizer GF-01 through GF-04 zones from `data/raw`; existing operator edits are not overwritten.
+
+`p2p3 serve` then imports, in a background thread, the P1 operational fire footprints (`data/ml/recovery/thermosense_amse/short_history/incidents/footprints/operational_fire_footprints.geojson`). `p2p3 import-incidents` does the same once and prints the counts as JSON (`--footprints`, `--weather` and `--detections` override the paths). Only `VEGETATION_FIRE_CANDIDATE` footprints become incidents; each is labelled an estimated footprint, not a verified burn perimeter. For each one the import picks the nearest `data/clean/weather.parquet` grid point within 75 km and its latest record no later than the observation end and at most 3 h old (classified SYNTHETIC, as P2 does for that grid), runs a P2 spread simulation and threat assessment, and feeds P3 one snapshot: a zone is threatened when any scenario reaches it (ETI 0 when the footprint already overlaps it). With no usable weather, only direct overlaps count and the reason is stored in the snapshot measurements. `frp_mw` stays null, because no incident FRP aggregate is specified; the FRP of the clustered detections in the observation window is kept in the measurements. The import is idempotent: an incident that already has a snapshot, or that came from another source, is left alone.
 
 Inject a state change:
 

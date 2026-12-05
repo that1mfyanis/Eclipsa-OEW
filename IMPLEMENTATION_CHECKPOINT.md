@@ -1,6 +1,6 @@
 # OEW — Implementation checkpoint
 
-_Last updated: 2026-12-04 (all stages approved; post-review additions, terrain obstacles, drone ops and M22 medical response done, awaiting review). This file describes the actual state of the repository, not plans._
+_Last updated: 2026-12-05 (all stages approved; post-review additions, terrain obstacles, drone ops and M22 medical response done and committed in `4c2f393e`; master audit in progress: sections 1–3 done read-only; section 4 started, reviews A (M0), B (P3 alerting) and C (P4 feasibility) done with code changes, not committed; outputs in `docs/audit/`). This file describes the actual state of the repository, not plans._
 
 ## Project
 **OEW: Orbital Early Warning.** A backend-only Python wildfire decision-support prototype for Algeria. Scope follows the master backend prompt (2026-12-04), which supersedes `PROJECT_CONTEXT.md` where they conflict:
@@ -45,21 +45,41 @@ Stage 1 details:
   - Open-Meteo weather snapshots (`/weather/...`, `weather_snapshot_id` on M8/M9/M10 requests; FORECAST).
 
   22 new tests; **214/214 pass** (two runs); M0 81/81; OpenAPI 41 paths. Docs: `docs/FINAL_REPORT.md` §11, `docs/modules/weather_open_meteo.md`.
-- **Demo viewer (2026-12-04, user chose a visual page outside the backend):** `demo/` (page + `serve_demo.py` wrapper + README), `.claude/launch.json`, and `GET /api/v1/incidents`. The no-frontend scans skip only `demo/`, and a new test checks that the backend doesn't depend on it. Driven in the browser pane end to end. **216/216 tests pass** (two runs); OpenAPI 42 paths.
+- **Demo viewer (2026-12-04, user chose a visual page outside the backend):** `demo/` (page + `serve_demo.py` wrapper + README), `.claude/launch.json`, and `GET /api/v1/incidents`. The no-frontend scans skip only `demo/`, and a new test checks that the backend doesn't depend on it. Driven in the browser pane end to end. **216/216 tests pass** (two runs); OpenAPI 42 paths. **Since removed:** `demo/` is not in the tree after the merge `860fa0ed`.
 - **Real terrain obstacles (2026-12-04, user request):** real DEM (Copernicus GLO-90 through Open-Meteo, `data/external/dem_kabylie_0p02.json`), terrain-following ceiling checks in M8, keep-out detours in M9, altitude in M10, optional geofence keep-out (off by default), 8 worked examples and demo tab 3. Docs: `docs/modules/terrain_obstacles.md`.
 - **Drone operations (2026-12-04, user request: the drone role P4–P6 against the brief):** new `app/modules/drone_ops/` with return to base (`POST /missions/{id}/return-to-base`), launch windows (`POST /feasibility/launch-windows`) and multi-sortie coverage (`POST /coverage/sorties`). Docs: `docs/modules/drone_ops.md`, FINAL_REPORT §13–14. Demo tab 4 "Drone ops" drives all three. **247/247 tests pass** (two runs); M0 81/81; OpenAPI 52 paths.
 - **Drone audit (2026-12-04):** the user's `track2_earthwatch.zip` is byte-identical to `data/raw/`. 20 independent checks recompute every drone requirement from the raw files: all PASS (`docs/drone_requirements_audit.md`, `tests/test_drone_requirements_audit.py`).
 - **Audit corrections G1, G3, G4 (2026-12-04, approved by the user after the read-only M8–M11 audit):** the critical sector (`priority_geometry`) is stored on the mission and kept by M11 replanning; tests for a failed coverage re-plan and for REDUCE_REMAINING_COVERAGE; bounded WebSocket queue (slow client closed with 1013 and a resume point). **275/275 tests pass**; checklist 38/38; OpenAPI regenerated (52 paths).
 - **M22 predictive medical response access (2026-12-04, M22 master implementation prompt):** `app/modules/medical/` (17 modules) and `app/api/medical_response.py` (11 operations, no dispatch endpoint). Reuses the P2 spread engine unchanged (own SQLite file), adds road exposure, hospital registries (REAL and SYNTHETIC apart), staging candidates, local-graph routing and an OSRM adapter (mocked), time-dependent route validation, ranking without weights, immutable assessment revisions with compare-and-set, replay and change explanations, and 7 SYNTHETIC M11 event types. SYNTHETIC jury demo `backend/scripts/m22_demo.py` (13/13). **356/356 tests pass** (81 new); P2/P3 32 passed, 1 skipped; OpenAPI 62 paths. Docs: `docs/M22-MEDICAL-RESPONSE.md`. Not committed.
-- **Current task:** none. Waiting for the user's review.
-- **Exact next task:** none required. Optional housekeeping, only with the user's OK: root README run instructions; the nested M0 e2e test path; removing the empty `backend/tools/`; committing.
+- **Current task:** master audit and full website integration (the user's prompt of 2026-12-04, pasted up to section 12). `TODO.md` holds the checklist; it replaced the previous TODO at the user's request (old list: `git show 4c2f393e:TODO.md`). Sections 1–3 done (read-only): `docs/audit/01-inventory.md` (corrected 2026-12-05: one more live P2/P3 call), `docs/audit/02-functionality-inventory.md` (64 functionalities classified; test baseline recorded) and `docs/audit/03-traceability-matrix.md` (75 fields traced, each with the layer of its real cause). Section 4, review A (M0) done 2026-12-05 in `docs/audit/04-reviews.md`: 6 read-only baseline endpoints in the drone API (`/api/v1/baseline`, 19 tests); the cockpit's map detections and Intel detection card now use them; not committed. Review B (P3 incident alerting) done 2026-12-05 in the same file:
+  - New `p2p3/incident_import.py` imports the 3 P1 operational footprints as P3 incidents, with P2 spread and threats. It runs in the background at `p2p3 serve`, and as `p2p3 import-incidents`; 6 tests.
+  - P3 alerts give per-alert suppression counts.
+  - The cockpit shows P3 zones, footprints, alerts, acknowledgement and history. The browser-made place alerts are removed.
+  - The FRP chart and "Preuves" come from M0.
+  - The incidents are in P2/P3's runtime database `var/p2p3.sqlite3` (gitignored). Not committed.
+  - Open decision: severity of a CRITICAL zone already reached shows VIGILANCE (`TODO.md` §4B).
+
+  Review C (P4 UAV feasibility) done 2026-12-05 in the same file, frontend only (the backend is unchanged):
+  - **Cause:** the cockpit sent an assumed available depot and a full battery as operator input, so the backend returned GO. The browser also made its own decision (NO GO above 42 km/h, GO with no plan).
+  - **Inputs:** availability and battery now start unknown. The operator can set them as labelled simulated values, and only set values are sent.
+  - **Decision:** it is the backend's, or "Décision indisponible". The start button does not start a mission without a GO.
+  - **Display:** a "Faisabilité P4" block in the sidebar, and full details in the depot window: status, reasons, inputs with sources, durations, battery budget, wind with direction and grid point, gusts, weather freshness, M0 time and profile.
+  - **Launch windows** use the backend's fields and the displayed perimeter.
+  - **Decision C.6 (my choice, per the CDC; reversible in E):** the decision uses and shows the M0 weather at the M0 time. The operator's wind stays in the browser spread model.
+  - Drone suite 2 failed / 373 passed (the known guards); tsc and lint clean. Not committed.
+- **Exact next task:** after the user's go-ahead, review D (P5 coverage planning and simulated telemetry) in `docs/audit/04-reviews.md`. Start from matrix rows D.1 onwards and the `TODO.md` §4D items, including the constant perimeter, the incident selector, the sidebar constants and the offline browser flight noted in review C.
+- **Decisions waiting on the user:**
+  - the earlier "no frontend" rule for M22, before any M22 website work (section 6);
+  - the two no-frontend guard tests that fail on ThermoSense notebook files under `data/ml/recovery/`;
+  - the ThermoSense tests' broken imports and uninstalled libraries;
+  - whether the Intel panel may show an "FWI" with no specification (matrix G.6).
 
 ## Selected M0 baseline (snapshot B)
 
 | Item | Value |
 |---|---|
-| Manifest | `Desktop/track2_earthwatch/data/clean/manifest.json` (SHA-256 `51f04a40…c608`), schema `m0.1`, scenario `baseline`, revision 0, as_of `2026-12-01T23:00:00Z` |
-| Artifacts | All 20 present and hash-verified. Restored by a byte-identical reproduction; both locations are gitignored. A reproduction copy is kept as evidence in `data/derived/m0_repro_b/clean`. |
+| Manifest | `data/clean/manifest.json` (SHA-256 `51f04a40…c608`), schema `m0.1`, scenario `baseline`, revision 0, as_of `2026-12-01T23:00:00Z`. The drone API loads it from there (`verify_m0.DEFAULT_BUNDLE`). The nested folder used on 2026-12-04, `Desktop/track2_earthwatch/data/clean`, no longer exists (checked 2026-12-05). |
+| Artifacts | All 20 present and hash-verified. Restored by a byte-identical reproduction. `data/clean` is committed (21 files, `data/clean/** -text`); the reproduction copy is kept as evidence in `data/derived/m0_repro_b/clean` (gitignored). |
 | Raw input hashes | FIRMS `9e3ebf6e…`, EONET `3e84a33d…`, weather `8ab6e97e…`, assets `12a6ae79…`. All match `data/raw/`. |
 | Timestamp policy | Naive times are UTC. Integer epochs are Unix seconds, **not shifted**. |
 | AOI | `[-9, 18, 12, 38]`, used to flag rows only |
@@ -157,7 +177,13 @@ Snapshot A (top-level `data/clean`, `data/quarantine`) is **not** the baseline. 
 9. ~~Stage 6 approval.~~ Approved 2026-12-04.
 
 ## Post-merge state (2026-12-04)
-- Merge of origin/main into salah committed locally as `860fa0ed` (author Salah Derfouf). `git status` reports salah 9 commits ahead of origin/salah (not pushed).
+- Merge of origin/main into salah committed locally as `860fa0ed` (author Salah Derfouf); `demo/` is not in the tree since that merge. M22 committed as `4c2f393e` (also on origin/salah). Local salah now equals origin/main (`3b5c47d8`, Merge pull request #6): 21 commits ahead of origin/salah, not pushed. The merged tree's suites were run on 2026-12-05 (audit section 2):
+  - drone `2 failed, 354 passed`: the two no-frontend guards find 11 ThermoSense notebook files under `data/ml/recovery/`;
+  - root `34 passed, 1 skipped, 7 errors` with `--continue-on-collection-errors`: 7 ThermoSense test files cannot load;
+  - frontend lint and type check clean.
+  Nothing was changed to make them pass.
+  After review A (2026-12-05): drone `2 failed, 373 passed` (19 new tests; the same 2 guard failures); frontend lint and type check clean.
+  After review B (2026-12-05): root `40 passed, 1 skipped, 7 errors` (6 new tests; the same 7 collection errors); drone `2 failed, 373 passed`; frontend lint and type check clean.
 - Two services: P2/P3 (`p2p3`, port 8000) and the drone API (`backend/app`, port 8001); the team `frontend/` proxies both.
 - Baseline B is committed at `data/clean/`; the local byte-identical copy is `data/derived/m0_repro_b/clean`.
 10. ~~`data/clean` bytes differ from B.~~ Resolved 2026-12-04 (approved): restored from the derived copy, `data/clean/** -text` added; 275 passed, checklist 38/38.

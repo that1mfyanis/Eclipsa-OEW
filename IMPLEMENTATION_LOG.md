@@ -463,3 +463,180 @@ Append-only. Newest entries at the bottom. Never delete history.
 - **Fixed while testing:** route times rounded up to whole seconds (arrival = last segment exit); request validators raise `PydanticCustomError` (a plain `ValueError` made the shared 422 handler fail with a 500; the shared handler was not changed); endpoints that cannot be snapped to a road are UNKNOWN, not BLOCKED; transport status is assessed per pickup point.
 - **Lint / type checks:** Type checks and linting could not be run: no Python type checker or linter is installed (none was installed, per the no-new-dependency rule). Instead, a standard-library check compiled all 39 new and modified Python files and listed unused imports: 5 in M22 files were removed (tests rerun afterwards); 1 that existed before M22 (`keys` in `scenarios/store.py`) was left unchanged.
 - **Verification:** drone suite `356 passed, 1 warning in 61.95s (0:01:01)` (275 existing + 81 M22); P2/P3 suite `32 passed, 1 skipped, 1 warning, 5 subtests passed in 67.40s (0:01:07)` (the skip is the live external-API test); `m22_demo.py` **13/13 checks**, exit 0. No dependency installed, no dataset or M0 output modified, `data/raw` untouched. Nothing committed.
+
+## 2026-12-04 — TODO.md replaced by the master audit checklist (user request; no code change)
+- **Request:** the user pasted the "OEW Master Audit & Full Integration Prompt" (sections 1–12; the paste ends inside section 12) and asked for it in `TODO.md`, deleting the existing list.
+- **`TODO.md` now holds:** section 0, the starting point checked on HEAD `3b5c47d8`; then read everything first, the functionality inventory (the prompt's 10 classifications), the data traceability matrix, reviews A–F (M0, P3 alerting, P4 feasibility, P5 coverage and telemetry, P6 / M11 scenarios, M22) and G (in the repository but not in the prompt: ThermoSense classification, camera streaming, drone ops, terrain and weather snapshots, the cockpit's browser-side spread model, the unmounted dashboard), field-level verification, website integration, map layers, data status, API completeness, tests, way of working.
+- **Kept from the old list:** P3 score weights (no specification source), gust policy G2, the P2/P3 weather / terrain 500 when Open-Meteo is unreachable, real road and hospital data and OSRM for M22. **Dropped:** G5, G6, the user reviews (additions, demo, M22), the M1–M3 note (now the ThermoSense check in G), housekeeping (README run steps, nested M0 e2e path, empty `backend/tools/`), the Darija note, the Next proxy time-limit and live Open-Meteo checks, the M22 journal reload, committing M22 (done: `4c2f393e`). Old list: `git show 4c2f393e:TODO.md`.
+- **Checked for section 0 (read-only):** live routes and unmounted components; the cockpit's built-in Kabylie dataset and browser-side spread model; the hardcoded "before" snapshot (`OewCockpit.tsx:1873-1881`); the GO / NO GO button (`DroneMissionSidebar.tsx:186-187`); the operations the website calls, matched by method against the live OpenAPI: drone API 18 of 66 plus the telemetry WebSocket, P2/P3 2 of 36 plus the camera WebSocket.
+- No code changed, no tests run; the audit has not started. Nothing committed.
+
+## 2026-12-04 — Audit section 1: documents read and inventories (read-only; user: "Start section 1")
+- **Output:** `docs/audit/01-inventory.md`: the documents read (teammate documents and configuration in full; the drone-side documents written in earlier sessions by headings), 13 referenced-but-missing items, 6 flagged conflicts, the backend inventory by the prompt's categories, the API inventory (live OpenAPI of both services matched by method and path against the frontend clients), the storage inventory and the website inventory (routes, import graph, clients, state, data sources, map layers, panels, states).
+- **Main facts:** the website calls 18 of 66 drone operations and 2 of 36 P2/P3 operations; the other P2/P3 client (`services/api.ts`, 18 operations) is unreachable. 22 frontend files are reachable from the routes, 36 code files are not. The live cockpit takes its incidents, detections, weather, zones, perimeter and FRP series from `data/mockAlgeriaData.ts` and constants, and its spread contours from a browser model. `var/p2p3.sqlite3` holds 4 zones and no incidents, simulations or alerts. ThermoSense outputs are committed under `data/ml/` but no service reads them. Map layer 4 is labelled "scanned" but shows the planned coverage.
+- **Flagged for the user:** M22 website work conflicts with the earlier M22 "no frontend" rule (`TODO.md` §6). Stale teammate documents are listed, not changed.
+- `TODO.md` section 1 ticked; section 0 pointers added. No code, data or configuration changed; no tests run. Nothing committed.
+
+## 2026-12-05 — Audit section 2: functionality inventory (read-only; user: "Start section 2")
+- **Output:** `docs/audit/02-functionality-inventory.md`. It lists 64 functionalities: A–F as in the prompt, and G for what the repository holds beyond the prompt's list.
+  - Each row has: purpose; inputs → processing → outputs; module and data models; endpoints; expected website location; backend, website and display state; the tests that cover it; and one of the 10 classifications.
+  - Every cited value, endpoint, line number and test mapping was checked against the code.
+  - The prompt does not define the classifications, so the file states how it reads `BROKEN_INTEGRATION` and `FRONTEND_DISPLAY_MISSING`.
+- **Counts:** 6 `IMPLEMENTED_AND_INTEGRATED`, 32 `IMPLEMENTED_BUT_NOT_INTEGRATED`, 3 `PARTIALLY_IMPLEMENTED`, 8 `API_MISSING`, 1 `DATA_MISSING`, 4 `FRONTEND_DISPLAY_MISSING`, 5 `BROKEN_INTEGRATION`, 3 `NOT_IMPLEMENTED`, 0 `UNKNOWN`, 2 `BLOCKED_BY_EXTERNAL_DEPENDENCY`.
+- **Test baseline on the merged tree (run, exact):**
+  - Drone: `2 failed, 354 passed, 1 warning in 50.16s`. Both failures are the no-frontend guards, which find 11 ThermoSense notebook files under `data/ml/recovery/`.
+  - Root: `1 warning, 7 errors in 2.92s`; collection stopped and no test ran. With `--continue-on-collection-errors`: `34 passed, 1 skipped, 1 warning, 7 errors, 5 subtests passed in 56.81s`. The 7 errors are ThermoSense test files importing the moved `backend.app.modules.classification` and the missing `backend.tools.export_thermal_features`.
+  - Frontend: `npm run lint` and `tsc --noEmit` both exit 0.
+- **Found:**
+  - The decision button reads "GO (simulé)" when there is no backend decision (`OewCockpit.tsx:882-885`).
+  - Coverage 96 % and battery 24 % are shown when there is no plan.
+  - The default incident is planned over a constant perimeter.
+  - Launch windows and the wind scenario always use `INC-SYN-001`.
+  - The cockpit's place alerts are made in the browser.
+  - The only live P2/P3 call (`POST /threats/INC-SYN-001/assess`) always gets a 404, and its reply is ignored.
+  - Several P2/P3 endpoints are called only by the skipped live test.
+- **Correction to section 1:** that P2/P3 call was missed, because the matcher read only the API client files. The live site uses 3 of the 36 P2/P3 operations, not 2. `docs/audit/01-inventory.md` and `TODO.md` §0 are corrected; the section 1 entry above is left as written.
+- **Flagged for the user:**
+  - the guard tests vs the ThermoSense notebook files;
+  - the ThermoSense tests' imports and uninstalled libraries;
+  - the M22 "no frontend" rule (unchanged).
+- **`TODO.md`:** section 2 and the §10 baseline ticked; new items in §4B, §4C, §4D, §4G and §10. No code, data or configuration changed. Nothing committed.
+
+## 2026-12-05 — Audit section 3: data traceability matrix (read-only; user: "Start section 3")
+- **Output:** `docs/audit/03-traceability-matrix.md`.
+  - The seven chains through which the live cockpit receives backend data.
+  - 75 fields: the prompt's "website must show" lists A–F, plus the P1 and P2 fields those depend on. Each is traced source → … → display with file and line references, units, time, provenance and missing-value handling, and the layer of its real cause.
+- **Results:**
+  - 7 Complete;
+  - 14 Fix display;
+  - 12 Fix mapping;
+  - 6 Fix input;
+  - 18 Fix fetching (13 of them M22);
+  - 7 Fix API;
+  - 9 Fix backend;
+  - 2 Investigate.
+- **Found:**
+  - The backend plans with the dataset's wind and time (2026-12-01T23:00Z) and with an assumed full, available drone (the cockpit's defaults). The screen shows the operator's wind and a browser clock.
+  - `planCoverage` labels the end-of-mission battery as a margin and the time margin as remaining time. It drops the weather flags, the gust constraints and the inputs used.
+  - `LaunchWindowRow` uses three field names the backend never sends.
+  - Four mission states never reach the screen.
+  - P3's real gap is upstream: nothing creates incidents.
+  - M22's API already serves every listed field.
+  - The Intel panel's "FWI" is a browser formula with invented weights.
+  - The 6 mock incidents are marked `provenance: "OBSERVED"`.
+  - Two place alerts start as already sent.
+- **`TODO.md`:** section 3 ticked; new items in §4C (which wind and time the decision uses), §4G (FWI), §5 (client mapping), §6 (invented values, polling) and §9 (suppression records). No code, data or configuration changed. Nothing committed.
+
+## 2026-12-05 — Audit section 4, review A: M0 data on the website (user: "Start section 4")
+- **Output:** `docs/audit/04-reviews.md` §A. It covers requirements, what the backend holds, what the website showed, the real cause per field, the changes, tests, the live check, the status and leads.
+- **Backend (drone API):**
+  - `modules/baseline/loader.py` gives read-only access to baseline B: detections, detail by id, EONET events with geometry, quality report, quarantine records and counts, and an artifact hash check.
+  - The new `api/baseline.py` adds 6 GET endpoints under `/api/v1/baseline`: status, quality, quarantine, detections (bbox, time, paging, newest first, `total`), detection detail with the raw row, and events.
+  - Unknown values stay null.
+  - `docs/api/openapi.json` and `endpoints.md` were regenerated with `backend/scripts/export_openapi.py`; the diff only adds the 6 routes.
+  - New `tests/test_baseline_api.py`: 19 tests.
+- **Frontend:** `DEFAULT_HOTSPOTS` is removed.
+  - The map shows the 300 newest M0 detections around the default view. Unknown FRP is drawn grey, the tooltip shows confidence, satellite, quality flags, source and row, and the legend gives "300 plus récentes sur 4203 (base M0)".
+  - The Intel detection card shows the 6 newest within ±0.1° of the active place. It gives the source, revision, integrity check, `as_of`, counts, the total and the lag to `as_of`, with loading, error, offline and empty states.
+  - Hotspots injected by the operator are labelled synthetic. Offline, nothing is invented.
+  - Files: `services/droneApi.ts`, `OewCockpit.tsx`, `CockpitMapCanvas.tsx`, `CockpitIntelDesktop.tsx`, `lib/i18n.ts`.
+- **Tests (run):**
+  - `test_baseline_api.py`: 19 passed.
+  - Drone suite: `2 failed, 373 passed, 1 warning in 52.51s`. The 2 are the known ThermoSense guard failures.
+  - The first run gave `3 failed, 372 passed`: `test_openapi_documents_every_route` failed until the OpenAPI docs were regenerated.
+  - Frontend `tsc --noEmit` and lint exit 0.
+- **Website check (run):**
+  - The drone API was restarted with the new code.
+  - `/cockpit` loads the status, the map's 300 detections (8 with unknown FRP drawn grey) and the place's 6, with the texts described in the review.
+  - With the drone API stopped, no detection is drawn and the screen says the data is unavailable. The API was restarted after the check.
+- **Status:**
+  - A3 detections: `API_MISSING` → `IMPLEMENTED_AND_INTEGRATED`.
+  - A1 bundle: `API_MISSING` → `FRONTEND_DISPLAY_MISSING` (details through the API only).
+  - A4 EONET: → `IMPLEMENTED_BUT_NOT_INTEGRATED` (map layer in section 7).
+  - Weather (A.5, A.7) moved to C (decision C.6); zones (A.8) moved to B.
+- **Found:**
+  - No M0 detection lies inside the cockpit's constant perimeter.
+  - No control opens the hotspot, wind or diff windows.
+  - The Intel place cards' `extraNote` and `areaLabel` are never rendered.
+- **`IMPLEMENTATION_CHECKPOINT.md`:** the baseline table named the nested folder used on 2026-12-04 (`Desktop/track2_earthwatch/data/clean`), which no longer exists. It now names `data/clean`, where the drone API loads B (manifest SHA-256 `51f04a40…c608`; 20 artifacts checked).
+- **`TODO.md`:** new items in §4A–§4E, §6, §7 and §10. Nothing committed.
+
+## 2026-12-05 — Audit section 4, review B: P3 incident alerting
+
+Full write-up: `docs/audit/04-reviews.md` part B. The user left the design choices to me ("chosse what u find suatable", "u choose", "u chose read the cdc"). Following the CDC and M7:
+- P3 incidents come from the P1 operational footprints, labelled as estimates.
+- Threatened zones come from P2 spread and threats.
+- The cockpit shows P3's dashboard alerts only.
+
+- **Root cause:** nothing created P3 incidents, so alerts, spread and threats were empty. The cockpit made its own "sent" place alerts from a browser estimate on a constant perimeter. They posted to a P3 incident that does not exist (`INC-SYN-001`).
+- **Backend (P2/P3):**
+  - New `p2p3/incident_import.py`. For each `VEGETATION_FIRE_CANDIDATE` footprint it:
+    - creates an OBSERVED incident labelled "not a verified burn perimeter";
+    - picks the nearest weather grid point within 75 km, with its latest record not after the observation and at most 3 h old (SYNTHETIC);
+    - runs P2 spread and threats (a zone counts on an IMPACT in any scenario; overlap gives ETI 0), or uses overlaps only when no weather is usable;
+    - gives P3 one snapshot (`frp_mw` null; the window's FRP statistics in the measurements).
+  - The import is idempotent and completes an interrupted import.
+  - `p2p3/cli.py`: background import at `serve`, and a new `import-incidents` command.
+  - `p2p3/alerts.py`: `suppressed_repetitions` and `last_suppressed_at` per alert (fields only added).
+  - `docs/P2-P3-API-REFERENCE.md` updated.
+  - New `tests/test_incident_import.py`: 6 tests.
+- **Frontend:**
+  - New `services/p3Api.ts`.
+  - `OewCockpit.tsx` reads P3 every 30 s and toasts only new alerts. It uses the drone API's geofences when P2/P3 is down, and acknowledges as "Opérateur cockpit".
+  - The place alerts, signal history, resend buttons and `INC-SYN-001/assess` posts are removed.
+  - The Menaces table uses the organizer zones and is labelled as a browser estimate. The FRP chart and "Preuves" come from M0 (detections inside the displayed perimeter, EONET events in its box).
+  - `CockpitIntelDesktop.tsx`: "Zones protégées" and "Alertes P3" cards (metrics, severity, score parts, explanation, sources, history, acknowledgement).
+  - `CockpitMapCanvas.tsx`: P3 footprint layer, and zone tooltips with organizer criticality and P2/P3 status. The "Notifié / Signaler" strip is removed.
+  - `lib/i18n.ts`: legends. `lib/utils.ts`: `pointInRing`. `services/droneApi.ts`: `listGeofences`, `listBaselineEvents`.
+- **Tests (run):**
+  - `test_incident_import.py`: 6 passed.
+  - Root suite: `40 passed, 1 skipped, 1 warning, 7 errors in 28.24s`. The 7 are the same ThermoSense collection errors.
+  - Drone suite: `2 failed, 373 passed, 1 warning in 54.92s`. The 2 are the same guard failures.
+  - Frontend `tsc --noEmit` and lint exit 0.
+- **Website check (run):**
+  - P2/P3 was restarted and imported CLUSTER-0001, -0007 and -0008, giving 7 alerts: NEW ×3, and ZONE_THREATENED for GF-01, GF-02, GF-03 (ETI 0) and GF-04 (pessimistic, 4 h 40).
+  - `/cockpit` shows the footprints, zone statuses, the 2 cards, details and history.
+  - One alert (CLUSTER-0008 NEW, INFO) was acknowledged from the cockpit. This stays in the local P3 store.
+  - With P2/P3 stopped, both cards say offline and the zones come from M0. After the restart the import logged "0 imported, 3 already in P3", and the page recovered without a reload.
+  - After the check, the alert-count plurals were fixed ("1 acquittée").
+- **Decision needed:** a CRITICAL zone already overlapped scores 40 (VIGILANCE). On a first observation the score is at most 55, so CRITICAL cannot be reached. Keep it, or derive severity from the zone criticality.
+- **Also open:**
+  - missing factors are not flagged (M7);
+  - the dedup key has no scenario (M7, section E);
+  - incident ids are not stable across ThermoSense runs (G6);
+  - the incident selector is still constant (D).
+- **`TODO.md`:** §4B checked, with new items in §4B, §4D and §4G. `IMPLEMENTATION_CHECKPOINT.md`: next task is review C. Nothing committed.
+
+## 2026-12-05 — Audit section 4, review C: P4 UAV mission feasibility
+
+- **Request:** "Start review C". Output: part C of `docs/audit/04-reviews.md`.
+- **Decision C.6 (mine, per the CDC; the user had delegated it).** The decision uses and shows the M0 weather at the M0 time (2026-12-01T23:00Z). The operator's wind feeds only the browser spread model; sending it into the decision is section E. Reversible.
+- **Causes found:**
+  - the cockpit sent an assumed available depot and a 100 % battery as operator input, so the backend returned GO; the depot file has both unknown (C.3);
+  - the browser made its own decision: NO GO above 42 km/h of operator wind, GO with no plan, and UNDETERMINED shown as NO GO (C.10);
+  - the battery at landing was labelled as a margin, with a 24 % fallback, and a margin of 0 was hidden (C.4, C.5);
+  - the wind and time used were not shown (C.6, C.14);
+  - status, gusts, durations, reasons, inputs and weather freshness were dropped by the mapping (C.7–C.9, C.11–C.13);
+  - launch windows read field names the backend never sends and always used `INC-SYN-001` (C.15);
+  - the offline depot copy had invented values (C.1).
+- **Changes (frontend only; backend unchanged):**
+  - `services/droneApi.ts`: the full feasibility view, overrides sent only when set and labelled SYNTHETIC, the backend's launch-window fields, `sampleWeather`, and French labels.
+  - `OewCockpit.tsx`: availability and battery start null. The first plan sends only the depot. The decision's wind comes from `/weather/sample`. No browser decision. The start button does not start without a GO. Launch windows use the displayed perimeter.
+  - `DroneMissionSidebar.tsx`: the "Faisabilité P4" block.
+  - `CockpitModals.tsx`: unknown or simulated inputs, the profile, `FeasibilityDetails`, and the launch-window grid.
+  - `CockpitIntelDesktop.tsx` and `CockpitMapCanvas.tsx`: labels, and unknown values shown as unknown.
+- **Tests (run):**
+  - Drone suite: `2 failed, 373 passed, 1 warning in 155.75s`. The 2 are the known no-frontend guards.
+  - Frontend `tsc --noEmit` and lint exit 0.
+- **Website check (run):**
+  - Default: NON DÉTERMINÉ with its reasons. The wind used reads "33 km/h du ONO (283°) • WIND-45 à 38.3 km • 2026-12-01 23:00 UTC". The battery reads "—". The start button refused with a toast. The details window was complete.
+  - With simulated inputs (available, 100 %): GO (simulé), 31 % at landing, margin 6 min.
+  - Launch windows: 23:00–02:00Z GO, 03:00–05:00Z ND (stale weather).
+  - Mission MSN-ac1ce5945c94e666 started, with the battery from telemetry.
+  - Drone API stopped: "Décision indisponible", "API drone hors ligne : pas de décision P4", and the depot tooltips from the local copy. The drone API was restarted afterwards.
+- **Left open:**
+  - the operator wind into the decision (E);
+  - the unreachable wind window's false text (E);
+  - the sidebar constants and the offline browser flight (D);
+  - preliminary, compare, reachability, adverse and Open-Meteo not on the website.
+- **Updated:** `TODO.md` §4C checked, with new items in §4D and §4E. `IMPLEMENTATION_CHECKPOINT.md`: the next task is review D. Nothing committed.

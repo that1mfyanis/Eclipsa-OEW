@@ -6790,6 +6790,405 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/baseline": {
+      "get": {
+        "description": "Source, update time and processing status of the loaded M0 snapshot.\n\n``status`` is LOADED when every artifact the manifest lists is present with the listed SHA-256,\notherwise INTEGRITY_FAILED (the data endpoints keep serving; the check is reported, not hidden).\nThe manifest itself is always verified: the loader refuses any manifest other than snapshot B's.",
+        "operationId": "baseline_status_api_v1_baseline_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Baseline Status",
+        "tags": [
+          "M0 baseline (read-only)"
+        ]
+      }
+    },
+    "/api/v1/baseline/detections": {
+      "get": {
+        "description": "FIRMS detections, newest first (ties by id). ``total`` counts every match; page with ``offset``.\n\n``time_range`` is the first and last ``acquired_at`` of all matches, not only of this page.",
+        "operationId": "baseline_detections_api_v1_baseline_detections_get",
+        "parameters": [
+          {
+            "description": "W,S,E,N in degrees (EPSG:4326)",
+            "in": "query",
+            "name": "bbox",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "W,S,E,N in degrees (EPSG:4326)",
+              "title": "Bbox"
+            }
+          },
+          {
+            "description": "acquired_at >= start; UTC when no offset is given",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "acquired_at >= start; UTC when no offset is given",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "acquired_at <= end; UTC when no offset is given",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "acquired_at <= end; UTC when no offset is given",
+              "title": "End"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Baseline Detections",
+        "tags": [
+          "M0 baseline (read-only)"
+        ]
+      }
+    },
+    "/api/v1/baseline/detections/{detection_id}": {
+      "get": {
+        "description": "One detection with every stored field, including ``raw`` (the source row as text).",
+        "operationId": "baseline_detection_api_v1_baseline_detections__detection_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "detection_id",
+            "required": true,
+            "schema": {
+              "title": "Detection Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Baseline Detection",
+        "tags": [
+          "M0 baseline (read-only)"
+        ]
+      }
+    },
+    "/api/v1/baseline/events": {
+      "get": {
+        "description": "EONET events with their geometries, newest first. Absent closure or sources stay null.",
+        "operationId": "baseline_events_api_v1_baseline_events_get",
+        "parameters": [
+          {
+            "description": "W,S,E,N in degrees; matches when a geometry's bounding box intersects it",
+            "in": "query",
+            "name": "bbox",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "W,S,E,N in degrees; matches when a geometry's bounding box intersects it",
+              "title": "Bbox"
+            }
+          },
+          {
+            "description": "EONET category id, e.g. wildfires",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "EONET category id, e.g. wildfires",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "a geometry valid_at >= start",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "a geometry valid_at >= start",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "a geometry valid_at <= end",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "a geometry valid_at <= end",
+              "title": "End"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Baseline Events",
+        "tags": [
+          "M0 baseline (read-only)"
+        ]
+      }
+    },
+    "/api/v1/baseline/quality": {
+      "get": {
+        "description": "The M0 quality report as stored: counts, null counts, flags, duplicate reasons, raw field issues.",
+        "operationId": "baseline_quality_api_v1_baseline_quality_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Baseline Quality",
+        "tags": [
+          "M0 baseline (read-only)"
+        ]
+      }
+    },
+    "/api/v1/baseline/quarantine/{collection}": {
+      "get": {
+        "description": "Records M0 set aside: exact or key duplicates (with the first row kept), or rejected rows (with reasons).",
+        "operationId": "baseline_quarantine_api_v1_baseline_quarantine__collection__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "collection",
+            "required": true,
+            "schema": {
+              "title": "Collection",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "default": "rejected",
+              "enum": [
+                "duplicates",
+                "rejected"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Baseline Quarantine",
+        "tags": [
+          "M0 baseline (read-only)"
+        ]
+      }
+    },
     "/api/v1/coverage/compare": {
       "post": {
         "operationId": "compare_api_v1_coverage_compare_post",

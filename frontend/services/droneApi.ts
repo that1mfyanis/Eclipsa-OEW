@@ -1,3 +1,5 @@
+import { formatDateTimeUtc } from "@/lib/utils";
+
 export interface DroneDepot {
   depot_id: string;
   name: string;
@@ -34,25 +36,100 @@ export interface DroneCoveragePlanResult {
     depot_id: string;
     segments: DroneRouteSegment[];
   };
-  feasibility: {
-    status: "SIMULATION_FEASIBLE" | "SIMULATION_INFEASIBLE" | "UNKNOWN";
-    decision: "SIMULATED_GO" | "SIMULATED_NO_GO" | "SIMULATED_UNDETERMINED";
-    reason_codes: string[];
-    battery_remaining_s?: number | null;
-    battery_margin_pct?: number | null;
-    wind_speed_ms?: number | null;
-    wind_from_rad?: number | null;
-    weather_age_s?: number | null;
-    durations?: {
-      outbound_s?: number | null;
-      survey_s?: number | null;
-      turn_s?: number | null;
-      return_s?: number | null;
-      total_s?: number | null;
-    };
-  };
+  feasibility: DroneFeasibilityView;
   quality_flags: string[];
   disclaimer: string;
+}
+
+export type DroneFeasibilityStatus = "SIMULATION_FEASIBLE" | "SIMULATION_INFEASIBLE" | "UNKNOWN";
+export type DroneDecision = "SIMULATED_GO" | "SIMULATED_NO_GO" | "SIMULATED_UNDETERMINED";
+
+/** Audit 4C: the P4 (M8) result as the drone API returns it, without renaming its quantities. */
+export interface DroneFeasibilityView {
+  status: DroneFeasibilityStatus;
+  decision: DroneDecision;
+  reason_codes: string[];
+  /** "final": the selected route was evaluated; "preliminary": only the straight-line screen ran. */
+  stage: "final" | "preliminary" | "none";
+  /** The time the decision is computed for (the M0 baseline time unless a time is sent). */
+  generated_at: string | null;
+  quality_flags: string[];
+  durations: {
+    outbound_s: number | null;
+    survey_s: number | null;
+    turn_s: number | null;
+    transit_s: number | null;
+    return_s: number | null;
+    total_s: number | null;
+  } | null;
+  battery: {
+    initial_battery_pct: number | null;
+    reserve_fraction: number;
+    available_s: number | null;
+    required_s: number | null;
+    margin_s: number | null;
+    end_battery_pct: number | null;
+    reserve_satisfied: boolean | null;
+  } | null;
+  wind: {
+    max_sustained_wind_ms: number | null;
+    max_observed_wind_ms: number | null;
+    max_crosswind_ms: number | null;
+    cruise_airspeed_ms: number | null;
+    min_ground_speed_ms: number | null;
+  } | null;
+  gust: {
+    max_gust_ms: number | null;
+    evaluated: boolean;
+    required: boolean;
+    observed_gust_available: boolean;
+  } | null;
+  weather: {
+    grid_ids: string[];
+    max_distance_m: number | null;
+    max_age_s: number | null;
+    max_wind_speed_ms: number | null;
+    stale: boolean;
+    too_far: boolean;
+    missing: boolean;
+    flags: string[];
+  } | null;
+  /** Each launch input and where it came from ("missing" when unknown). */
+  inputs_used: Record<string, { value: unknown; source: string; classification: string | null }>;
+  preliminary: { status: DroneFeasibilityStatus; decision: DroneDecision; reason_codes: string[] } | null;
+}
+
+/** POST /api/v1/weather/sample: the wind sample M8 uses at one point. */
+export interface DroneWeatherSample {
+  grid_id: string;
+  valid_at: string;
+  as_of: string;
+  age_s: number;
+  distance_m: number;
+  wind_speed_ms: number;
+  wind_from_rad: number;
+  gust_ms: number | null;
+  source_wind_speed_kmh: number | null;
+  source_wind_from_deg: number | null;
+  data_classification: string;
+  quality_flags: string[];
+}
+
+/** Launch values the operator set as simulation inputs; null or absent = keep the depot record. */
+export interface DroneLaunchOverrides {
+  available?: boolean | null;
+  batteryPct?: number | null;
+  maxGustMs?: number | null;
+}
+
+/** The overrides body, or null when the operator set nothing (the backend then uses the depot record). */
+function overridesBody(o: DroneLaunchOverrides): Record<string, unknown> | null {
+  const body: Record<string, unknown> = {};
+  if (o.available !== undefined && o.available !== null) body.available = o.available;
+  if (o.batteryPct !== undefined && o.batteryPct !== null) body.battery_pct = o.batteryPct;
+  if (o.maxGustMs !== undefined && o.maxGustMs !== null) body.max_gust_ms = o.maxGustMs;
+  if (Object.keys(body).length === 0) return null;
+  return { ...body, source: "cockpit_operator_input", data_classification: "SYNTHETIC" };
 }
 
 export interface DroneTelemetrySnapshot {
@@ -96,21 +173,33 @@ export interface DroneMissionView {
   latest?: DroneTelemetrySnapshot;
 }
 
+/** One launch time of POST /api/v1/feasibility/launch-windows (field names as the backend sends them). */
 export interface LaunchWindowRow {
   launch_at: string;
   status: string;
   decision: string;
-  coverage_fraction: number | null;
-  battery_margin_pct: number | null;
-  wind_speed_ms: number | null;
-  weather_age_s: number | null;
+  coverage_fraction?: number | null;
+  partial?: boolean;
+  full_coverage?: boolean;
+  total_duration_s?: number | null;
+  battery_margin_s?: number | null;
+  max_wind_ms?: number | null;
+  weather_max_age_s?: number | null;
+  weather_sources?: string[];
   reason_codes: string[];
+  message?: string;
 }
 
 export interface LaunchWindowsResponse {
-  outcome: string;
+  incident_id: string;
+  depot_id: string;
+  start: string;
+  horizon_h: number;
+  step_min: number;
+  outcome: "GO_WINDOW_FOUND" | "NO_GO_WINDOW_INPUTS_UNKNOWN" | "NO_GO_WINDOW_IN_HORIZON" | string;
   first_go_launch_at: string | null;
   best_go_launch_at: string | null;
+  best_method?: string;
   windows: LaunchWindowRow[];
   quality_flags: string[];
 }
@@ -137,10 +226,237 @@ export interface DroneScenarioDiff {
 
 // Scenario events sent by the cockpit. The event types and payload fields are the drone
 // API's (backend/app/modules/scenarios/events.py, PAYLOADS); every event is SYNTHETIC.
+/** M0 baseline B (drone API, read-only): source, update time and processing status. */
+export interface BaselineStatus {
+  status: "LOADED" | "INTEGRITY_FAILED";
+  manifest_verified: boolean;
+  artifacts: { checked: number; missing: string[]; mismatched: string[] };
+  schema_version: string | null;
+  scenario_id: string | null;
+  revision: number | null;
+  revision_id: string;
+  manifest_sha256: string;
+  /** M0's logical build clock (the last accepted dataset timestamp), not wall-clock time. */
+  as_of: string | null;
+  generated_at: string | null;
+  time_range: { start: string | null; end: string | null } | null;
+  sources: Record<
+    string,
+    { file: string; sha256: string; bytes: number; title?: string }
+  > | null;
+  counts: Record<
+    string,
+    { raw: number; accepted: number; duplicates_removed: number; rejected: number }
+  > | null;
+  quarantine: Record<string, Record<string, number>>;
+  accepted_quality_flags: Record<string, Record<string, number>> | null;
+}
+
+/** A FIRMS detection as M0 stored it. Unknown values stay null; nothing is filled in. */
+export interface BaselineDetection {
+  id: string;
+  lat: number;
+  lon: number;
+  acquired_at: string;
+  frp_mw: number | null;
+  confidence_raw: string | null;
+  confidence_level: string | null;
+  satellite: string | null;
+  sensor: string | null;
+  daynight: string | null;
+  synthetic: boolean;
+  scenario_id: string | null;
+  revision: number | null;
+  source: string | null;
+  provenance: { file?: string; collection?: string; row?: number } | null;
+  quality_flags: string[];
+}
+
+export interface BaselineDetectionPage {
+  /** Every match of the filters, not only this page. */
+  total: number;
+  offset: number;
+  limit: number;
+  items: BaselineDetection[];
+  time_range: { start: string; end: string } | null;
+  as_of: string | null;
+  revision_id: string;
+}
+
+/** Readable labels for the M0 detection quality flags; an unknown code is shown as it is. */
+const BASELINE_DETECTION_FLAG_LABELS: Record<string, string> = {
+  confidence_sensor_mismatch: "confiance incompatible avec le capteur",
+  confidence_sensor_unknown: "capteur inconnu pour la confiance",
+  missing_confidence: "confiance absente",
+  missing_daynight: "jour/nuit absent",
+  missing_frp: "FRP absente",
+  negative_frp: "FRP négative, traitée comme inconnue",
+  outside_aoi_bbox: "hors zone d'étude",
+  unknown_satellite: "satellite inconnu",
+};
+
+export function baselineFlagLabel(code: string): string {
+  return BASELINE_DETECTION_FLAG_LABELS[code] ?? code;
+}
+
+type RawSelected = {
+  feasibility_status: DroneFeasibilityStatus;
+  decision: DroneDecision;
+  reason_codes: string[];
+  feasibility?: {
+    generated_at: string;
+    quality_flags: string[];
+    battery: NonNullable<DroneFeasibilityView["battery"]>;
+    weather_quality: NonNullable<DroneFeasibilityView["weather"]>;
+    wind_constraints: Record<string, number | null>;
+    gust_constraints: NonNullable<DroneFeasibilityView["gust"]>;
+    durations: NonNullable<DroneFeasibilityView["durations"]>;
+    inputs_used: DroneFeasibilityView["inputs_used"];
+  } | null;
+} | null | undefined;
+
+/** The P4 result of a coverage plan: the selected route's evaluation, else the preliminary screen. */
+function toFeasibilityView(
+  sel: RawSelected,
+  preliminary: DroneFeasibilityView["preliminary"]
+): DroneFeasibilityView {
+  const f = sel?.feasibility ?? null;
+  const w = f?.wind_constraints ?? null;
+  return {
+    status: sel?.feasibility_status ?? preliminary?.status ?? "UNKNOWN",
+    decision: sel?.decision ?? preliminary?.decision ?? "SIMULATED_UNDETERMINED",
+    reason_codes: sel?.reason_codes ?? preliminary?.reason_codes ?? [],
+    stage: sel ? "final" : preliminary ? "preliminary" : "none",
+    generated_at: f?.generated_at ?? null,
+    quality_flags: f?.quality_flags ?? [],
+    durations: f?.durations ?? null,
+    battery: f?.battery ?? null,
+    wind: w
+      ? {
+          max_sustained_wind_ms: w.max_sustained_wind_ms ?? null,
+          max_observed_wind_ms: w.max_observed_wind_ms ?? null,
+          max_crosswind_ms: w.max_crosswind_ms ?? null,
+          cruise_airspeed_ms: w.cruise_airspeed_ms ?? null,
+          min_ground_speed_ms: w.min_ground_speed_ms ?? null,
+        }
+      : null,
+    gust: f?.gust_constraints ?? null,
+    weather: f?.weather_quality ?? null,
+    inputs_used: f?.inputs_used ?? {},
+    preliminary,
+  };
+}
+
+export const P4_DECISION_LABELS: Record<DroneDecision, string> = {
+  SIMULATED_GO: "GO (simulé)",
+  SIMULATED_NO_GO: "NO GO (simulé)",
+  SIMULATED_UNDETERMINED: "NON DÉTERMINÉ",
+};
+
+export const P4_STATUS_LABELS: Record<DroneFeasibilityStatus, string> = {
+  SIMULATION_FEASIBLE: "Faisable en simulation",
+  SIMULATION_INFEASIBLE: "Non faisable en simulation",
+  UNKNOWN: "Inconnu : données manquantes",
+};
+
+/** Readable P4 reason and flag codes; a code without a label is shown as it is. */
+const P4_REASON_LABELS: Record<string, string> = {
+  ALL_MODELED_CHECKS_PASSED: "toutes les vérifications modélisées passent",
+  DEPOT_AVAILABILITY_UNKNOWN: "disponibilité du dépôt inconnue",
+  DEPOT_UNAVAILABLE: "dépôt indisponible",
+  BATTERY_STATE_UNKNOWN: "état de la batterie inconnu",
+  NO_USABLE_BATTERY_ABOVE_RESERVE: "pas de batterie utilisable au-dessus de la réserve",
+  RETURN_RESERVE_VIOLATED: "réserve de retour non respectée",
+  EXCEEDS_BUDGET_EVEN_AT_FULL_BATTERY: "trop long même batterie pleine",
+  ENERGY_RESERVE_VIOLATED: "réserve d'énergie non respectée",
+  WIND_LIMIT_EXCEEDED: "vent au-delà de la limite du drone",
+  CROSSWIND_EXCEEDS_AIRSPEED: "vent de travers supérieur à la vitesse air",
+  NO_FORWARD_PROGRESS: "aucune progression contre le vent",
+  GROUND_SPEED_LIMIT_EXCEEDED: "vitesse sol au-delà de la limite",
+  CRUISE_EXCEEDS_MAX_AIRSPEED: "vitesse de croisière au-delà du maximum",
+  GUST_LIMIT_EXCEEDED: "rafales au-delà de la limite",
+  GUST_LIMIT_UNKNOWN: "limite de rafales non configurée",
+  GUST_NOT_EVALUATED: "rafales non vérifiées",
+  GUST_OBSERVATION_UNKNOWN: "rafales non observées",
+  GUST_OBSERVATION_UNAVAILABLE: "rafales non observées dans la grille",
+  WEATHER_UNAVAILABLE: "météo indisponible",
+  WEATHER_NOT_USABLE: "météo inutilisable",
+  WEATHER_STALE: "météo trop ancienne",
+  WEATHER_TOO_FAR: "point météo trop éloigné",
+  WEATHER_NEAREST_GRID_SAMPLE: "point de grille le plus proche",
+  WEATHER_SOURCE_OBS_OR_FORECAST_UNKNOWN: "observation ou prévision : non précisé par la source",
+  WEATHER_WIND_FROM_CONVENTION_ASSUMED: "convention « vent venant de » supposée",
+  WEATHER_ASSUMED_CONSTANT_DURING_MISSION: "météo supposée constante pendant la mission",
+  BATTERY_TIME_PROXY_NOT_ENERGY_MODEL: "batterie estimée en temps de vol, pas en énergie",
+  ENERGY_MODEL_NOT_CONFIGURED: "modèle d'énergie non configuré",
+  SIMULATION_ONLY: "simulation uniquement",
+  COVERAGE_INCOMPLETE: "couverture incomplète",
+  PARTIAL_COVERAGE_ONLY: "couverture partielle seulement",
+  PRELIMINARY_PASS_FINAL_ROUTE_REQUIRED: "pré-sélection réussie, route finale requise",
+  PRELIMINARY_LOWER_BOUND_FAILS: "échoue dès la borne basse en ligne droite",
+  ROUTE_DURATION_UNAVAILABLE: "durée de route indisponible",
+  ROUTE_ENTERS_GEOFENCE_KEEP_OUT: "la route entre dans une zone interdite",
+  TARGET_INSIDE_KEEP_OUT: "cible dans une zone interdite",
+  TERRAIN_ABOVE_CEILING: "relief au-dessus du plafond",
+  TERRAIN_DATA_UNAVAILABLE: "relief indisponible",
+  COVERAGE_PLANNING_FAILED: "planification de couverture impossible",
+  PLANNING_FAILED: "planification impossible",
+  GO_WINDOW_FOUND: "fenêtre GO trouvée",
+  NO_GO_WINDOW_INPUTS_UNKNOWN: "aucune fenêtre GO : données manquantes",
+  NO_GO_WINDOW_IN_HORIZON: "aucune fenêtre GO dans l'horizon",
+};
+
+export function p4ReasonLabel(code: string): string {
+  return P4_REASON_LABELS[code] ?? code;
+}
+
+const COMPASS_FR = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO"];
+
+/** The bearing the wind blows from, in degrees, as the grid gives it. */
+export function sampleWindFromDeg(sample: DroneWeatherSample): number {
+  const deg = sample.source_wind_from_deg ?? (sample.wind_from_rad * 180) / Math.PI;
+  return ((deg % 360) + 360) % 360;
+}
+
+/** One line: the wind the P4 decision used, with its direction when the grid sample is known. */
+export function p4WindLine(f: DroneFeasibilityView | null, sample: DroneWeatherSample | null): string | null {
+  if (!f || !f.weather) return null;
+  if (f.weather.missing || f.weather.max_wind_speed_ms === null) return "météo indisponible";
+  if (sample) {
+    const d = sampleWindFromDeg(sample);
+    return `${Math.round(sample.wind_speed_ms * 3.6)} km/h du ${COMPASS_FR[Math.round(d / 22.5) % 16]} (${Math.round(d)}°) • ${sample.grid_id} à ${(sample.distance_m / 1000).toFixed(1)} km • ${formatDateTimeUtc(sample.valid_at)}`;
+  }
+  return `max ${Math.round(f.weather.max_wind_speed_ms * 3.6)} km/h • grille ${f.weather.grid_ids.join(", ")}`;
+}
+
+/** Where a launch input came from, in words. */
+export function p4InputSourceLabel(source: string): string {
+  if (source === "missing") return "fichier dépôt vide";
+  if (source === "depot_record") return "fichier dépôt";
+  if (source === "cockpit_operator_input") return "saisie opérateur, valeur simulée";
+  return source;
+}
+
 const COCKPIT_EVENT_SOURCE = {
   provenance: "cockpit_operator_input",
   data_classification: "SYNTHETIC",
 } as const;
+
+/** EONET events of the M0 baseline (GET /api/v1/baseline/events). */
+export interface BaselineEventPage {
+  total: number;
+  items: { id: string; title: string; categories: { id: string; title?: string }[] | null }[];
+}
+
+/** The organizer geofences as the drone API reads them from the M0 baseline. */
+export interface DroneGeofenceCollection {
+  type: "FeatureCollection";
+  features: {
+    type: "Feature";
+    geometry: { type: string; coordinates: unknown };
+    properties: { zone_id: string; name: string; priority: string | null; category: string | null };
+  }[];
+}
 
 const DRONE_API_BASE = process.env.NEXT_PUBLIC_DRONE_API_URL ?? "/drone-api";
 const DRONE_WS_BASE =
@@ -199,6 +515,52 @@ export const DroneApi = {
     return droneFetch<DroneDepot[]>("/api/v1/depots");
   },
 
+  async listGeofences() {
+    return droneFetch<DroneGeofenceCollection>("/api/v1/geofences");
+  },
+
+  /** EONET events whose geometry touches the box (W, S, E, N). */
+  async listBaselineEvents(bbox: [number, number, number, number], limit = 50) {
+    return droneFetch<BaselineEventPage>(
+      `/api/v1/baseline/events?bbox=${bbox.join(",")}&limit=${limit}`
+    );
+  },
+
+  /** Audit 4C: the wind M8 uses at one point and time (the M0 grid unless a snapshot is given). */
+  async sampleWeather(lon: number, lat: number, asOf?: string | null) {
+    return droneFetch<DroneWeatherSample | null>("/api/v1/weather/sample", {
+      method: "POST",
+      body: JSON.stringify({ lon, lat, ...(asOf ? { as_of: asOf } : {}) }),
+    });
+  },
+
+  /** M0 baseline B: source, update time, counts, quarantine and integrity check. */
+  async baselineStatus() {
+    return droneFetch<BaselineStatus>("/api/v1/baseline");
+  },
+
+  /** FIRMS detections of baseline B, newest first; `total` counts every match. */
+  async listBaselineDetections(
+    params: {
+      bbox?: [number, number, number, number]; // W, S, E, N in degrees
+      start?: string;
+      end?: string;
+      limit?: number;
+      offset?: number;
+    } = {}
+  ) {
+    const q = new URLSearchParams();
+    if (params.bbox) q.set("bbox", params.bbox.join(","));
+    if (params.start) q.set("start", params.start);
+    if (params.end) q.set("end", params.end);
+    if (params.limit !== undefined) q.set("limit", String(params.limit));
+    if (params.offset !== undefined) q.set("offset", String(params.offset));
+    const qs = q.toString();
+    return droneFetch<BaselineDetectionPage>(
+      `/api/v1/baseline/detections${qs ? `?${qs}` : ""}`
+    );
+  },
+
   async listSyntheticIncidents() {
     return droneFetch<
       Array<{
@@ -209,33 +571,23 @@ export const DroneApi = {
     >("/api/v1/incidents");
   },
 
-  async planCoverage(params: {
-    incidentId?: string;
-    incidentGeometry?: { type: string; coordinates: unknown };
-    depotId: string;
-    available: boolean;
-    batteryPct: number;
-    maxGustMs?: number | null;
-    maxSustainedWindMs?: number | null;
-    asOf?: string;
-  }): Promise<DroneCoveragePlanResult> {
-    const overridesPayload = {
-      available: params.available,
-      battery_pct: params.batteryPct,
-      ...(params.maxGustMs !== undefined && params.maxGustMs !== null
-        ? { max_gust_ms: params.maxGustMs }
-        : {}),
-      ...(params.maxSustainedWindMs !== undefined &&
-      params.maxSustainedWindMs !== null
-        ? { max_sustained_wind_ms: params.maxSustainedWindMs }
-        : {}),
-      source: "cockpit_operator_input",
-      data_classification: "SYNTHETIC",
-    };
-
+  /**
+   * Audit 4C: availability, battery and gust limit are sent only when the operator set them, as
+   * SYNTHETIC inputs. Unset, the backend uses the depot record, where both are unknown, and the
+   * decision stays UNDETERMINED instead of resting on an assumed full, available drone.
+   */
+  async planCoverage(
+    params: {
+      incidentId?: string;
+      incidentGeometry?: { type: string; coordinates: unknown };
+      depotId: string;
+      asOf?: string;
+    } & DroneLaunchOverrides
+  ): Promise<DroneCoveragePlanResult> {
+    const overridesPayload = overridesBody(params);
     const body: Record<string, unknown> = {
       depot_id: params.depotId,
-      overrides: { [params.depotId]: overridesPayload },
+      ...(overridesPayload ? { overrides: { [params.depotId]: overridesPayload } } : {}),
       ...(params.asOf ? { as_of: params.asOf } : {}),
     };
     if (params.incidentId) body.incident_id = params.incidentId;
@@ -247,9 +599,9 @@ export const DroneApi = {
       quality_flags: string[];
       disclaimer: string;
       preliminary?: {
-        status?: "SIMULATION_FEASIBLE" | "SIMULATION_INFEASIBLE" | "UNKNOWN";
-        decision?: "SIMULATED_GO" | "SIMULATED_NO_GO" | "SIMULATED_UNDETERMINED";
-        reason_codes?: string[];
+        status: DroneFeasibilityStatus;
+        decision: DroneDecision;
+        reason_codes: string[];
       } | null;
       selected?: {
         coverage_fraction: number;
@@ -268,21 +620,19 @@ export const DroneApi = {
           segments: DroneRouteSegment[];
         } | null;
         feasibility?: {
-          battery?: {
-            end_battery_pct?: number | null;
-            margin_s?: number | null;
+          generated_at: string;
+          quality_flags: string[];
+          battery: NonNullable<DroneFeasibilityView["battery"]>;
+          weather_quality: NonNullable<DroneFeasibilityView["weather"]>;
+          wind_constraints: Record<string, number | null>;
+          gust_constraints: {
+            max_gust_ms: number | null;
+            evaluated: boolean;
+            required: boolean;
+            observed_gust_available: boolean;
           };
-          weather_quality?: {
-            max_age_s?: number | null;
-            max_wind_speed_ms?: number | null;
-          };
-          durations?: {
-            outbound_s?: number | null;
-            survey_s?: number | null;
-            turn_s?: number | null;
-            return_s?: number | null;
-            total_s?: number | null;
-          };
+          durations: NonNullable<DroneFeasibilityView["durations"]>;
+          inputs_used: DroneFeasibilityView["inputs_used"];
         } | null;
       } | null;
     }>("/api/v1/coverage/plan", {
@@ -302,41 +652,24 @@ export const DroneApi = {
         depot_id: params.depotId,
         segments: [],
       },
-      feasibility: {
-        status:
-          sel?.feasibility_status ?? raw.preliminary?.status ?? "UNKNOWN",
-        decision:
-          sel?.decision ?? raw.preliminary?.decision ?? "SIMULATED_UNDETERMINED",
-        reason_codes:
-          sel?.reason_codes ?? raw.preliminary?.reason_codes ?? [],
-        battery_remaining_s: sel?.feasibility?.battery?.margin_s ?? null,
-        battery_margin_pct: sel?.feasibility?.battery?.end_battery_pct ?? null,
-        wind_speed_ms:
-          sel?.feasibility?.weather_quality?.max_wind_speed_ms ?? null,
-        weather_age_s: sel?.feasibility?.weather_quality?.max_age_s ?? null,
-        durations: sel?.feasibility?.durations,
-      },
+      feasibility: toFeasibilityView(sel, raw.preliminary ?? null),
       quality_flags: raw.quality_flags ?? [],
       disclaimer: raw.disclaimer ?? "",
     };
   },
 
-  async createMission(params: {
-    incidentId?: string;
-    incidentGeometry?: { type: string; coordinates: unknown };
-    depotId: string;
-    available: boolean;
-    batteryPct: number;
-    speed?: number;
-  }) {
+  async createMission(
+    params: {
+      incidentId?: string;
+      incidentGeometry?: { type: string; coordinates: unknown };
+      depotId: string;
+      speed?: number;
+    } & DroneLaunchOverrides
+  ) {
+    const overridesPayload = overridesBody(params);
     const body: Record<string, unknown> = {
       depot_id: params.depotId,
-      overrides: {
-        available: params.available,
-        battery_pct: params.batteryPct,
-        source: "cockpit_operator_input",
-        data_classification: "SYNTHETIC",
-      },
+      ...(overridesPayload ? { overrides: overridesPayload } : {}),
       simulation: {
         speed: params.speed ?? 10,
       },
@@ -398,23 +731,19 @@ export const DroneApi = {
     });
   },
 
-  async launchWindows(params: {
-    incidentId?: string;
-    incidentGeometry?: { type: string; coordinates: unknown };
-    depotId: string;
-    available: boolean;
-    batteryPct: number;
-    horizonH?: number;
-    stepMin?: number;
-  }) {
+  async launchWindows(
+    params: {
+      incidentId?: string;
+      incidentGeometry?: { type: string; coordinates: unknown };
+      depotId: string;
+      horizonH?: number;
+      stepMin?: number;
+    } & DroneLaunchOverrides
+  ) {
+    const overridesPayload = overridesBody(params);
     const body: Record<string, unknown> = {
       depot_id: params.depotId,
-      overrides: {
-        available: params.available,
-        battery_pct: params.batteryPct,
-        source: "cockpit_operator_input",
-        data_classification: "SYNTHETIC",
-      },
+      ...(overridesPayload ? { overrides: overridesPayload } : {}),
       horizon_h: params.horizonH ?? 6,
       step_min: params.stepMin ?? 60,
     };
@@ -434,26 +763,30 @@ export const DroneApi = {
     depotId: string;
     windSpeedKmh: number;
     windFromDeg: number;
-    batteryPct: number;
+    available: boolean | null;
+    batteryPct: number | null;
   }) {
+    // Audit 4C: only the launch values the operator set become scenario events; unknown stays unknown.
+    const events: Record<string, unknown>[] = [];
+    if (params.available !== null)
+      events.push({
+        event_type: "DEPOT_AVAILABILITY_CHANGE",
+        payload: { depot_id: params.depotId, available: params.available },
+        ...COCKPIT_EVENT_SOURCE,
+      });
+    if (params.batteryPct !== null)
+      events.push({
+        event_type: "BATTERY_STATE_CHANGE",
+        payload: { depot_id: params.depotId, battery_pct: params.batteryPct },
+        ...COCKPIT_EVENT_SOURCE,
+      });
     try {
       await droneFetch("/api/v1/scenarios", {
         method: "POST",
         body: JSON.stringify({
           scenario_id: params.scenarioId,
           targets: [{ incident_id: params.incidentId, depot_id: params.depotId }],
-          events: [
-            {
-              event_type: "DEPOT_AVAILABILITY_CHANGE",
-              payload: { depot_id: params.depotId, available: true },
-              ...COCKPIT_EVENT_SOURCE,
-            },
-            {
-              event_type: "BATTERY_STATE_CHANGE",
-              payload: { depot_id: params.depotId, battery_pct: params.batteryPct },
-              ...COCKPIT_EVENT_SOURCE,
-            },
-          ],
+          events,
         }),
       });
     } catch {

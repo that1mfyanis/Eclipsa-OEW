@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import {
   Activity,
@@ -32,14 +32,46 @@ import {
 } from "recharts";
 import {
   MOCK_INCIDENTS,
-  MOCK_SATELLITE_DETECTIONS,
   MOCK_WEATHER_BY_LOCATION,
 } from "@/data/mockAlgeriaData";
+import { PLACE_FIRE_ECOLOGY } from "@/lib/fireSpreadModel";
 import {
-  PLACE_FIRE_ECOLOGY,
-  type ZoneThreatEstimate,
-} from "@/lib/fireSpreadModel";
-import { cn, compassDirection, formatFlightDuration } from "@/lib/utils";
+  cn,
+  compassDirection,
+  formatDateTimeUtc,
+  formatFlightDuration,
+} from "@/lib/utils";
+import {
+  DroneApi,
+  P4_DECISION_LABELS,
+  baselineFlagLabel,
+  type BaselineDetection,
+  type BaselineStatus,
+  type DroneDecision,
+} from "@/services/droneApi";
+import {
+  P3Api,
+  P3_ALERT_TYPE_LABELS,
+  P3_SEVERITY_LABELS,
+  p3CategoryLabel,
+  p3EventLabel,
+  p3ScoreParts,
+  p3ZoneImpacts,
+  p3ZoneStatusText,
+  type P3Alert,
+  type P3AlertEvent,
+  type P3Severity,
+  type P3Snapshot,
+} from "@/services/p3Api";
+
+// Audit 4A: M0 detections shown for the active place: the newest ones within
+// ±PLACE_DETECTION_BOX_DEG of its coordinates (about 11 km north-south), with the total.
+const PLACE_DETECTION_BOX_DEG = 0.1;
+const PLACE_DETECTION_LIMIT = 6;
+
+function formatCount(n: number): string {
+  return n.toLocaleString("fr-FR");
+}
 
 interface PlaceDashboardItem {
   id: "TIZI" | "KALA";
@@ -74,32 +106,11 @@ interface PlaceDashboardItem {
   incidentId?: string;
 }
 
-export interface PlaceNotificationState {
-  zoneId: string;
-  zoneName: string;
-  notified: boolean;
-  count: number;
-  lastSentAt: string;
-}
-
-export interface SignalHistoryEntry {
-  id: string;
-  placeId: "TIZI" | "KALA";
-  zoneId: string;
-  targetName: string;
-  triggerType: "AUTO" | "RELANCE";
-  attempt: number;
-  sentAt: string;
-}
-
 export interface CockpitIntelDesktopProps {
   onBackToMap: () => void;
   selectedIncidentCode: string;
   onSelectIncidentAndShowMap: (code: string) => void;
   onApplyPlacePresetToMap?: (placeId: "TIZI" | "KALA") => void;
-  placeNotifications?: Record<string, PlaceNotificationState>;
-  signalHistory?: SignalHistoryEntry[];
-  onResendPlaceAlert?: (zoneId: string, zoneName: string) => void;
   windSpeedKmh: number;
   windFromDeg: number;
   temperatureC: number;
@@ -108,27 +119,30 @@ export interface CockpitIntelDesktopProps {
   fwiScore: number;
   spreadAreasHa: { obs: number; h1: number; h3: number; h6: number };
   downwindRosMMin: number;
-  gf02Threat: ZoneThreatEstimate;
-  gf01Threat: ZoneThreatEstimate;
   droneBackendOnline: boolean;
-  missionDecision: string;
+  missionDecision: DroneDecision | null;
   selectedDepotId: string;
-  batteryPct: number;
+  /** Telemetry battery in flight, else the battery the P4 plan expects at landing; null = unknown. */
+  batteryPct: number | null;
+  droneModel?: string | null;
   droneCoveragePct?: number;
   droneSpeedKmh?: number;
   droneAltM?: number;
   droneScannedHa?: number | null;
   flightElapsedSec?: number;
   totalFlightSec?: number;
-  hotspotsCount: number;
+  /** FIRMS detections of the M0 baseline in the map's box; null when unavailable. */
+  hotspotsCount: number | null;
+  mapDetectionsShown?: number;
+  baselineStatus?: BaselineStatus | null;
+  /** Audit 4B: protected zones, threats and alerts from P2/P3. */
+  p3: P3Snapshot;
+  onAcknowledgeAlert?: (alertId: string) => Promise<void>;
 }
 
 export function CockpitIntelDesktop({
   onSelectIncidentAndShowMap,
   onApplyPlacePresetToMap,
-  placeNotifications,
-  signalHistory,
-  onResendPlaceAlert,
   windSpeedKmh,
   windFromDeg,
   temperatureC,
@@ -137,10 +151,9 @@ export function CockpitIntelDesktop({
   fwiScore,
   spreadAreasHa,
   downwindRosMMin,
-  gf02Threat,
-  gf01Threat,
   missionDecision,
   batteryPct,
+  droneModel = null,
   droneCoveragePct = 96,
   droneSpeedKmh = 65,
   droneAltM = 410,
@@ -148,6 +161,11 @@ export function CockpitIntelDesktop({
   flightElapsedSec,
   totalFlightSec,
   hotspotsCount,
+  mapDetectionsShown,
+  baselineStatus,
+  droneBackendOnline,
+  p3,
+  onAcknowledgeAlert,
 }: CockpitIntelDesktopProps) {
   const [selectedPlaceId, setSelectedPlaceId] = useState<"TIZI" | "KALA">("TIZI");
 
@@ -180,7 +198,15 @@ export function CockpitIntelDesktop({
       uphillDeg: tiziEco.uphillDeg,
       rosMMin: downwindRosMMin,
       areaLabel: `+3h: ${Math.round(spreadAreasHa.h3)} ha • ROS ${downwindRosMMin.toFixed(1)} m/m`,
-      extraNote: `Pente ${slopeDeg}° • ${hotspotsCount} points chauds détectés`,
+      extraNote: `Pente ${slopeDeg}° • ${
+        hotspotsCount === null
+          ? "détections FIRMS indisponibles"
+          : `${formatCount(hotspotsCount)} détections FIRMS dans la zone carte${
+              mapDetectionsShown !== undefined && mapDetectionsShown < hotspotsCount
+                ? ` (${mapDetectionsShown} plus récentes affichées)`
+                : ""
+            }`
+      }`,
       weatherStationKey: "INC-DZ-2601",
       detectionIncidentId: "INC-DZ-2601",
       incidentId: "KAB-0412",
@@ -236,6 +262,7 @@ export function CockpitIntelDesktop({
     downwindRosMMin,
     slopeDeg,
     hotspotsCount,
+    mapDetectionsShown,
   ]);
 
   const activePlace =
@@ -248,15 +275,52 @@ export function CockpitIntelDesktop({
     return station.forecast;
   }, [activePlace.weatherStationKey]);
 
-  const matchingDetections = useMemo(() => {
-    const byIncident = MOCK_SATELLITE_DETECTIONS.filter(
-      (d) => d.incidentId === activePlace.detectionIncidentId
-    );
-    return (byIncident.length > 0 ? byIncident : MOCK_SATELLITE_DETECTIONS).slice(
-      0,
-      6
-    );
-  }, [activePlace.detectionIncidentId]);
+  const placeKey = useMemo(() => {
+    const [lat, lon] = activePlace.coords;
+    const d = PLACE_DETECTION_BOX_DEG;
+    return [lon - d, lat - d, lon + d, lat + d].map((v) => v.toFixed(4)).join(",");
+  }, [activePlace.coords]);
+  const [placeDetections, setPlaceDetections] = useState<{
+    key: string;
+    status: "ok" | "error";
+    items: BaselineDetection[];
+    total: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!droneBackendOnline) return;
+    let cancelled = false;
+    const bbox = placeKey.split(",").map(Number) as [number, number, number, number];
+    DroneApi.listBaselineDetections({ bbox, limit: PLACE_DETECTION_LIMIT })
+      .then((page) => {
+        if (!cancelled)
+          setPlaceDetections({ key: placeKey, status: "ok", items: page.items, total: page.total });
+      })
+      .catch(() => {
+        if (!cancelled)
+          setPlaceDetections({ key: placeKey, status: "error", items: [], total: 0 });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [droneBackendOnline, placeKey]);
+
+  const detectionsState: "offline" | "loading" | "ok" | "error" = !droneBackendOnline
+    ? "offline"
+    : placeDetections?.key !== placeKey
+      ? "loading"
+      : placeDetections.status;
+  const latestDetection = detectionsState === "ok" ? placeDetections?.items[0] : undefined;
+  // Hours between the newest detection here and the baseline's own clock (as_of), not wall-clock time.
+  const detectionLagH =
+    latestDetection && baselineStatus?.as_of
+      ? Math.round(
+          (new Date(baselineStatus.as_of).getTime() -
+            new Date(latestDetection.acquired_at).getTime()) /
+            3_600_000
+        )
+      : null;
+  const detectionCounts = baselineStatus?.counts?.detections;
 
   return (
     <div className="flex flex-1 flex-col gap-3 p-3.5 lg:px-5">
@@ -550,79 +614,8 @@ export function CockpitIntelDesktop({
           </div>
 
           <div className="grid flex-1 grid-cols-1 gap-3 md:grid-cols-2">
-            {/* 1. Protected Zones Card (Separated from Drone) */}
-            <div className="astro-glass rounded-xl p-4">
-              <div className="mb-2.5 flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[#F6D583]">
-                <ShieldAlert className="h-3.5 w-3.5 text-[#EF4444]" />
-                <span>Zones Protégées</span>
-              </div>
-              <div className="space-y-2 font-mono text-[11px] tabular-nums">
-                {(
-                  [
-                    {
-                      id: "GF-02",
-                      name: "Hôpital Azazga",
-                      threat: gf02Threat,
-                      colorClass: "text-[#FCA5A5]",
-                      criticalZone: true,
-                    },
-                    {
-                      id: "GF-01",
-                      name: "Réserve Yakouren",
-                      threat: gf01Threat,
-                      colorClass: "text-[#7DD3FC]",
-                      criticalZone: false,
-                    },
-                  ] as const
-                ).map((item) => {
-                  const notif = placeNotifications?.[item.id];
-                  const inDanger =
-                    item.criticalZone ||
-                    item.threat.criticality === "CRITIQUE" ||
-                    item.threat.criticality === "MENACÉE";
-                  return (
-                    <div
-                      key={item.id}
-                      className="astro-well space-y-1.5 rounded-lg px-3 py-2"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-medium text-white">
-                          {item.name}
-                        </span>
-                        <span className={item.colorClass}>
-                          {item.threat.criticality} • {item.threat.label}
-                        </span>
-                      </div>
-                      {inDanger && (
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-1.5 text-[10px]">
-                          <span className="inline-flex items-center gap-1 font-medium text-[#4ADE80]">
-                            <CheckCircle2 className="h-3 w-3 shrink-0" />
-                            <span>
-                              Notifié{notif ? ` ×${notif.count}` : ""}
-                              {notif?.lastSentAt
-                                ? ` • ${notif.lastSentAt}`
-                                : ""}
-                            </span>
-                          </span>
-                          {onResendPlaceAlert && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onResendPlaceAlert(item.id, item.name)
-                              }
-                              className="inline-flex items-center gap-1 rounded-md bg-[#EF4444] px-2 py-0.5 text-[9px] font-bold text-white transition hover:bg-[#DC2626] active:scale-95"
-                            >
-                              <BellRing className="h-2.5 w-2.5" />
-                              <span>Signaler encore</span>
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            {/* 1. Protected zones: organizer criticality and the P2 threats (audit 4B) */}
+            <P3ZonesCard p3={p3} />
 
             {/* 2. Separate Drone Showcase + Statistics Card */}
             <div className="astro-glass rounded-xl p-4">
@@ -636,10 +629,14 @@ export function CockpitIntelDesktop({
                     "rounded-md border px-2 py-0.5 font-mono text-[9px] font-bold",
                     missionDecision === "SIMULATED_GO"
                       ? "border-[#22C55E]/40 bg-[#22C55E]/20 text-[#4ADE80]"
-                      : "border-[#EF4444]/40 bg-[#EF4444]/20 text-[#FCA5A5]"
+                      : missionDecision === "SIMULATED_NO_GO"
+                        ? "border-[#EF4444]/40 bg-[#EF4444]/20 text-[#FCA5A5]"
+                        : missionDecision === "SIMULATED_UNDETERMINED"
+                          ? "border-[#F59E0B]/40 bg-[#F59E0B]/20 text-[#FCD34D]"
+                          : "border-white/25 bg-white/10 text-white"
                   )}
                 >
-                  {missionDecision === "SIMULATED_GO" ? "GO" : "NO GO"}
+                  {missionDecision ? P4_DECISION_LABELS[missionDecision] : "Décision P4 indisponible"}
                 </span>
               </div>
 
@@ -647,13 +644,13 @@ export function CockpitIntelDesktop({
                 <div className="astro-well relative h-24 w-full shrink-0 overflow-hidden rounded-xl bg-[radial-gradient(ellipse_at_center,rgba(229,184,75,0.16)_0%,rgba(8,13,27,0.88)_65%,rgba(5,8,20,0.96)_100%)] sm:w-36">
                   <Image
                     src="/images/drone.png"
-                    alt="Atlas-Recon-X1 UAV"
+                    alt={`${droneModel ?? "UAV"} (illustration)`}
                     fill
                     sizes="144px"
                     className="object-contain p-2 drop-shadow-[0_8px_16px_rgba(0,0,0,0.75)]"
                   />
                   <span className="absolute bottom-1.5 left-2 rounded bg-[#050814]/80 px-1.5 py-0.5 font-mono text-[8px] font-semibold text-[#F6D583]">
-                    ATLAS-RECON-X1
+                    {(droneModel ?? "UAV").toUpperCase()}
                   </span>
                 </div>
 
@@ -662,7 +659,7 @@ export function CockpitIntelDesktop({
                     <Battery className="h-3.5 w-3.5 shrink-0 text-[#F6D583]" />
                     <div>
                       <div className="text-[12px] font-semibold text-[#F6D583]">
-                        {batteryPct}%
+                        {batteryPct !== null ? `${batteryPct}%` : "—"}
                       </div>
                       <div className="text-[9px] font-light text-white">
                         Batterie
@@ -733,81 +730,405 @@ export function CockpitIntelDesktop({
                 </span>
                 <AlertTriangle className="h-3.5 w-3.5 text-[#F59E0B]" />
               </div>
+              <p className="mb-1 font-mono text-[9px] leading-snug text-white/60">
+                {baselineStatus
+                  ? `FIRMS • jeu organisateur • base M0 : scénario ${
+                      baselineStatus.scenario_id ?? "inconnu"
+                    }, révision ${baselineStatus.revision ?? "inconnue"}, ${
+                      baselineStatus.status === "LOADED"
+                        ? "empreintes vérifiées"
+                        : "contrôle d'intégrité en échec"
+                    } • données au ${
+                      baselineStatus.as_of
+                        ? formatDateTimeUtc(baselineStatus.as_of)
+                        : "date inconnue"
+                    }`
+                  : "Source : base M0 non disponible"}
+              </p>
+              {detectionCounts && (
+                <p className="mb-2 font-mono text-[9px] leading-snug text-white/60">
+                  {`${formatCount(detectionCounts.accepted)} retenues • ${formatCount(
+                    detectionCounts.duplicates_removed
+                  )} doublons écartés • ${formatCount(detectionCounts.rejected)} rejetées`}
+                </p>
+              )}
               <div className="space-y-1.5 max-h-[155px] overflow-y-auto pr-1 font-mono text-[10px] tabular-nums">
-                {matchingDetections.map((det) => (
-                  <div
-                    key={det.id}
-                    className="astro-well flex items-center justify-between rounded-lg px-2.5 py-1.5"
-                  >
-                    <span className="font-normal text-white">
-                      {det.satellite}
-                    </span>
-                    <span className="font-semibold text-[#F6D583]">
-                      {det.frpMw.toFixed(1)} MW
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Per-Place Signal Dispatch History */}
-            <div className="astro-glass rounded-xl p-4">
-              <div className="mb-2.5 flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider text-[#F6D583]">
-                <span className="flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 text-[#4ADE80]" />
-                  <span>Historique signaux</span>
-                </span>
-                {onResendPlaceAlert && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      activePlace.id === "TIZI"
-                        ? onResendPlaceAlert("GF-02", "Hôpital Azazga")
-                        : onResendPlaceAlert("GF-03", "Parc National El Kala")
-                    }
-                    className="inline-flex items-center gap-1 rounded-md bg-[#EF4444] px-2 py-0.5 text-[9px] font-bold normal-case tracking-normal text-white transition hover:bg-[#DC2626] active:scale-95"
-                  >
-                    <BellRing className="h-2.5 w-2.5" />
-                    <span>Signaler</span>
-                  </button>
+                {detectionsState === "offline" && (
+                  <p className="text-white/70">API drone hors ligne : détections indisponibles</p>
                 )}
-              </div>
-              <div className="space-y-1.5 max-h-[155px] overflow-y-auto pr-1 font-mono text-[10px] tabular-nums">
-                {(signalHistory ?? [])
-                  .filter((entry) => entry.placeId === activePlace.id)
-                  .map((entry) => (
+                {detectionsState === "loading" && (
+                  <p className="text-white/70">Chargement des détections…</p>
+                )}
+                {detectionsState === "error" && (
+                  <p className="text-[#FCA5A5]">Détections indisponibles (erreur de l&apos;API drone)</p>
+                )}
+                {detectionsState === "ok" && placeDetections?.items.length === 0 && (
+                  <p className="text-white/70">Aucune détection à ±0,1° de ce lieu</p>
+                )}
+                {detectionsState === "ok" &&
+                  placeDetections?.items.map((det) => (
                     <div
-                      key={entry.id}
-                      className="astro-well flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5"
+                      key={det.id}
+                      className="astro-well rounded-lg px-2.5 py-1.5"
+                      title={`${det.id} • ${det.source ?? "source inconnue"}`}
                     >
-                      <div className="min-w-0">
-                        <div className="truncate font-semibold text-white">
-                          {entry.targetName}
-                        </div>
-                        <div className="flex items-center gap-1.5 text-[9px] font-light text-white">
-                          <span
-                            className={cn(
-                              "font-semibold",
-                              entry.triggerType === "AUTO"
-                                ? "text-[#4ADE80]"
-                                : "text-[#FCA5A5]"
-                            )}
-                          >
-                            {entry.triggerType === "AUTO" ? "AUTO" : "RELANCE"}
-                          </span>
-                          <span>• ×{entry.attempt}</span>
-                        </div>
+                      <div className="flex items-center justify-between">
+                        <span className="font-normal text-white">
+                          {formatDateTimeUtc(det.acquired_at)}
+                        </span>
+                        <span className="font-semibold text-[#F6D583]">
+                          {det.frp_mw !== null ? `${det.frp_mw.toFixed(1)} MW` : "FRP inconnue"}
+                        </span>
                       </div>
-                      <span className="shrink-0 font-light text-[9px] text-white">
-                        {entry.sentAt}
-                      </span>
+                      <div className="flex items-center justify-between text-white/60">
+                        <span>
+                          {det.satellite ?? "satellite inconnu"} • conf.{" "}
+                          {det.confidence_level ?? "inconnue"}
+                        </span>
+                        <span>
+                          {det.lat.toFixed(3)}°, {det.lon.toFixed(3)}°
+                        </span>
+                      </div>
+                      {det.quality_flags.length > 0 && (
+                        <div className="text-[#FCA5A5]">
+                          {det.quality_flags.map(baselineFlagLabel).join(" • ")}
+                        </div>
+                      )}
                     </div>
                   ))}
               </div>
+              {detectionsState === "ok" && placeDetections && placeDetections.total > 0 && (
+                <p className="mt-2 font-mono text-[9px] leading-snug text-white/60">
+                  {`${placeDetections.items.length} plus récentes sur ${formatCount(
+                    placeDetections.total
+                  )} à ±0,1° (≈ 11 km)`}
+                  {detectionLagH !== null && (
+                    <span className={detectionLagH > 6 ? "text-[#F59E0B]" : undefined}>
+                      {` • dernière détection ${detectionLagH} h avant l'heure de la base`}
+                    </span>
+                  )}
+                </p>
+              )}
             </div>
+
+            {/* P3 alerts: what P3 recorded, acknowledgement, history (audit 4B) */}
+            <P3AlertsCard p3={p3} onAcknowledge={onAcknowledgeAlert} />
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+const P3_SEVERITY_ORDER: Record<P3Severity, number> = { INFO: 0, WARNING: 1, HIGH: 2, CRITICAL: 3 };
+const P3_SEVERITY_CLASS: Record<P3Severity, string> = {
+  INFO: "bg-[#38BDF8]/20 text-[#7DD3FC]",
+  WARNING: "bg-[#F59E0B]/20 text-[#FCD34D]",
+  HIGH: "bg-[#F97316]/25 text-[#FDBA74]",
+  CRITICAL: "bg-[#EF4444]/25 text-[#FCA5A5]",
+};
+
+type P3MeasurementRecord = Record<string, unknown> | undefined;
+
+/** Where the alert's inputs came from: the footprint and the weather recorded in its snapshot. */
+function p3AlertSourceLines(alert: P3Alert): string[] {
+  const m = alert.triggering_measurements?.measurements as P3MeasurementRecord;
+  const lines: string[] = [];
+  const fp = m?.footprint as P3MeasurementRecord;
+  if (fp) {
+    lines.push(
+      `Emprise estimée (${String(fp.file ?? "?")}, révision ${String(fp.revision ?? "?")}), pas un périmètre vérifié`
+    );
+  }
+  const wx = m?.weather as P3MeasurementRecord;
+  if (wx && typeof wx.unavailable === "string") {
+    lines.push(`Météo indisponible : pas de propagation P2 (${wx.unavailable})`);
+  } else if (wx && typeof wx.grid_id === "string") {
+    const km = typeof wx.distance_m === "number" ? (wx.distance_m / 1000).toFixed(1).replace(".", ",") : "?";
+    const at = typeof wx.valid_at === "string" ? formatDateTimeUtc(wx.valid_at) : "?";
+    lines.push(
+      `Météo : grille ${wx.grid_id} à ${km} km, ${at}, vent ${String(wx.wind_speed_kmh)} km/h du ${String(wx.wind_from_deg)}° (classée ${String(wx.classification)} par P2)`
+    );
+  }
+  return lines;
+}
+
+/** French count: 0 and 1 take the singular. */
+function frCount(n: number, one: string, many: string): string {
+  return `${n} ${n > 1 ? many : one}`;
+}
+
+function P3ZonesCard({ p3 }: { p3: P3Snapshot }) {
+  const rows = useMemo(() => {
+    const impacts = p3ZoneImpacts(p3.threats);
+    const alerted = new Set(
+      p3.alerts
+        .filter((a) => a.lifecycle === "ACTIVE" && a.protected_zone_id)
+        .map((a) => a.protected_zone_id as string)
+    );
+    return p3.zones
+      .map((zone) => ({
+        zone,
+        impact: impacts.impact[zone.id] ?? null,
+        status: p3ZoneStatusText(zone.id, impacts),
+        alerted: alerted.has(zone.id),
+      }))
+      .sort(
+        (a, b) =>
+          (a.impact?.eti_minutes ?? Infinity) - (b.impact?.eti_minutes ?? Infinity) ||
+          a.zone.id.localeCompare(b.zone.id)
+      );
+  }, [p3.threats, p3.zones, p3.alerts]);
+
+  return (
+    <div className="astro-glass rounded-xl p-4">
+      <div className="mb-2.5 flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider text-[#F6D583]">
+        <span className="flex items-center gap-2">
+          <ShieldAlert className="h-3.5 w-3.5 text-[#EF4444]" />
+          <span>Zones Protégées</span>
+        </span>
+        <span className="text-[9px] normal-case tracking-normal text-white/60">P2/P3</span>
+      </div>
+      {p3.status !== "ok" ? (
+        <p className="font-mono text-[10px] text-white/70">
+          {p3.status === "loading"
+            ? "Chargement des zones P2/P3…"
+            : "P2/P3 hors ligne : zones et menaces indisponibles"}
+        </p>
+      ) : (
+        <div className="space-y-2 font-mono text-[11px] tabular-nums">
+          {rows.map(({ zone, impact, status, alerted }) => (
+            <div key={zone.id} className="astro-well space-y-1 rounded-lg px-3 py-2">
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className="truncate font-medium text-white"
+                  title={`${zone.id} • ${p3CategoryLabel(zone.category)}`}
+                >
+                  {zone.name}
+                </span>
+                <span
+                  className={cn(
+                    "shrink-0 rounded px-1.5 py-0.5 text-[9px] font-semibold",
+                    P3_SEVERITY_CLASS[zone.criticality]
+                  )}
+                >
+                  {P3_SEVERITY_LABELS[zone.criticality]}
+                </span>
+              </div>
+              <div className={cn("text-[10px]", impact ? "text-[#FCA5A5]" : "text-white/70")}>
+                {status}
+              </div>
+              {alerted && (
+                <div className="text-[9px] text-[#F6D583]">Alerte P3 active (voir Alertes P3)</div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="mt-2 font-mono text-[9px] leading-snug text-white/60">
+        Criticité : données organisateur. Menaces : propagation P2 sur 6 h depuis les emprises
+        estimées, 3 scénarios ; ETI 0 = l&apos;emprise recoupe déjà la zone.
+      </p>
+    </div>
+  );
+}
+
+function P3AlertsCard({
+  p3,
+  onAcknowledge,
+}: {
+  p3: P3Snapshot;
+  onAcknowledge?: (alertId: string) => Promise<void>;
+}) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [history, setHistory] = useState<{
+    id: string;
+    status: "loading" | "ok" | "error";
+    events: P3AlertEvent[];
+  } | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const zoneNames = useMemo(
+    () => Object.fromEntries(p3.zones.map((z) => [z.id, z.name])) as Record<string, string>,
+    [p3.zones]
+  );
+  const alerts = useMemo(
+    () =>
+      [...p3.alerts].sort(
+        (a, b) =>
+          Number(b.lifecycle === "ACTIVE") - Number(a.lifecycle === "ACTIVE") ||
+          P3_SEVERITY_ORDER[b.severity] - P3_SEVERITY_ORDER[a.severity] ||
+          b.created_at.localeCompare(a.created_at)
+      ),
+    [p3.alerts]
+  );
+
+  const loadHistory = (alertId: string) => {
+    setHistory({ id: alertId, status: "loading", events: [] });
+    P3Api.alertHistory(alertId)
+      .then((events) => setHistory({ id: alertId, status: "ok", events }))
+      .catch(() => setHistory({ id: alertId, status: "error", events: [] }));
+  };
+  const toggle = (alertId: string) => {
+    if (openId === alertId) {
+      setOpenId(null);
+      return;
+    }
+    setOpenId(alertId);
+    loadHistory(alertId);
+  };
+  const acknowledge = async (alertId: string) => {
+    if (!onAcknowledge) return;
+    setBusyId(alertId);
+    try {
+      await onAcknowledge(alertId);
+    } finally {
+      setBusyId(null);
+    }
+    if (openId === alertId) loadHistory(alertId);
+  };
+  const m = p3.metrics;
+
+  return (
+    <div className="astro-glass rounded-xl p-4">
+      <div className="mb-2 flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider text-[#F6D583]">
+        <span className="flex items-center gap-1.5">
+          <BellRing className="h-3.5 w-3.5 text-[#EF4444]" />
+          <span>Alertes P3</span>
+        </span>
+        {p3.checkedAt && (
+          <span className="text-[9px] normal-case tracking-normal text-white/60">
+            lu à {formatDateTimeUtc(p3.checkedAt).slice(11)}
+          </span>
+        )}
+      </div>
+      {m && (
+        <p className="mb-2 font-mono text-[9px] leading-snug text-white/70">
+          {[
+            frCount(m.total_generated_alerts, "générée", "générées"),
+            frCount(m.total_suppressed_repetitions, "répétition supprimée", "répétitions supprimées"),
+            frCount(m.total_acknowledged_alerts, "acquittée", "acquittées"),
+            frCount(m.total_unresolved_critical_alerts, "critique non résolue", "critiques non résolues"),
+          ].join(" • ")}
+        </p>
+      )}
+      {p3.status === "offline" && (
+        <p className="mb-2 font-mono text-[9px] text-[#F59E0B]">
+          {p3.alerts.length > 0
+            ? "P2/P3 ne répond plus : dernière liste lue, acquittement impossible"
+            : "P2/P3 hors ligne : alertes indisponibles"}
+        </p>
+      )}
+      {p3.status === "loading" ? (
+        <p className="font-mono text-[10px] text-white/70">Chargement des alertes P3…</p>
+      ) : alerts.length === 0 ? (
+        p3.status === "ok" && <p className="font-mono text-[10px] text-white/70">Aucune alerte P3</p>
+      ) : (
+        <div className="max-h-[260px] space-y-1.5 overflow-y-auto pr-1 font-mono text-[10px] tabular-nums">
+          {alerts.map((a) => {
+            const zoneName = a.protected_zone_id
+              ? (zoneNames[a.protected_zone_id] ?? a.protected_zone_id)
+              : null;
+            const observedAt =
+              typeof a.triggering_measurements?.timestamp === "string"
+                ? a.triggering_measurements.timestamp
+                : null;
+            const suppressed = a.suppressed_repetitions ?? 0;
+            return (
+              <div
+                key={a.id}
+                className={cn("astro-well rounded-lg px-2.5 py-1.5", a.lifecycle !== "ACTIVE" && "opacity-60")}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 truncate font-semibold text-white">
+                    {P3_ALERT_TYPE_LABELS[a.alert_type] ?? a.alert_type}
+                    {zoneName ? ` — ${zoneName}` : ""}
+                  </span>
+                  <span
+                    className={cn(
+                      "shrink-0 rounded px-1.5 py-0.5 text-[9px] font-semibold",
+                      P3_SEVERITY_CLASS[a.severity]
+                    )}
+                  >
+                    {P3_SEVERITY_LABELS[a.severity] ?? a.severity}
+                  </span>
+                </div>
+                <div className="text-[9px] text-white/80">
+                  {`${a.incident_id} • indice ${a.score}/100${a.lifecycle === "RESOLVED" ? " • résolue" : ""}`}
+                </div>
+                <div className="text-[9px] text-white/60">
+                  {`créée ${formatDateTimeUtc(a.created_at)}${
+                    a.last_notification_at
+                      ? ` • notifiée ${formatDateTimeUtc(a.last_notification_at).slice(11)}`
+                      : ""
+                  }`}
+                </div>
+                {observedAt && (
+                  <div className="text-[9px] text-white/60">{`observation ${formatDateTimeUtc(observedAt)}`}</div>
+                )}
+                {suppressed > 0 && (
+                  <div className="text-[9px] text-white/60">
+                    {`${suppressed} répétition${suppressed > 1 ? "s" : ""} supprimée${suppressed > 1 ? "s" : ""}${
+                      a.last_suppressed_at ? `, dernière ${formatDateTimeUtc(a.last_suppressed_at)}` : ""
+                    }`}
+                  </div>
+                )}
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[9px]">
+                  {a.acknowledged ? (
+                    <span className="inline-flex items-center gap-1 text-[#4ADE80]">
+                      <CheckCircle2 className="h-3 w-3 shrink-0" />
+                      {`Acquittée par ${a.acknowledged_by ?? "?"}${
+                        a.acknowledged_at ? ` • ${formatDateTimeUtc(a.acknowledged_at)}` : ""
+                      }`}
+                    </span>
+                  ) : onAcknowledge && p3.status === "ok" ? (
+                    <button
+                      type="button"
+                      disabled={busyId === a.id}
+                      onClick={() => void acknowledge(a.id)}
+                      className="rounded-md border border-[#E5B84B]/50 px-2 py-0.5 font-semibold text-[#F6D583] transition hover:bg-[#E5B84B]/15 disabled:opacity-50"
+                    >
+                      {busyId === a.id ? "Acquittement…" : "Acquitter"}
+                    </button>
+                  ) : (
+                    <span className="text-white/60">Non acquittée</span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => toggle(a.id)}
+                    className="text-white/80 underline-offset-2 hover:underline"
+                  >
+                    {openId === a.id ? "Masquer" : "Détails"}
+                  </button>
+                </div>
+                {openId === a.id && (
+                  <div className="mt-1.5 space-y-1 border-t border-white/10 pt-1.5 text-[9px] text-white/80">
+                    <div>{`Indice P3 : ${p3ScoreParts(a.factors) || "aucun facteur"} = ${a.score}`}</div>
+                    <div className="text-white/60">{`Explication P3 : ${a.explanation}`}</div>
+                    {p3AlertSourceLines(a).map((line) => (
+                      <div key={line} className="text-white/60">
+                        {line}
+                      </div>
+                    ))}
+                    {history?.id === a.id && history.status === "loading" && <div>Chargement de l&apos;historique…</div>}
+                    {history?.id === a.id && history.status === "error" && (
+                      <div className="text-[#FCA5A5]">Historique indisponible</div>
+                    )}
+                    {history?.id === a.id &&
+                      history.status === "ok" &&
+                      history.events.map((ev) => (
+                        <div key={ev.id}>{`${formatDateTimeUtc(ev.created_at)} • ${p3EventLabel(ev.event_type)}`}</div>
+                      ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      <p className="mt-2 font-mono text-[9px] leading-snug text-white/60">
+        Alertes du tableau de bord : P3 les enregistre et journalise leurs notifications comme
+        simulées ; rien n&apos;est envoyé.
+      </p>
     </div>
   );
 }

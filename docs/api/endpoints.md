@@ -4,6 +4,12 @@
 
 | Method | Path | Tag | Summary |
 |---|---|---|---|
+| GET | `/api/v1/baseline` | M0 baseline (read-only) | Baseline Status |
+| GET | `/api/v1/baseline/detections` | M0 baseline (read-only) | Baseline Detections |
+| GET | `/api/v1/baseline/detections/{detection_id}` | M0 baseline (read-only) | Baseline Detection |
+| GET | `/api/v1/baseline/events` | M0 baseline (read-only) | Baseline Events |
+| GET | `/api/v1/baseline/quality` | M0 baseline (read-only) | Baseline Quality |
+| GET | `/api/v1/baseline/quarantine/{collection}` | M0 baseline (read-only) | Baseline Quarantine |
 | POST | `/api/v1/coverage/compare` | coverage (simulation only) | Compare |
 | POST | `/api/v1/coverage/plan` | coverage (simulation only) | Plan |
 | POST | `/api/v1/coverage/sorties` | drone operations (simulation only) | Multi Sortie |
