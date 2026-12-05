@@ -61,6 +61,28 @@ def test_export_import_round_trip_reproduces_every_revision(client):
     assert before["current_revision"]["revision_id"] == "S1:2"
 
 
+def test_inline_target_traceability_survives_export_and_verified_import(client):
+    geometry = client.get("/api/v1/incidents").json()[0]["geometry"]
+    target = {
+        "incident_id": "P1-CURRENT",
+        "depot_id": "DEPOT-TIZI",
+        "incident_geometry": geometry,
+        "data_classification": "ESTIMATED",
+        "provenance": "P1 operational footprint supplied by the cockpit",
+    }
+    created = client.post(B, json={"scenario_id": "P1-S", "targets": [target], "events": READY})
+    assert created.status_code == 200, created.text
+    doc = client.get(f"{B}/P1-S/export").json()
+    assert doc["targets"][0]["geometry"] == geometry
+    assert doc["targets"][0]["data_classification"] == "ESTIMATED"
+    assert doc["targets"][0]["provenance"] == target["provenance"]
+    forget("P1-S")
+    loaded = client.post(f"{B}/import", json=doc)
+    assert loaded.status_code == 200, loaded.text
+    assert loaded.json()["targets"] == [target]
+    assert client.get(f"{B}/P1-S/export").json() == doc
+
+
 def test_save_list_load_from_file(client, tmp_path):
     create(client)
     r = client.post(f"{B}/S1/save").json()

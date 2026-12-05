@@ -26,7 +26,7 @@ GeoJSON is EPSG:4326 with `[longitude, latitude]`. All timestamps must include a
 | POST | `/api/v1/zones/import-overpass` | Bounded optional OSM import for supported categories. |
 | POST | `/api/v1/threats/{id}/assess` | Intersect observed/internal projection steps with every zone. |
 | GET | `/api/v1/threats/{id}` | Latest scenario ETIs and threatened zones. |
-| GET | `/api/v1/alerts` | Alerts, optionally filtered with `incident_id`, newest first. Each alert carries `suppressed_repetitions` (unchanged repetitions suppressed for it) and `last_suppressed_at`. |
+| GET | `/api/v1/alerts` | Alerts, optionally filtered with `incident_id` and `scenario_id`, newest first. It defaults to the operational `baseline` scenario. Each alert carries `suppressed_repetitions` (unchanged repetitions suppressed for it) and `last_suppressed_at`. |
 | GET | `/api/v1/alerts/metrics` | Generation, suppression, bypass, acknowledgement, and critical metrics. |
 | GET | `/api/v1/alerts/{id}` | Alert lifecycle and score detail, with `suppressed_repetitions` and `last_suppressed_at`. |
 | GET | `/api/v1/alerts/{id}/history` | Append-only transition audit. |

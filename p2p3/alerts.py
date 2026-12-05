@@ -50,7 +50,8 @@ class AlertEngine:
         if not incident:
             raise KeyError(f"Incident not found: {incident_id}")
         previous_row = self.database.one(
-            "SELECT * FROM incident_snapshots WHERE incident_id=? ORDER BY timestamp DESC,id DESC LIMIT 1", (incident_id,)
+            "SELECT * FROM incident_snapshots WHERE scenario_id=? AND incident_id=? "
+            "ORDER BY timestamp DESC,id DESC LIMIT 1", (snapshot.scenario_id, incident_id)
         )
         previous = self._snapshot_from_row(previous_row) if previous_row else None
         candidates = self._candidates(incident_id, previous, snapshot, threats)
@@ -63,10 +64,10 @@ class AlertEngine:
         with self.database.transaction(immediate=True) as conn:
             conn.execute(
                 """INSERT INTO incident_snapshots
-                   (incident_id,timestamp,frp_mw,footprint_area_m2,spread_rate_m_min,dangerous_wind_kmh,
+                   (incident_id,scenario_id,timestamp,frp_mw,footprint_area_m2,spread_rate_m_min,dangerous_wind_kmh,
                     minimum_eti_minutes,threatened_zone_ids_json,source,measurements_json)
-                   VALUES (?,?,?,?,?,?,?,?,?,?)""",
-                (incident_id, snapshot.timestamp.isoformat(), snapshot.frp_mw, snapshot.footprint_area_m2,
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                (incident_id, snapshot.scenario_id, snapshot.timestamp.isoformat(), snapshot.frp_mw, snapshot.footprint_area_m2,
                  snapshot.spread_rate_m_min, snapshot.dangerous_wind_kmh, snapshot.minimum_eti_minutes,
                  json.dumps(sorted(set(snapshot.threatened_zone_ids))), snapshot.source, json.dumps(snapshot.measurements)),
             )
@@ -84,18 +85,25 @@ class AlertEngine:
                     final_state = IncidentState.ESCALATED
                 elif candidate["state"] == IncidentState.NEW and final_state == IncidentState.STABLE:
                     final_state = IncidentState.NEW
-            conn.execute(
-                "UPDATE incidents SET current_state=?,updated_at=? WHERE id=?", (final_state, now.isoformat(), incident_id)
-            )
+            # A synthetic/alternate scenario has its own alert state. It must not overwrite the
+            # incident's baseline operational state.
+            if snapshot.scenario_id == "baseline":
+                conn.execute(
+                    "UPDATE incidents SET current_state=?,updated_at=? WHERE id=?",
+                    (final_state, now.isoformat(), incident_id),
+                )
         for alert_id, message in notifications:
             self.notifier.send(alert_id, message)
-        return {"incident_id": incident_id, "state": final_state, "alerts": results}
+        return {"scenario_id": snapshot.scenario_id, "incident_id": incident_id,
+                "state": final_state, "alerts": results}
 
     def _repeat_candidates(self, incident_id: str, snapshot: IncidentSnapshot) -> list[dict[str, Any]]:
         rows = self.database.all(
-            "SELECT * FROM alerts WHERE incident_id=? AND lifecycle='ACTIVE' ORDER BY created_at", (incident_id,)
+            "SELECT * FROM alerts WHERE scenario_id=? AND incident_id=? AND lifecycle='ACTIVE' ORDER BY created_at",
+            (snapshot.scenario_id, incident_id),
         )
         return [{
+            "scenario_id": snapshot.scenario_id,
             "incident_id": incident_id,
             "alert_type": AlertType(row["alert_type"]),
             "zone_id": row["protected_zone_id"],
@@ -126,11 +134,11 @@ class AlertEngine:
         severity = self._severity(score)
         candidates: list[dict[str, Any]] = []
         if previous is None:
-            candidates.append(self._candidate(incident_id, AlertType.NEW, None, severity, score, factors, current,
+            candidates.append(self._candidate(current.scenario_id, incident_id, AlertType.NEW, None, severity, score, factors, current,
                                                "A genuinely new incident received its first persisted assessment.", False))
         elif any(flags.values()):
             reasons = [name.replace("_", " ") for name, value in flags.items() if value]
-            candidates.append(self._candidate(incident_id, AlertType.ESCALATED, None, severity, score, factors, current,
+            candidates.append(self._candidate(current.scenario_id, incident_id, AlertType.ESCALATED, None, severity, score, factors, current,
                                                "Meaningful escalation: " + ", ".join(reasons) + ".", True))
 
         previous_zones = set(previous.threatened_zone_ids if previous else [])
@@ -153,7 +161,7 @@ class AlertEngine:
             zone_score = self._total(zone_factors)
             zone_severity = self._severity(zone_score)
             candidates.append(self._candidate(
-                incident_id, AlertType.ZONE_THREATENED, zone_id, zone_severity, zone_score, zone_factors, current,
+                current.scenario_id, incident_id, AlertType.ZONE_THREATENED, zone_id, zone_severity, zone_score, zone_factors, current,
                 f"Protected zone {zone_id} became newly threatened" +
                 (f"; earliest assessed ETI is {threat.eti_minutes} minutes." if threat and threat.eti_minutes is not None else "."),
                 True,
@@ -249,12 +257,13 @@ class AlertEngine:
 
     @staticmethod
     def _candidate(
-        incident_id: str, alert_type: AlertType, zone_id: str | None, severity: Severity, score: float,
+        scenario_id: str, incident_id: str, alert_type: AlertType, zone_id: str | None, severity: Severity, score: float,
         factors: dict[str, float], snapshot: IncidentSnapshot, explanation: str, force: bool,
     ) -> dict[str, Any]:
-        condition_key = f"{incident_id}|{alert_type}|{zone_id or '-'}"
+        condition_key = f"{scenario_id}|{incident_id}|{alert_type}|{zone_id or '-'}"
         return {
-            "incident_id": incident_id, "alert_type": alert_type, "zone_id": zone_id, "severity": severity,
+            "scenario_id": scenario_id, "incident_id": incident_id, "alert_type": alert_type,
+            "zone_id": zone_id, "severity": severity,
             "score": score, "factors": {key: round(value, 2) for key, value in factors.items()},
             "state": IncidentState(alert_type.value), "explanation": explanation,
             "measurements": snapshot.model_dump(mode="json"), "force": force,
@@ -294,10 +303,11 @@ class AlertEngine:
         alert_id = str(uuid.uuid4())
         conn.execute(
             """INSERT INTO alerts
-               (id,dedup_key,condition_key,incident_id,alert_type,protected_zone_id,severity,state,lifecycle,score,
+               (id,dedup_key,condition_key,scenario_id,incident_id,alert_type,protected_zone_id,severity,state,lifecycle,score,
                 factors_json,explanation,triggering_measurements_json,created_at,updated_at,last_notification_at)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-            (alert_id, candidate["dedup_key"], candidate["condition_key"], candidate["incident_id"], candidate["alert_type"],
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (alert_id, candidate["dedup_key"], candidate["condition_key"], candidate["scenario_id"],
+             candidate["incident_id"], candidate["alert_type"],
              candidate["zone_id"], candidate["severity"], candidate["state"], AlertLifecycle.ACTIVE, candidate["score"],
              json.dumps(candidate["factors"]), candidate["explanation"], json.dumps(candidate["measurements"]),
              now.isoformat(), now.isoformat(), now.isoformat()),
@@ -315,7 +325,8 @@ class AlertEngine:
     @staticmethod
     def _snapshot_from_row(row: Any) -> IncidentSnapshot:
         return IncidentSnapshot(
-            timestamp=datetime.fromisoformat(row["timestamp"]), frp_mw=row["frp_mw"], footprint_area_m2=row["footprint_area_m2"],
+            scenario_id=row["scenario_id"], timestamp=datetime.fromisoformat(row["timestamp"]),
+            frp_mw=row["frp_mw"], footprint_area_m2=row["footprint_area_m2"],
             spread_rate_m_min=row["spread_rate_m_min"], dangerous_wind_kmh=row["dangerous_wind_kmh"],
             minimum_eti_minutes=row["minimum_eti_minutes"], threatened_zone_ids=json.loads(row["threatened_zone_ids_json"]),
             source=row["source"], measurements=json.loads(row["measurements_json"]),
@@ -357,11 +368,16 @@ class AlertEngine:
             raise KeyError(f"Alert not found: {alert_id}")
         return _alert_dict(row)
 
-    def list(self, incident_id: str | None = None) -> list[dict[str, Any]]:
-        rows = self.database.all(
-            _ALERT_SELECT + " WHERE a.incident_id=? ORDER BY a.created_at DESC" if incident_id else _ALERT_SELECT + " ORDER BY a.created_at DESC",
-            (incident_id,) if incident_id else (),
-        )
+    def list(self, incident_id: str | None = None, scenario_id: str | None = None) -> list[dict[str, Any]]:
+        clauses, params = [], []
+        if incident_id is not None:
+            clauses.append("a.incident_id=?")
+            params.append(incident_id)
+        if scenario_id is not None:
+            clauses.append("a.scenario_id=?")
+            params.append(scenario_id)
+        where = " WHERE " + " AND ".join(clauses) if clauses else ""
+        rows = self.database.all(_ALERT_SELECT + where + " ORDER BY a.created_at DESC", tuple(params))
         return [_alert_dict(row) for row in rows]
 
     def history(self, alert_id: str) -> list[dict[str, Any]]:

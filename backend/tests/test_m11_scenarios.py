@@ -491,10 +491,16 @@ def test_priority_sector_is_kept_and_flown_first_after_replanning():
     res0, opt0 = _replan(st, sim, stt)
     gap = sim.coverage.target.difference(opt0.covered_total)
     gap = max(getattr(gap, "geoms", [gap]), key=lambda g: g.area)
-    # sector: the gap corner on the drone's side (west). M9 chooses among lawnmower plans, so the
-    # sector must be reachable by one of them within the reduced budget; one deep inside is not.
-    x0, y0 = gap.bounds[:2]
-    sector = box(x0 - 250, y0 - 250, x0 + 250, y0 + 250).intersection(gap)
+    # sector: a polygonal strip on the drone's side (west). A bounding-box corner is not
+    # necessarily part of a concave gap and can intersect it only as a zero-area line.
+    x0, y0, x1, y1 = gap.bounds
+    sector = gap.intersection(box(x0, y0, x0 + min(500.0, (x1 - x0) / 4), y1))
+    sector = max(
+        (part for part in getattr(sector, "geoms", [sector])
+         if part.geom_type in {"Polygon", "MultiPolygon"} and part.area > 0),
+        key=lambda part: part.area,
+    )
+    assert sector.area > 0
     prio = geo(sector)
     f0 = opt0.covered_total.intersection(LM.to_metric(_shape(prio))).area / sector.area
     # the same mission, now carrying that critical sector (as POST /missions stores it)

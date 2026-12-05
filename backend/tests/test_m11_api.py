@@ -13,6 +13,17 @@ READY = [{"event_type": "DEPOT_AVAILABILITY_CHANGE", "payload": {"depot_id": "DE
 TARGETS = [{"incident_id": "INC-SYN-001", "depot_id": "DEPOT-TIZI"}]
 
 
+def inline_target(client, incident_id="P1-CURRENT"):
+    geometry = client.get("/api/v1/incidents").json()[0]["geometry"]
+    return {
+        "incident_id": incident_id,
+        "depot_id": "DEPOT-TIZI",
+        "incident_geometry": geometry,
+        "data_classification": "ESTIMATED",
+        "provenance": "P1 operational footprint supplied by the cockpit",
+    }
+
+
 @pytest.fixture()
 def client():
     scenarios.get_store().scenarios.clear()
@@ -53,6 +64,91 @@ def test_creation_is_all_or_nothing(client):
     assert client.post(B, json={"scenario_id": "baseline"}).json()["code"] == "SCENARIO_ID_RESERVED"
     create(client)
     assert client.post(B, json={"scenario_id": "S1"}).status_code == 409
+
+
+def test_inline_traceable_target_gets_scenario_plan_mission_and_replay(client):
+    target = inline_target(client)
+    view = create(client, sid="P1-S", targets=[target])
+    assert view["targets"] == [target]
+    revision0 = client.get(f"{B}/P1-S/revisions/P1-S:0").json()["revision"]
+    assert "SCENARIO_REVISION_0_USES_SUPPLIED_TARGET_GEOMETRY" in revision0["quality_flags"]
+    output = view["outputs"]["M9:coverage:P1-CURRENT:DEPOT-TIZI"]
+    assert output["status"] == "SIMULATION_FEASIBLE" and output["data_classification"] == "SIMULATED"
+
+    plan = client.post(f"{B}/P1-S/coverage-plan", json={
+        "incident_id": "P1-CURRENT", "depot_id": "DEPOT-TIZI",
+    })
+    assert plan.status_code == 200, plan.text
+    plan = plan.json()
+    assert plan["scenario_id"] == "P1-S" and plan["revision_id"] == "P1-S:2"
+    assert plan["incident_id"] == "P1-CURRENT" and plan["selected"]["route"]["segments"]
+    stale = client.post(f"{B}/P1-S/coverage-plan", json={
+        "incident_id": "P1-CURRENT", "depot_id": "DEPOT-TIZI", "expected_revision_id": "P1-S:1",
+    })
+    assert stale.status_code == 409 and stale.json()["code"] == "STALE_REVISION"
+
+    event = client.post(f"{B}/P1-S/events", json={
+        "event_type": "WIND_VECTOR_CHANGE",
+        "payload": {"wind_speed_ms": 8, "wind_from_deg": 90},
+        "expected_revision_id": "P1-S:2",
+    })
+    assert event.status_code == 200, event.text
+    event = event.json()
+    assert event["revision"]["revision_id"] == "P1-S:3"
+    revised_plan = client.post(f"{B}/P1-S/coverage-plan", json={
+        "incident_id": "P1-CURRENT", "depot_id": "DEPOT-TIZI", "expected_revision_id": "P1-S:3",
+    })
+    assert revised_plan.status_code == 200, revised_plan.text
+    revised_plan = revised_plan.json()
+    assert revised_plan["revision_id"] == "P1-S:3"
+    assert revised_plan["selected"]["coverage_fraction"] == pytest.approx(
+        event["recalculated"]["M9:coverage:P1-CURRENT:DEPOT-TIZI"]["coverage_fraction"]
+    )
+
+    stale_mission = client.post(f"{B}/P1-S/missions", json={
+        "incident_id": "P1-CURRENT", "depot_id": "DEPOT-TIZI", "expected_revision_id": "P1-S:2",
+    })
+    assert stale_mission.status_code == 409 and stale_mission.json()["code"] == "STALE_REVISION"
+    wrong_target = client.post(f"{B}/P1-S/missions", json={
+        "incident_id": "INC-SYN-001", "depot_id": "DEPOT-TIZI", "expected_revision_id": "P1-S:3",
+    })
+    assert wrong_target.status_code == 422 and wrong_target.json()["code"] == "TARGET_NOT_IN_SCENARIO"
+    mission = client.post(f"{B}/P1-S/missions", json={
+        "incident_id": "P1-CURRENT", "depot_id": "DEPOT-TIZI", "expected_revision_id": "P1-S:3",
+    })
+    assert mission.status_code == 200, mission.text
+    assert mission.json()["mission"]["scenario_id"] == "P1-S"
+    assert mission.json()["mission"]["revision_id"] == "P1-S:3"
+    assert client.post(f"{B}/P1-S/replay").json()["equivalent"] is True
+    assert get_state().incidents.get("P1-CURRENT") is None
+
+
+def test_inline_target_requires_valid_geometry_and_traceability(client):
+    target = inline_target(client)
+    missing = dict(target)
+    missing.pop("provenance")
+    r = client.post(B, json={"scenario_id": "P1-MISSING", "targets": [missing]})
+    assert r.status_code == 422 and r.json()["code"] == "TARGET_TRACEABILITY_REQUIRED"
+
+    metadata_without_geometry = dict(target)
+    metadata_without_geometry.pop("incident_geometry")
+    r = client.post(B, json={"scenario_id": "P1-METADATA-ONLY", "targets": [metadata_without_geometry]})
+    assert r.status_code == 422 and r.json()["code"] == "TARGET_TRACEABILITY_REQUIRED"
+
+    conflicting = dict(target)
+    conflicting["provenance"] = "a conflicting source"
+    r = client.post(B, json={"scenario_id": "P1-CONFLICT", "targets": [target, conflicting]})
+    assert r.status_code == 422 and r.json()["code"] == "TARGET_TRACEABILITY_CONFLICT"
+
+    invalid = dict(target)
+    invalid["incident_geometry"] = {"type": "Point", "coordinates": [4.1, 36.7]}
+    r = client.post(B, json={"scenario_id": "P1-BAD", "targets": [invalid]})
+    assert r.status_code == 422 and r.json()["code"] == "INCIDENT_GEOMETRY_INVALID"
+
+    r = client.post(B, json={"scenario_id": "P1-UNKNOWN", "targets": [
+        {"incident_id": "P1-CURRENT", "depot_id": "DEPOT-TIZI"},
+    ]})
+    assert r.status_code == 404 and r.json()["code"] == "INCIDENT_NOT_FOUND"
 
 
 def test_event_errors_and_stale_revision(client):

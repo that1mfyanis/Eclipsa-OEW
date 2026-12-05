@@ -112,6 +112,8 @@ class IncidentCreate(BaseModel):
 
 
 class IncidentSnapshot(BaseModel):
+    scenario_id: str = Field(default="baseline", min_length=1, max_length=120,
+                             pattern=r"^[A-Za-z0-9_.:-]+$")
     timestamp: datetime
     frp_mw: float | None = Field(default=None, ge=0)
     footprint_area_m2: float | None = Field(default=None, ge=0)
@@ -190,6 +192,7 @@ class AcknowledgeRequest(BaseModel):
 class AlertRecord(BaseModel):
     model_config = ConfigDict(extra="allow")
     id: str
+    scenario_id: str = "baseline"
     dedup_key: str
     incident_id: str
     alert_type: AlertType

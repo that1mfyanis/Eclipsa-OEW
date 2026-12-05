@@ -660,3 +660,29 @@ Full write-up: `docs/audit/04-reviews.md` part B. The user left the design choic
 
 - The cockpit uses P1 footprints from P3 and registered synthetic polygons from the drone API. KAB-0412 is an explicit synthetic demo. FIRMS evidence uses the selected geometry, including multipart footprints and holes. The plan uses selected depot inputs and ignores requests superseded by selection changes. Coverage details include orientation, lane count, spacing, swath, area and gaps.
 - In Edge the P1 Polygon was sent inline and the synthetic MultiPolygon INC-SYN-006 rendered both parts. An intentionally delayed response for INC-SYN-002 was discarded. A simulated INC-SYN-001 mission reached SURVEY and 53% flown coverage, paused with 140.06 ha remaining, replayed 69 equivalent snapshots, resumed and reset to PLANNED. HTTP fallback now reads the latest snapshot and accepts only increasing run and sequence numbers for the same mission.
+
+## 2026-12-05 — Review E, backend scenario target and full-plan prerequisite
+
+- Resumed from clean `57e3ea15` after reconciling the checklist, checkpoint, log and working tree. Review E is the checkpoint's first actionable incomplete task; earlier unchecked documentation and dependency items remain decision-gated.
+- M11 scenario targets can now carry a validated inline Polygon/MultiPolygon with explicit `OBSERVED`, `ESTIMATED` or `SYNTHETIC` classification and provenance. It lives only in revision 0's scenario input layer; the baseline incident registry stays unchanged.
+- Scenario export/import/replay preserve the supplied target and its traceability. Footprint-change events can address the target id in later revisions.
+- Added `POST /api/v1/scenarios/{id}/coverage-plan`, returning the full M9 plan under the scenario's current input revision. `expected_revision_id` gives a 409 `STALE_REVISION` instead of silently planning against a newer revision.
+- Added three API/persistence regressions covering a P1-style target, full revised plan, scenario mission, stale plan rejection, replay, export/import and baseline isolation: **3 passed**.
+- Focused M11 run: **58 passed, 1 failed**. The failure is an existing priority-sector test whose generated corner intersection has zero area in this fresh Python 3.14.4 environment; the new production path does not enter that code, and the three new tests pass. This remains unverified rather than being hidden or marked complete.
+- Restored locked frontend dependencies and a workspace-local backend environment so subsequent type, build and regression checks can actually run. No project dependency manifest changed.
+
+## 2026-12-05 — Review E, P3 scenario-aware alert isolation
+
+- Added an explicit `scenario_id` (default `baseline`) to incident snapshots and persisted alerts. Previous-snapshot comparisons, active-repeat lookup, condition keys, deduplication keys and severity inhibition are now isolated per scenario.
+- Non-baseline evaluations return their own scenario state without changing the incident's baseline operational state. `GET /api/v1/alerts` defaults to baseline so synthetic alerts do not leak into the operational feed; callers can request an exact scenario.
+- Raised the P2/P3 store to schema v2. A transactional, idempotent migration rebuilds the snapshot uniqueness constraint as `(scenario_id, incident_id, timestamp)`, prefixes existing alert keys with `baseline`, updates suppression keys, and preserves all alert/history/acknowledgement rows. Index creation happens only after migrated columns exist.
+- Added three regressions for cross-scenario comparison/suppression, baseline state isolation, the public API default/filter, and a legacy-database migration followed by a second startup.
+- **Verification:** the focused migration/API/alert/persistence set passed 12 tests. The complete runnable P2/P3 set passed **44 tests** with two dependency deprecation warnings. A broad `tests/` collection still reports the seven already-recorded ThermoSense import errors; they are unrelated and were not hidden.
+
+## 2026-12-05 — Review E, M11 revision-safe mission prerequisite
+
+- Scenario mission creation now accepts `expected_revision_id`, rejects a stale operator view with 409 `STALE_REVISION`, and refuses an incident/depot pair that was not declared as a scenario target. Planning and registration remain inside the scenario lock.
+- Inline target geometry, classification and provenance are all-or-none. Duplicate target rows for one incident may repeat identical traceability but conflicting values are rejected in both API creation and saved-document import.
+- Extended the P1 target regression through a genuine wind revision, full-plan recalculation, stale mission attempt, undeclared target attempt and a revision-matched mission. The full plan's selected coverage matches the stored M9 summary for that exact revision.
+- Hardened the pre-existing critical-sector replanning regression: it now chooses a positive-area polygonal west strip of the uncovered gap instead of assuming a bounding-box corner lies inside a concave polygon. Production behavior was unchanged.
+- **Verification:** M11 API, store/replanning and scenario persistence/diff: **59 passed**, two dependency deprecation warnings. The earlier zero-area test failure is resolved without weakening its priority-coverage assertions.

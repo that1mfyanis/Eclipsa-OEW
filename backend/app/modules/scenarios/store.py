@@ -19,6 +19,7 @@ from __future__ import annotations
 import hashlib
 import json
 import threading
+from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Optional, Protocol
@@ -32,6 +33,7 @@ from app.core.contracts import (
 from app.modules.coverage.config import CoverageConfig
 from app.modules.feasibility.config import FeasibilityConfig
 from app.modules.feasibility.evaluator import evaluate_route
+from app.modules.incidents.validation import validate_geometry
 from app.modules.simulation.engine import ACTIVE, TERMINAL, MissionSimulator
 from app.modules.simulation.factory import build_successor, rebind_planned
 
@@ -67,6 +69,9 @@ class ScenarioRecord:
     targets: list[tuple[str, str]]
     fcfg: FeasibilityConfig
     ccfg: Optional[CoverageConfig]
+    # Optional non-baseline survey targets supplied when the scenario is created. They live only
+    # in the scenario input layer; the read-only baseline incident registry is never modified.
+    target_inputs: dict[str, dict[str, Any]] = field(default_factory=dict)
     revisions: list[RevisionRecord] = field(default_factory=list)
     missions: dict[str, dict] = field(default_factory=dict)        # mission_id -> {incident_id, depot_id, fcfg}
     known_missions: set = field(default_factory=set)
@@ -116,11 +121,13 @@ class ScenarioStore:
         return EvalContext(inputs, depots, ScenarioWeather(self.weather, inputs.wind_layers, rec.scenario.scenario_id),
                            self.incidents, rec.scenario.scenario_id, revision_id, rec.fcfg, rec.ccfg)
 
-    def _new_record(self, scenario_id: str, targets, seed: int, fcfg, ccfg) -> ScenarioRecord:
+    def _new_record(self, scenario_id: str, targets, seed: int, fcfg, ccfg,
+                    target_inputs: Optional[dict[str, dict[str, Any]]] = None) -> ScenarioRecord:
+        target_inputs = deepcopy(target_inputs or {})
         rec = ScenarioRecord(Scenario(scenario_id=scenario_id, baseline_manifest_sha256=self.manifest_sha256,
-                                      created_at=self.as_of, seed=seed), list(targets), fcfg, ccfg)
+                                      created_at=self.as_of, seed=seed), list(targets), fcfg, ccfg, target_inputs)
         rid = f"{scenario_id}:0"
-        inputs = ScenarioInputs(as_of=self.as_of)
+        inputs = ScenarioInputs(as_of=self.as_of, incident_geometries=target_inputs)
         ctx = self.context(rec, inputs, rid)
         outputs: dict[str, dict] = {}
         for inc, dep in rec.targets:
@@ -129,7 +136,10 @@ class ScenarioStore:
             scenario_id=scenario_id, revision_id=rid, generated_at=self.as_of,
             provenance=Provenance(source="app.modules.scenarios.store", inputs=[f"baseline:{self.manifest_sha256}"]),
             data_classification=DataClassification.SIMULATED,
-            quality_flags=["SIMULATION_ONLY", "SCENARIO_REVISION_0_EQUALS_BASELINE_INPUTS"],
+            quality_flags=["SIMULATION_ONLY", *(
+                ["SCENARIO_REVISION_0_USES_SUPPLIED_TARGET_GEOMETRY"] if target_inputs
+                else ["SCENARIO_REVISION_0_EQUALS_BASELINE_INPUTS"]
+            )],
             model_version=MODEL_VERSION, config_version=rec.fcfg.version(), previous_revision_id=None,
             triggering_event_id=None, affected_dependencies=[], recalculated_outputs=sorted(outputs),
             unsupported_outputs=[], sequence=0, as_of=self.as_of)
@@ -137,20 +147,58 @@ class ScenarioStore:
         return rec
 
     # ------------------------------------------------------------------ create
+    def _validate_target_inputs(self, targets: list[tuple[str, str]],
+                                target_inputs: Optional[dict[str, dict[str, Any]]]) -> dict[str, dict[str, Any]]:
+        supplied = deepcopy(target_inputs or {})
+        target_ids = {inc for inc, _ in targets}
+        extra = sorted(set(supplied) - target_ids)
+        if extra:
+            raise ScenarioError(422, "UNUSED_TARGET_GEOMETRY",
+                                "supplied incident geometry is not referenced by a scenario target",
+                                {"incident_ids": extra})
+        for inc, _ in targets:
+            item = supplied.get(inc)
+            if inc not in self.incidents and item is None:
+                raise ScenarioError(404, "INCIDENT_NOT_FOUND", f"unknown incident {inc}")
+            if item is None:
+                continue
+            report = validate_geometry(item.get("geometry"))
+            if report["status"] != "VALID":
+                raise ScenarioError(422, "INCIDENT_GEOMETRY_INVALID",
+                                    "supplied scenario target geometry failed validation", report)
+            classification = item.get("data_classification")
+            if classification not in {"OBSERVED", "ESTIMATED", "SYNTHETIC"}:
+                raise ScenarioError(422, "TARGET_CLASSIFICATION_INVALID",
+                                    "scenario target geometry must be OBSERVED, ESTIMATED, or SYNTHETIC",
+                                    {"incident_id": inc, "data_classification": classification})
+            provenance = item.get("provenance")
+            if not isinstance(provenance, str) or not provenance.strip():
+                raise ScenarioError(422, "TARGET_PROVENANCE_REQUIRED",
+                                    "supplied scenario target geometry requires provenance",
+                                    {"incident_id": inc})
+            supplied[inc] = {
+                "geometry": item["geometry"],
+                "event_id": None,
+                "data_classification": classification,
+                "provenance": provenance.strip(),
+            }
+        return supplied
+
     def create(self, scenario_id: str, targets: list[tuple[str, str]], seed: int = 0,
-               fcfg: Optional[FeasibilityConfig] = None, ccfg: Optional[CoverageConfig] = None) -> ScenarioRecord:
+               fcfg: Optional[FeasibilityConfig] = None, ccfg: Optional[CoverageConfig] = None,
+               target_inputs: Optional[dict[str, dict[str, Any]]] = None) -> ScenarioRecord:
         if scenario_id == "baseline" or not scenario_id:
             raise ScenarioError(422, "SCENARIO_ID_RESERVED", "'baseline' is reserved for the read-only baseline")
-        for inc, dep in targets:
-            if inc not in self.incidents:
-                raise ScenarioError(404, "INCIDENT_NOT_FOUND", f"unknown incident {inc}")
+        normalized_targets = sorted(set(map(tuple, targets)))
+        normalized_inputs = self._validate_target_inputs(normalized_targets, target_inputs)
+        for _, dep in normalized_targets:
             if dep not in self.depots:
                 raise ScenarioError(404, "DEPOT_NOT_FOUND", f"unknown depot {dep}")
         with self._lock:
             if scenario_id in self.scenarios:
                 raise ScenarioError(409, "SCENARIO_EXISTS", f"scenario {scenario_id} already exists")
-            rec = self._new_record(scenario_id, sorted(set(map(tuple, targets))), seed, fcfg or FeasibilityConfig(),
-                                   ccfg)
+            rec = self._new_record(scenario_id, normalized_targets, seed, fcfg or FeasibilityConfig(), ccfg,
+                                   normalized_inputs)
             self.scenarios[scenario_id] = rec
         return rec
 
@@ -166,7 +214,9 @@ class ScenarioStore:
         last = rec.scenario.events[-1].effective_at if rec.scenario.events else self.as_of
         mission_ids = set(rec.missions) | rec.known_missions
         v = ev.validate(req, inputs=base.inputs, baseline_as_of=self.as_of, last_effective_at=last,
-                        depot_ids=set(self.depots), incident_ids=set(self.incidents), mission_ids=mission_ids,
+                        depot_ids=set(self.depots),
+                        incident_ids=set(self.incidents) | {inc for inc, _ in rec.targets},
+                        mission_ids=mission_ids,
                         event_ids={e.event_id for e in rec.scenario.events}, medical=self._consumer_ids())
         validation = {"status": v["status"], "errors": v["errors"], "warnings": v["warnings"]}
         if v["status"] != "VALID":
@@ -389,7 +439,8 @@ class ScenarioStore:
         rec = self.get(scenario_id)
         with rec.lock:
             events = list(rec.scenario.events)
-            tmp = self._new_record(scenario_id, rec.targets, rec.scenario.seed, rec.fcfg, rec.ccfg)
+            tmp = self._new_record(scenario_id, rec.targets, rec.scenario.seed, rec.fcfg, rec.ccfg,
+                                   rec.target_inputs)
             tmp.known_missions = set(rec.known_missions)
             for e in events:
                 self.publish(self.prepare(scenario_id, _event_request(e), None, tmp), None, tmp)
@@ -419,7 +470,11 @@ def export_scenario(store: "ScenarioStore", scenario_id: str) -> dict:
             "format": EXPORT_FORMAT, "model_version": MODEL_VERSION, "scenario_id": scenario_id,
             "baseline_manifest_sha256": store.manifest_sha256, "baseline_as_of": store.as_of.isoformat(),
             "seed": rec.scenario.seed,
-            "targets": [{"incident_id": i, "depot_id": d} for i, d in rec.targets],
+            "targets": [{
+                "incident_id": i,
+                "depot_id": d,
+                **{k: deepcopy(v) for k, v in rec.target_inputs.get(i, {}).items() if k != "event_id"},
+            } for i, d in rec.targets],
             "feasibility_config": rec.fcfg.model_dump(mode="json"),
             "coverage_config": rec.ccfg.model_dump(mode="json") if rec.ccfg is not None else None,
             "known_missions": sorted(rec.known_missions),
@@ -444,25 +499,53 @@ def import_scenario(store: "ScenarioStore", doc: dict, source: Optional[dict] = 
         raise ScenarioError(409, "BASELINE_MISMATCH", "the saved scenario was built on a different baseline",
                             {"saved": doc.get("baseline_manifest_sha256"), "current": store.manifest_sha256})
     try:
-        targets = [(t["incident_id"], t["depot_id"]) for t in doc.get("targets", [])]
+        target_rows = doc.get("targets", [])
+        targets = [(t["incident_id"], t["depot_id"]) for t in target_rows]
+        target_inputs: dict[str, dict[str, Any]] = {}
+        for target in target_rows:
+            traceability_keys = ("geometry", "data_classification", "provenance")
+            present = [key in target for key in traceability_keys]
+            if any(present) and not all(present):
+                raise ScenarioError(
+                    422,
+                    "TARGET_TRACEABILITY_REQUIRED",
+                    "geometry, data_classification and provenance must be supplied together",
+                    {"incident_id": target.get("incident_id")},
+                )
+            if not any(present):
+                continue
+            supplied = {
+                key: target[key]
+                for key in traceability_keys
+            }
+            previous = target_inputs.get(target["incident_id"])
+            if previous is not None and previous != supplied:
+                raise ScenarioError(
+                    422,
+                    "TARGET_TRACEABILITY_CONFLICT",
+                    "duplicate targets for one incident must use identical traceability",
+                    {"incident_id": target["incident_id"]},
+                )
+            target_inputs[target["incident_id"]] = supplied
         fcfg = FeasibilityConfig(**doc["feasibility_config"])
         ccfg = CoverageConfig(**doc["coverage_config"]) if doc.get("coverage_config") is not None else None
         events = [ev.EventRequest(**e) for e in doc.get("events", [])]
         saved = [(r["revision_id"], r["sha256"]) for r in doc["revisions"]]
         effects = {r["revision_id"]: r.get("mission_effects", []) for r in doc["revisions"]}
         seed = int(doc.get("seed", 0))
+    except ScenarioError:
+        raise
     except Exception as exc:
         raise ScenarioError(422, "SCENARIO_FILE_INVALID", f"{type(exc).__name__}: {exc}")
     if sid == "baseline":
         raise ScenarioError(422, "SCENARIO_ID_RESERVED", "'baseline' is reserved for the read-only baseline")
-    for inc, dep in targets:
-        if inc not in store.incidents:
-            raise ScenarioError(404, "INCIDENT_NOT_FOUND", f"unknown incident {inc}")
+    normalized_inputs = store._validate_target_inputs(targets, target_inputs)
+    for _, dep in targets:
         if dep not in store.depots:
             raise ScenarioError(404, "DEPOT_NOT_FOUND", f"unknown depot {dep}")
     if sid in store.scenarios:
         raise ScenarioError(409, "SCENARIO_EXISTS", f"scenario {sid} already exists")
-    tmp = store._new_record(sid, sorted(set(targets)), seed, fcfg, ccfg)
+    tmp = store._new_record(sid, sorted(set(targets)), seed, fcfg, ccfg, normalized_inputs)
     tmp.known_missions = set(doc.get("known_missions", []))
     for e in events:
         store.publish(store.prepare(sid, e, None, tmp), None, tmp)

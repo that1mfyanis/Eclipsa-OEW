@@ -46,10 +46,12 @@ Footprint expansion and spread rate are correlated, so only their larger contrib
 Stable identity is:
 
 ```text
-incident_id | alert_type | protected_zone_id-or-'-' | severity
+scenario_id | incident_id | alert_type | protected_zone_id-or-'-' | severity
 ```
 
-The condition key omits severity and supports inhibition/escalation comparison. A SQLite unique constraint on `dedup_key` plus `BEGIN IMMEDIATE` serializes local writers.
+The condition key omits severity and supports inhibition/escalation comparison. Scenario identity is also stored on snapshots and alerts: comparison, repetition suppression and severity inhibition never cross scenarios, and a non-baseline evaluation does not overwrite the incident's baseline operational state. A SQLite unique constraint on `dedup_key` plus `BEGIN IMMEDIATE` serializes local writers.
+
+`GET /api/v1/alerts` defaults to the operational `baseline` scenario so synthetic evaluations do not appear in the normal alert feed. Pass a specific `scenario_id` to inspect that scenario; the service-level query accepts `None` when an explicit cross-scenario audit is required.
 
 - An unchanged active condition inside cooldown creates a `suppressions` row and no notification attempt.
 - A repetition after cooldown updates and renotifies the same alert.

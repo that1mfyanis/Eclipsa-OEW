@@ -84,6 +84,13 @@ All other outputs are carried over unchanged, with the revision they were comput
   - simulation state: `MissionSimulator` objects, reached only through a `MissionHost`.
 
   Effective depots are copies marked SYNTHETIC, with provenance listing the events that changed them.
+- **Traceable non-baseline targets.** A scenario target may carry an inline Polygon or MultiPolygon
+  when its incident is not in the drone service's built-in incident registry. The geometry is
+  validated by the Stage 2 validator and requires an explicit `OBSERVED`, `ESTIMATED`, or
+  `SYNTHETIC` classification plus provenance. It is stored in revision 0's scenario input layer and
+  is included in deterministic export/import; the baseline incident registry is never modified.
+  Geometry, classification and provenance are all-or-none. Conflicting traceability on duplicate
+  targets for one incident is rejected instead of using list order.
 - **Scenario wind.** It is a SYNTHETIC layer over the baseline grid lookup. Layers effective at or before `as_of` whose region contains the point replace the fields they set.
   - The snapshot age is measured from the event time.
   - If speed or direction stays unknown, the result is unknown; it is never invented.
@@ -149,7 +156,11 @@ All other outputs are carried over unchanged, with the revision they were comput
   - `/compare?left=&right=`: field-by-field comparison of current outputs, no scores.
 - `POST` endpoints:
   - `/{id}/events`: an `EventRequest`, optionally with `expected_revision_id`;
-  - `/{id}/missions`: plan and register a mission under the current revision;
+  - `/{id}/coverage-plan`: the full M9 plan under the current scenario revision. The optional
+    `expected_revision_id` rejects a delayed/stale read instead of silently planning a newer revision;
+  - `/{id}/missions`: plan and register a declared scenario target under the current revision. The
+    optional `expected_revision_id` prevents launching a route from a revision the operator no
+    longer sees;
   - `/{id}/replay`.
 - Errors use the envelope `{code, message, details, revision}`, where `revision` is the scenario's current revision.
 

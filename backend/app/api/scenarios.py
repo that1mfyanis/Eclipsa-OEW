@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import asyncio
 from functools import lru_cache
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.core.contracts import SIMULATION_DISCLAIMER, Scenario, ScenarioEvent, ScenarioRevision
+from app.core.contracts import CoverageResult, SIMULATION_DISCLAIMER, Scenario, ScenarioEvent, ScenarioRevision
 from app.modules.coverage.config import CoverageConfig
 from app.modules.coverage.planner import CoveragePlanningError, plan_coverage
 from app.modules.feasibility.config import FeasibilityConfig
@@ -80,6 +80,9 @@ class Target(BaseModel):
     model_config = ConfigDict(extra="forbid")
     incident_id: str
     depot_id: str
+    incident_geometry: Optional[dict[str, Any]] = None
+    data_classification: Optional[Literal["OBSERVED", "ESTIMATED", "SYNTHETIC"]] = None
+    provenance: Optional[str] = Field(default=None, min_length=1, max_length=240)
 
 
 class CreateScenarioRequest(BaseModel):
@@ -121,14 +124,34 @@ class ScenarioMissionRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     incident_id: str
     depot_id: str
+    expected_revision_id: Optional[str] = None
     simulation: Optional[SimulationConfig] = None
+    coverage_config: Optional[CoverageConfig] = None
+    feasibility_config: Optional[FeasibilityConfig] = None
+
+
+class ScenarioPlanRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    incident_id: str
+    depot_id: str
+    expected_revision_id: Optional[str] = None
     coverage_config: Optional[CoverageConfig] = None
     feasibility_config: Optional[FeasibilityConfig] = None
 
 
 def _view(rec) -> ScenarioView:
     cur = rec.current
-    return ScenarioView(scenario=rec.scenario, targets=[Target(incident_id=i, depot_id=d) for i, d in rec.targets],
+    targets = []
+    for incident_id, depot_id in rec.targets:
+        supplied = rec.target_inputs.get(incident_id)
+        targets.append(Target(
+            incident_id=incident_id,
+            depot_id=depot_id,
+            incident_geometry=supplied and supplied.get("geometry"),
+            data_classification=supplied and supplied.get("data_classification"),
+            provenance=supplied and supplied.get("provenance"),
+        ))
+    return ScenarioView(scenario=rec.scenario, targets=targets,
                         current_revision=cur.revision, outputs=cur.outputs, missions=sorted(rec.missions),
                         failed_recalculations=rec.failures, origin=rec.origin)
 
@@ -201,9 +224,37 @@ async def import_document(doc: dict[str, Any]):
 @router.post("", response_model=ScenarioView)
 async def create(req: CreateScenarioRequest):
     store = get_store()
+    target_inputs: dict[str, dict[str, Any]] = {}
+    incomplete: list[str] = []
+    conflicts: list[str] = []
+    for target in req.targets:
+        values = (target.incident_geometry, target.data_classification, target.provenance)
+        if any(value is not None for value in values) and not all(value is not None for value in values):
+            incomplete.append(target.incident_id)
+            continue
+        if target.incident_geometry is None:
+            continue
+        supplied = {
+            "geometry": target.incident_geometry,
+            "data_classification": target.data_classification,
+            "provenance": target.provenance,
+        }
+        previous = target_inputs.get(target.incident_id)
+        if previous is not None and previous != supplied:
+            conflicts.append(target.incident_id)
+            continue
+        target_inputs[target.incident_id] = supplied
+    if incomplete:
+        raise ApiError(422, "TARGET_TRACEABILITY_REQUIRED",
+                       "incident_geometry, data_classification and provenance must be supplied together",
+                       {"incident_ids": sorted(set(incomplete))})
+    if conflicts:
+        raise ApiError(422, "TARGET_TRACEABILITY_CONFLICT",
+                       "duplicate targets for one incident must use identical traceability",
+                       {"incident_ids": sorted(set(conflicts))})
     try:
         rec = store.create(req.scenario_id, [(t.incident_id, t.depot_id) for t in req.targets], req.seed,
-                           req.feasibility_config, req.coverage_config)
+                           req.feasibility_config, req.coverage_config, target_inputs)
     except ScenarioError as exc:
         raise _err(exc)
     try:
@@ -317,6 +368,35 @@ async def hotspots(scenario_id: str):
             "quality_flags": ["SYNTHETIC_SCENARIO_HOTSPOTS", "NOT_PROPAGATED_M1_M3_MISSING"]}
 
 
+@router.post("/{scenario_id}/coverage-plan", response_model=CoverageResult)
+async def scenario_coverage_plan(scenario_id: str, req: ScenarioPlanRequest):
+    """Full M9 plan under the scenario's current immutable input revision."""
+    store = get_store()
+    rec = _rec(scenario_id)
+    if (req.incident_id, req.depot_id) not in rec.targets:
+        raise ApiError(422, "TARGET_NOT_IN_SCENARIO", "incident/depot pair is not a scenario target",
+                       {"incident_id": req.incident_id, "depot_id": req.depot_id},
+                       revision=rec.current.revision.revision_id)
+    with rec.lock:
+        cur = rec.current
+        rid = cur.revision.revision_id
+        if req.expected_revision_id is not None and req.expected_revision_id != rid:
+            raise ApiError(409, "STALE_REVISION", "expected revision is not the current revision",
+                           {"expected": req.expected_revision_id, "current": rid}, revision=rid)
+        ctx = store.context(rec, cur.inputs, rid)
+        geom = incident_geometry(req.incident_id, store.incidents, cur.inputs)
+        if geom is None:
+            raise ApiError(404, "INCIDENT_NOT_FOUND", f"unknown incident {req.incident_id}", revision=rid)
+        try:
+            return plan_coverage(
+                geom, req.incident_id, ctx.depots[req.depot_id], ctx.weather, cur.inputs.as_of,
+                req.coverage_config or rec.ccfg, req.feasibility_config or rec.fcfg,
+                None, None, scenario_id, rid,
+            )
+        except CoveragePlanningError as exc:
+            raise ApiError(422, "COVERAGE_PLANNING_FAILED", str(exc), exc.details, revision=rid)
+
+
 @router.post("/{scenario_id}/missions", response_model=missions.MissionView)
 async def create_mission(scenario_id: str, req: ScenarioMissionRequest):
     store = get_store()
@@ -326,9 +406,16 @@ async def create_mission(scenario_id: str, req: ScenarioMissionRequest):
                        "scenario missions always respect the simulated launch gate")
     if req.depot_id not in store.depots:
         raise ApiError(404, "DEPOT_NOT_FOUND", f"unknown depot {req.depot_id}")
+    if (req.incident_id, req.depot_id) not in rec.targets:
+        raise ApiError(422, "TARGET_NOT_IN_SCENARIO", "incident/depot pair is not a scenario target",
+                       {"incident_id": req.incident_id, "depot_id": req.depot_id},
+                       revision=rec.current.revision.revision_id)
     with rec.lock:
         cur = rec.current
         rid = cur.revision.revision_id
+        if req.expected_revision_id is not None and req.expected_revision_id != rid:
+            raise ApiError(409, "STALE_REVISION", "expected revision is not the current revision",
+                           {"expected": req.expected_revision_id, "current": rid}, revision=rid)
         ctx = store.context(rec, cur.inputs, rid)
         geom = incident_geometry(req.incident_id, store.incidents, cur.inputs)
         if geom is None:

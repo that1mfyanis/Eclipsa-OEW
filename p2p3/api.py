@@ -163,8 +163,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return service.threats.latest(incident_id)
 
     @app.get("/api/v1/alerts", tags=["alerts"])
-    def list_alerts(incident_id: str | None = None):
-        return service.alerts.list(incident_id)
+    def list_alerts(incident_id: str | None = None, scenario_id: str | None = "baseline"):
+        return service.alerts.list(incident_id, scenario_id)
 
     @app.get("/api/v1/alerts/metrics", tags=["alerts"])
     def alert_metrics():

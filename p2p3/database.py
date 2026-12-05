@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS schema_version (
@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS incidents (
 CREATE TABLE IF NOT EXISTS incident_snapshots (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     incident_id TEXT NOT NULL REFERENCES incidents(id) ON DELETE CASCADE,
+    scenario_id TEXT NOT NULL DEFAULT 'baseline',
     timestamp TEXT NOT NULL,
     frp_mw REAL,
     footprint_area_m2 REAL,
@@ -38,10 +39,8 @@ CREATE TABLE IF NOT EXISTS incident_snapshots (
     threatened_zone_ids_json TEXT NOT NULL DEFAULT '[]',
     source TEXT NOT NULL,
     measurements_json TEXT NOT NULL DEFAULT '{}',
-    UNIQUE(incident_id, timestamp)
+    UNIQUE(scenario_id, incident_id, timestamp)
 );
-CREATE INDEX IF NOT EXISTS idx_snapshot_incident_time ON incident_snapshots(incident_id, timestamp DESC);
-
 CREATE TABLE IF NOT EXISTS weather_cache (
     cache_key TEXT PRIMARY KEY,
     latitude REAL NOT NULL,
@@ -121,6 +120,7 @@ CREATE TABLE IF NOT EXISTS alerts (
     id TEXT PRIMARY KEY,
     dedup_key TEXT NOT NULL UNIQUE,
     condition_key TEXT NOT NULL,
+    scenario_id TEXT NOT NULL DEFAULT 'baseline',
     incident_id TEXT NOT NULL REFERENCES incidents(id) ON DELETE CASCADE,
     alert_type TEXT NOT NULL,
     protected_zone_id TEXT REFERENCES protected_zones(id) ON DELETE SET NULL,
@@ -195,12 +195,67 @@ class Database:
 
     def initialize(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self.connect() as conn:
+        # Keep index creation that depends on migrated columns out of SCHEMA_SQL: CREATE TABLE
+        # IF NOT EXISTS does not add columns to a v1 table.
+        with contextlib.closing(self.connect()) as conn:
             conn.executescript(SCHEMA_SQL)
+        # The rename/copy/drop migration must either finish as a unit or leave the v1 database
+        # untouched. Connections run in autocommit mode outside this explicit transaction.
+        with self.transaction(immediate=True) as conn:
+            self._migrate_scenario_isolation(conn)
             conn.execute(
                 "INSERT OR IGNORE INTO schema_version(version, applied_at) VALUES (?, strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
                 (SCHEMA_VERSION,),
             )
+
+    @staticmethod
+    def _migrate_scenario_isolation(conn: sqlite3.Connection) -> None:
+        """Add scenario identity to v1 alert state without dropping local acknowledgements/history."""
+        snapshot_columns = {row["name"] for row in conn.execute("PRAGMA table_info('incident_snapshots')")}
+        if "scenario_id" not in snapshot_columns:
+            # The v1 UNIQUE(incident_id,timestamp) cannot be altered in place. Rebuild only this
+            # leaf table so two isolated scenarios may assess the same incident at the same time.
+            conn.execute("ALTER TABLE incident_snapshots RENAME TO incident_snapshots_v1")
+            conn.execute(
+                """CREATE TABLE incident_snapshots (
+                     id INTEGER PRIMARY KEY AUTOINCREMENT,
+                     incident_id TEXT NOT NULL REFERENCES incidents(id) ON DELETE CASCADE,
+                     scenario_id TEXT NOT NULL DEFAULT 'baseline',
+                     timestamp TEXT NOT NULL,
+                     frp_mw REAL,
+                     footprint_area_m2 REAL,
+                     spread_rate_m_min REAL,
+                     dangerous_wind_kmh REAL,
+                     minimum_eti_minutes INTEGER,
+                     threatened_zone_ids_json TEXT NOT NULL DEFAULT '[]',
+                     source TEXT NOT NULL,
+                     measurements_json TEXT NOT NULL DEFAULT '{}',
+                     UNIQUE(scenario_id, incident_id, timestamp)
+                   )"""
+            )
+            conn.execute(
+                """INSERT INTO incident_snapshots
+                     (id,incident_id,scenario_id,timestamp,frp_mw,footprint_area_m2,spread_rate_m_min,
+                      dangerous_wind_kmh,minimum_eti_minutes,threatened_zone_ids_json,source,measurements_json)
+                   SELECT id,incident_id,'baseline',timestamp,frp_mw,footprint_area_m2,spread_rate_m_min,
+                          dangerous_wind_kmh,minimum_eti_minutes,threatened_zone_ids_json,source,measurements_json
+                   FROM incident_snapshots_v1"""
+            )
+            conn.execute("DROP TABLE incident_snapshots_v1")
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_snapshot_incident_time ON "
+            "incident_snapshots(scenario_id, incident_id, timestamp DESC)"
+        )
+
+        alert_columns = {row["name"] for row in conn.execute("PRAGMA table_info('alerts')")}
+        if "scenario_id" not in alert_columns:
+            conn.execute("ALTER TABLE alerts ADD COLUMN scenario_id TEXT NOT NULL DEFAULT 'baseline'")
+            conn.execute("UPDATE alerts SET condition_key='baseline|' || condition_key, "
+                         "dedup_key='baseline|' || dedup_key")
+            conn.execute(
+                "UPDATE suppressions SET dedup_key=(SELECT dedup_key FROM alerts WHERE alerts.id=suppressions.alert_id)"
+            )
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_alert_scenario ON alerts(scenario_id, incident_id, created_at DESC)")
 
     def connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.path, timeout=30, isolation_level=None)
