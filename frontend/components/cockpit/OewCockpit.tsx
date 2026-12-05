@@ -1161,6 +1161,14 @@ export function OewCockpit() {
             </button>
           </div>
 
+          <Link
+            href="/intelligence"
+            className="astro-well astro-hover inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-2.5 py-1.5 font-mono text-[11px] font-medium text-[#7DD3FC]"
+          >
+            <Activity className="hidden h-3.5 w-3.5 sm:block" />
+            <span>{tx(lang, "Modules IA", "Lifecycle AI", "الذكاء")}</span>
+          </Link>
+
           <span aria-hidden="true" className="mx-0.5 hidden h-6 w-px bg-white/12 sm:block" />
 
           <button

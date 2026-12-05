@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS schema_version (
@@ -184,6 +184,47 @@ CREATE TABLE IF NOT EXISTS import_rejections (
     source_key TEXT,
     reason TEXT NOT NULL,
     raw_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+-- Shared store for advanced intelligence artefacts (temporal, risk, smoke,
+-- recovery, command).  Payloads remain self-describing JSON so every module
+-- carries its own provenance, assumptions and quality flags.
+CREATE TABLE IF NOT EXISTS intelligence_artifacts (
+    id TEXT PRIMARY KEY,
+    artifact_type TEXT NOT NULL,
+    module TEXT NOT NULL,
+    incident_id TEXT,
+    assessment_id TEXT,
+    track_id TEXT,
+    generated_at TEXT NOT NULL,
+    observation_time TEXT,
+    payload_json TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_intel_type_time ON intelligence_artifacts(artifact_type, generated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_intel_incident ON intelligence_artifacts(incident_id, artifact_type, generated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_intel_assessment ON intelligence_artifacts(assessment_id, artifact_type);
+
+CREATE TABLE IF NOT EXISTS temporal_tracks (
+    track_id TEXT PRIMARY KEY,
+    incident_id TEXT NOT NULL,
+    first_detected_at TEXT NOT NULL,
+    last_detected_at TEXT NOT NULL,
+    status TEXT NOT NULL,
+    detection_count INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_temporal_track_incident ON temporal_tracks(incident_id, last_detected_at DESC);
+
+CREATE TABLE IF NOT EXISTS mitigation_reviews (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id TEXT NOT NULL,
+    resource_id TEXT,
+    sector_id TEXT,
+    decision TEXT NOT NULL,
+    operator TEXT NOT NULL,
+    justification TEXT NOT NULL,
+    details_json TEXT NOT NULL DEFAULT '{}',
     created_at TEXT NOT NULL
 );
 """

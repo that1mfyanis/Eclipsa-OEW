@@ -102,6 +102,19 @@ export function Sidebar() {
           )}
         </Link>
 
+        <Link
+          href="/intelligence"
+          className="mb-2.5 flex items-center justify-between rounded-lg border border-[#38BDF8]/25 bg-[#38BDF8]/10 px-2.5 py-2 text-[12px] font-medium text-[#7DD3FC] transition-colors hover:border-[#7DD3FC]/45 hover:bg-[#38BDF8]/15"
+        >
+          <span className="flex items-center gap-2">
+            <Activity className="h-4 w-4 shrink-0" />
+            {!sidebarCollapsed && <span>Lifecycle Intelligence</span>}
+          </span>
+          {!sidebarCollapsed && (
+            <span className="font-mono text-[10px] text-[#7DD3FC]">5 AI</span>
+          )}
+        </Link>
+
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive = activeSection === item.id;
