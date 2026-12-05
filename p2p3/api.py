@@ -9,6 +9,8 @@ from pydantic import BaseModel, Field
 
 from .camera_signaling import CameraSessionManager, create_camera_router
 from .config import Settings
+from .terrain import TerrainUnavailable
+from .weather import WeatherUnavailable
 from .datasets import DatasetImporter
 from .schemas import (
     AcknowledgeRequest,
@@ -50,6 +52,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     camera_sessions = CameraSessionManager()
     app.state.camera_sessions = camera_sessions
     app.include_router(create_camera_router(camera_sessions))
+
+    # Audit 9: Open-Meteo unreachable is a clear 503 naming the source, not an Internal Server Error.
+    @app.exception_handler(WeatherUnavailable)
+    @app.exception_handler(TerrainUnavailable)
+    async def source_unavailable_handler(_, exc: RuntimeError):
+        return JSONResponse(status_code=503, content={"detail": str(exc), "code": "SOURCE_UNAVAILABLE", "source": "open-meteo"})
 
     @app.exception_handler(KeyError)
     async def key_error_handler(_, exc: KeyError):

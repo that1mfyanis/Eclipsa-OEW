@@ -70,7 +70,29 @@ Stage 1 details:
 - **Current continuation (2026-12-05, started from clean HEAD 57e3ea15; changes uncommitted):** review D is verified. Review E is in progress. M11 accepts validated, traceable inline P1/demo target geometry without modifying the baseline, exposes a revision-locked full scenario coverage plan, and preserves the target through replay/export/import and target-scoped, revision-locked scenario mission creation. Conflicting or partial target traceability is rejected. The focused M11 API/scenario/persistence suite passes 59 tests. P3 scenario isolation is also complete: schema v2 migrates legacy state atomically, comparisons and deduplication are scenario-scoped, and the normal alert feed remains baseline-only by default; all 44 runnable P2/P3 regressions pass. Done since (2026-12-05, uncommitted, frontend only): the cockpit's committed wind creates a SYNTHETIC M11 revision for any selected footprint (inline target for P1 and demo), the decision is re-planned under that revision and labelled, "Revenir au plan M0" drops it, Play creates the mission through the scenario at that revision, and the diff window is labelled. tsc and lint clean; checked live on CLUSTER-0008 and INC-SYN-001.
 - **Hotspot (2026-12-05, uncommitted):** a "Point chaud synthétique (M11)" control sends a SYNTHETIC `NEW_HOTSPOT` revision (recorded, not propagated). Checked live.
 - **Scenario window (2026-12-05, uncommitted):** gust, depot wind limit and reserve events, a revision list, and a replay check.
-- **Exact next task:** review E's last items (`TODO.md` §4E): the saved-scenario screen, and decide whether a footprint-change control is needed without a drawing tool. Re-check the other §4E items ("before" snapshot, labels), then review F (M22, which needs the user's decision on the no-frontend rule).
+- **2026-12-05 TODO pass (uncommitted):**
+  - stale items ticked;
+  - review E finished (saved scenarios);
+  - C rest: depot comparison and reachability;
+  - review F website part: M22 Intel card;
+  - invented panel values removed.
+
+  See the log.
+- **2026-12-05 (later): §4G and §5–§11 done.**
+  - Multi-sortie planning added to the depot window.
+  - P2 spread projections added as a SIMULATED map layer.
+  - Wind arrows limited to the demonstration incident.
+  - False "hors ligne" text in the threats table fixed.
+  - P2/P3 Open-Meteo failures now return 503, not 500.
+  - 8 new P2/P3 API tests.
+  - Field check of 15 endpoints against the frontend types.
+
+  See the log and `docs/audit/04-reviews.md` "G and §5–§10".
+- **Exact next task:** none left unchecked in `TODO.md`. Only `[?]` (user decision or external data) and `[~]` (partial, reason stated) items remain. The next step depends on the user's answers below. Nothing is committed.
+- **New decisions for the user:**
+  - which incident FRP aggregate P3 should use (§4B);
+  - delete or keep the unmounted dashboard (§4G);
+  - approve fixes to the teammate docs (§1).
 - **Decisions waiting on the user:**
   - the earlier "no frontend" rule for M22, before any M22 website work (section 6);
   - the two no-frontend guard tests that fail on ThermoSense notebook files under `data/ml/recovery/`;

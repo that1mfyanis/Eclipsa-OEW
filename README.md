@@ -60,7 +60,6 @@ make build  # Next.js TypeScript & production build
 p2p3/             Backend application package and M0/P2/P3 services
 p2p3/ingestion/   Integrated M0 ingestion pipeline
 backend/          Drone simulation service (P4–P6): app/, tests/, scripts/ (make drone, port 8001)
-demo/             Standalone drone demo viewer (python demo/serve_demo.py)
 frontend/         FORESTGUARD Next.js Command Center UI
 tests/            Backend automated test suite
 data/raw/         Immutable organizer inputs

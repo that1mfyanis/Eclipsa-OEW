@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import http.client
 import json
 import math
 import urllib.error
@@ -37,7 +38,8 @@ class OpenMeteoTerrainClient:
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 return json.load(response)
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+        # Audit 9: any network failure (reset, TLS, bad status line) is the source being unavailable, not a 500.
+        except (OSError, http.client.HTTPException, json.JSONDecodeError) as exc:
             raise TerrainUnavailable(f"Open-Meteo elevation request failed: {exc}") from exc
 
     def get(self, latitude: float, longitude: float) -> TerrainRecord:

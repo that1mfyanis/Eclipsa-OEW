@@ -611,3 +611,158 @@ This replaces decision C.6's "the operator's wind stays in the browser model". T
 - **The footprint change (`INCIDENT_FOOTPRINT_CHANGE`) has no control,** because the cockpit has no geometry drawing tool.
 - **Saved scenarios (save, list, load, import) have no screen.**
 - **A revision is not refreshed** when another client changes the same scenario. The backend rejects a stale mission (409) and the toast shows its message.
+
+## E (end) and C (rest): saved scenarios, depot comparison, reachability
+
+- **Saved scenarios:** the scenario window can save the current scenario (no overwrite), list the saved files, and load one. When a file is loaded, the drone API replays its events and verifies each revision hash.
+  - Checked through the cockpit proxy: the list showed DEMO-2.json, and loading it gave revision DEMO-2:3 for INC-SYN-001/DEPOT-TIZI.
+  - Not checked on screen, because the user was using the tab.
+  - The save folder `data/scenarios/` is gitignored.
+- **Depot comparison** (depot window, "Comparer les dépôts"):
+  - the preliminary M8 check for every depot, ranked, each with its reasons and the adverse-wind result (× 1.5, with any added reasons);
+  - labelled as a straight-line lower bound, never a final GO;
+  - checked live on CLUSTER-0008: both depots NO GO, unchanged under × 1.5.
+- **Reachability** ("Zone atteignable (carte)"): the depot's modelled envelope, drawn dashed cyan, with the tooltip "pas une limite de vol sûre". Without a battery value the API returns UNKNOWN with no geometry, and the cockpit now says why instead of drawing nothing. Checked through the proxy (37-point polygon with simulated inputs).
+- **Open-Meteo stays off the website on purpose:** the decision uses the M0 grid (C.6).
+- **Invented values removed from the incident panel:**
+  - "Indice feu" (a formula with invented weights) is replaced by the M0 wind at the plan's grid point, or the plan's maximum;
+  - "Rafales" (wind × 1.35) is now the M0 gust, "non fournies" for this grid;
+  - temperature and humidity are labelled as browser-model assumptions (M0 has neither);
+  - the Intel place cards are labelled as demonstration data.
+- **WebSocket:** no longer fixed to `127.0.0.1`. It uses the page's host on port 8001, unless `NEXT_PUBLIC_DRONE_WS_URL` is set.
+
+## F. M22: predictive medical response (website part)
+
+**Decision.** M22 on the website conflicted with the earlier M22 rule "no frontend". The user's "do them all" (2026-12-05) is taken as the go-ahead, and only the smallest addition was made: one Intel card. The backend is unchanged (81 M22 tests, 2026-12-04).
+
+**What M22 has.** Its roads and hospitals are only the SYNTHETIC demo world:
+- 1 road network (`m22-synthetic-grid`), 0 REAL hospitals, 5 SYNTHETIC hospitals near 2.9°E 36.3°N;
+- 1 demo incident, `M22-SYN-FIRE-01`.
+
+So, for the cockpit's footprints:
+- the drone API's synthetic incidents (e.g. INC-SYN-001) get a P2 forecast and 0 hospitals within 30 km;
+- the P1 footprints are unknown to M22 (404).
+
+**Changes (frontend only):**
+- **`services/m22Api.ts`:** types and calls for the incident's hospitals and for assessments, plus labels.
+- **`components/cockpit/MedicalResponseCard.tsx`, in the Intel panel ("Accès médical (M22, consultatif)"):**
+  - **Selected footprint:**
+    - forecast status, provider, classification and horizon;
+    - the hospital dataset's classification and count;
+    - each hospital within the radius: distance to the perimeter, exposure, operational status and its verification;
+    - the incident flags;
+    - "aucun établissement connu… seulement le monde de démonstration SYNTHÉTIQUE" when there is none;
+    - "M22 ne connaît pas …" for a footprint M22 does not hold.
+  - **"Évaluation de démonstration (M22-SYN-FIRE-01, SYNTHÉTIQUE)"** creates an assessment and lists:
+    - status, classification, time, and whether a human assessment is required;
+    - the staging status;
+    - the hospital → staging ranking (no weights): classification, duration, distance, route status and what was verified;
+    - the missing information;
+    - the disclaimer.
+  - Nothing is dispatched.
+
+**Checked live:**
+- CLUSTER-0001: "M22 ne connaît pas CLUSTER-0001 : HTTP 404".
+- Demo assessment MRA-0002 r1: "recommended candidates available • SYNTHETIC". It ranked 4 options, from SYN-HC-EAST → STG-98a1c28e99 (01:21, 0.9 km, "no modeled forecast conflict") down, with the verified checks.
+- `tsc` and lint exit 0.
+
+**Left open (F):**
+- **No map layers** for hospitals, staging points or routes, and no route alternatives, closures or pickup → hospital transport on screen. The demo world lies outside the cockpit's Kabylie map area, so map layers would show nothing for the real incidents.
+- **Real road network and hospital files for the AOI, and an OSRM server** are an external dependency (still BLOCKED).
+- **Assessment revisions and replanning after an M11 event** have no screen.
+- **The labels for M22 codes are mechanical** (codes lower-cased).
+
+## G and §5–§10: functions outside the list, field checks, states, layers, data status, API, tests (2026-12-05)
+
+### G. In the repository but not in the prompt's list
+- **ThermoSense (M1–M3).** It covers clustering (ST-DBSCAN), incident footprints (alpha shapes) and the vegetation-fire classifier. The website's `CLUSTER-xxxx` polygons already come from its output: P2/P3 imports `operational_fire_footprints.geojson`. It is an offline batch, so M11 hotspots stay `NOT_PROPAGATED`.
+- **Camera streaming.** The panel is mounted in the drone sidebar. A session request through the website proxy returns 201, and `tests/test_camera_signaling.py` passes. WebRTC uses Google's public STUN server.
+- **Drone ops.**
+  - Return to base and launch windows were already on the site.
+  - **Added** multi-sortie planning (`POST /coverage/sorties`), shown as "Plusieurs sorties (P7, simulation)" in the depot window. It shows the outcome, coverage %, each sortie, and the SYNTHETIC turnaround assumptions.
+  - Live result for CLUSTER-0001: `STOPPED (SORTIE_1_SIMULATION_INFEASIBLE)`, 0 sorties. An unknown battery stays UNKNOWN.
+- **Terrain and weather snapshots: kept API-only.**
+  - Terrain needs a ceiling that no specification gives, and the bundled DEM covers Kabylie only.
+  - Weather snapshots fetch live Open-Meteo, whereas the approved weather is M0.
+- **Browser spread model.** It runs only for the synthetic demonstration incident and is labelled. Real incidents now show P2's projections instead.
+- **Unmounted dashboard.** No page imports it. It was not deleted (files of uncertain purpose stay); the user decides.
+- **P2/P3 data on the site.**
+  - Zones, incidents, alerts, metrics and threats were already read live (review B).
+  - **Added** P2 spread projections: BASELINE horizons as dotted orange outlines, never filled, with a "SIMULATED : périmètre modélisé, pas observé" tooltip. CLUSTER-0008 shows 3 horizons.
+- **FRP aggregate (§4B).** Blocked: no specification defines one. `frp_sum_mw` and `frp_max_mw` stay in the snapshot.
+
+### §5 Field-level check
+A script compared every exported TS interface (`droneApi.ts`, `p3Api.ts`, `m22Api.ts`) with live responses from 15 endpoints:
+
+| Interface | Endpoint | Required field missing | Untyped backend fields |
+|---|---|---|---|
+| DroneDepot | GET /depots | none | data_classification, provenance |
+| DroneGeofenceCollection | GET /geofences | none | note |
+| BaselineStatus | GET /baseline | none | mode, time_ranges, aoi_bbox, … |
+| P3Alert / P3AlertMetrics / P3Zone / P3Incident | P2/P3 lists | none | dedup_key, version, created_at, … |
+| P3Threat | GET /threats/{id} | none | id, run_id, exposed_population |
+| P2Projection | GET /simulations/{id}/projections | none | weather_inputs, fuel_assumptions, … |
+| LaunchWindowsResponse | POST /feasibility/launch-windows | none | model_version, weather_source, disclaimer |
+| DroneSortiePlan | POST /coverage/sorties | none | geometries, quality_flags |
+| DronePreliminaryComparison | POST /feasibility/preliminary | none | results |
+| M22IncidentHospitals / M22Assessment | M22 | none | scenario ids, config |
+
+The website does not need any of the untyped fields. Problems found by reading the cockpit:
+- The threats table said "Zones indisponibles (P2/P3 et API drone hors ligne)" for every real incident while both APIs were online. Its rows come only from the browser's demo estimate. **Fixed.**
+
+### §6 Integration states
+| Card | Loading | Error / offline | Empty | Stale / refresh |
+|---|---|---|---|---|
+| Incident panel | "Lecture des zones…" | offline texts | demo-only note | P2/P3 poll 30 s |
+| P3 alerts (Intel) | "Chargement des alertes P3…" | "P2/P3 hors ligne : alertes indisponibles" | "Aucune alerte P3" | keeps last list, "ne répond plus", "lu à HH:MM" |
+| Drone mission sidebar | "Calcul en cours…" | "API drone hors ligne : pas de décision P4" | no plan, no footprint | re-plan on every M11 revision |
+| Depot window (M8, P7) | busy buttons | error message shown | UNKNOWN with reasons | recomputed on demand |
+| M11 scenario window | busy buttons | error messages | empty revision list | revision list re-read |
+| M22 card | "Lecture M22…" | "API drone hors ligne : M22 indisponible" | "M22 ne connaît pas X : …" | freshness per hospital |
+| P2 forecast (incident panel) | "lecture…" | "P2/P3 hors ligne" or the HTTP error | "aucune projection P2 pour cet incident" | re-read per incident |
+
+Mock data that remains is labelled (place cards: "données de démonstration"; browser model and wind arrows: demonstration incident only).
+
+### §7 Map layers
+All layers are WGS84 GeoJSON, converted once from [lon, lat] to [lat, lon] (`geoJsonPolygons`, `geometryRingsLatLon`), and each one follows its "Couches" toggle.
+
+| Layer | Source | Label |
+|---|---|---|
+| Incident footprints | P2/P3 (ThermoSense) | estimated, not verified perimeter |
+| Thermal detections | M0 via drone API | observed |
+| Protected zones | P2/P3, else M0 copy | source named |
+| Predicted perimeters (P2) **new** | P2 projections | SIMULATED, dotted |
+| Browser forecast ellipses | browser model | demonstration only |
+| Wind arrows **fixed** | browser value | demonstration only (was drawn for every incident) |
+| Depots | drone API | launch state UNKNOWN said |
+| Survey lanes, coverage, drone position | drone API plan / telemetry | simulated |
+| Reachability | M8 | "pas une limite de vol sûre"; UNKNOWN not drawn |
+| Events (EONET) | M0 | observed |
+| Hospitals, staging, roads, closures, road exposure, routes | not drawn | M22 has only its synthetic world; OSRM blocked |
+
+### §8 Data status
+The website uses the existing metadata (provenance or data_classification, timestamps, revision_id, quality_flags, freshness, status) and adds no new fields. It distinguishes these states:
+- loaded;
+- partial (baseline quality, coverage %);
+- no data;
+- not yet processed;
+- source unavailable (P2/P3 now returns 503);
+- stale;
+- UNKNOWN (never a GO);
+- synthetic.
+
+### §9 API
+- P2/P3 weather and terrain returned 500 when Open-Meteo failed. A connection reset is an `OSError`, not a `URLError`, so it escaped the handlers.
+- **Fixed:**
+  - both clients catch `OSError` and `HTTPException`;
+  - `api.py` maps `WeatherUnavailable` and `TerrainUnavailable` to 503 `{code: SOURCE_UNAVAILABLE, source: open-meteo}`.
+- No API has authentication (a prototype limit). Pagination and sorting were not reviewed endpoint by endpoint.
+
+### §10 Tests
+- **New:** `tests/test_p2p3_source_unavailable.py` (3 tests) and `tests/test_p2p3_api_endpoints.py` (5 tests). Result: 8 passed.
+- **P2/P3 root suite:** 47 passed, 1 skipped, without the 7 ThermoSense files. Those files are blocked by a missing module and uninstalled ML libraries.
+- **Frontend:** `tsc --noEmit` and `npm run lint` exit 0.
+- **Still for the user to decide:**
+  - frontend test framework;
+  - the 2 drone guard tests;
+  - ThermoSense installs.

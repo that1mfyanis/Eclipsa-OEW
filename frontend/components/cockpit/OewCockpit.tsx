@@ -43,6 +43,8 @@ import { cn, formatDateTimeUtc, formatFlightDuration, geoJsonPolygons, pointInRi
 import {
   DroneApi,
   P4_DECISION_LABELS,
+  P4_STATUS_LABELS,
+  p4ReasonLabel,
   type BaselineDetection,
   type BaselineStatus,
   type BaselineEventPage,
@@ -365,6 +367,9 @@ export function OewCockpit() {
   // Modals & scenario diff
   const [activeModal, setActiveModal] = useState<ActiveCockpitModal>(null);
   const [scenarioResult, setScenarioResult] = useState<{ key: string; diff: DroneScenarioDiff } | null>(null);
+  const [reachability, setReachability] = useState<CockpitIncidentFootprint | null>(null);
+  // Audit 4G/7: P2's BASELINE spread projections for the selected incident (SIMULATED), keyed by incident.
+  const [p2Forecast, setP2Forecast] = useState<{ id: string; areas: CockpitIncidentFootprint[]; note: string } | null>(null);
   // Audit 4E: the plan of the last M11 revision made from the operator's wind (SYNTHETIC), per plan key.
   const [scenarioPlan, setScenarioPlan] = useState<{
     key: string;
@@ -430,6 +435,37 @@ export function OewCockpit() {
     maxGustMs: maxGustKmh == null ? null : maxGustKmh / 3.6,
   }), [planTarget, selectedDepotId, depotAvailable, batteryPct, maxGustKmh]);
   const planKey = JSON.stringify([selectedIncidentCode, planRequest]);
+
+  useEffect(() => {
+    if (!selectedIncidentCode || p3.status !== "ok") return;
+    let cancelled = false;
+    P3Api.projections(selectedIncidentCode)
+      .then((rows) => {
+        if (cancelled) return;
+        const baseline = rows.filter((r) => r.scenario === "BASELINE").sort((a, b) => b.horizon_minutes - a.horizon_minutes);
+        setP2Forecast({
+          id: selectedIncidentCode,
+          note: baseline.length ? `${baseline.length} horizon(s)` : "aucune projection P2 pour cet incident",
+          areas: baseline.map((r) => ({
+            id: `${r.incident_id}-${r.horizon_minutes}`,
+            rings: geometryRingsLatLon(r.geometry),
+            tooltip: [
+              `Prévision P2 • +${r.horizon_minutes} min (scénario ${r.scenario})`,
+              `${r.provenance} : périmètre modélisé, pas observé`,
+              `Calculée pour ${formatDateTimeUtc(r.timestamp)} • exécution ${r.run_id.slice(0, 8)}`,
+            ],
+          })),
+        });
+      })
+      .catch((error: unknown) => {
+        if (!cancelled)
+          setP2Forecast({ id: selectedIncidentCode, areas: [], note: error instanceof Error ? error.message : "P2 indisponible" });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedIncidentCode, p3.status]);
+  const p2ForecastAreas = p2Forecast?.id === selectedIncidentCode ? p2Forecast.areas : [];
   const launchWindows = windowResult?.key === planKey ? windowResult.windows : null;
   const scenarioDiff = scenarioResult?.key === planKey ? scenarioResult.diff : null;
   const activeScenario = scenarioPlan?.key === planKey ? scenarioPlan : null;
@@ -1319,6 +1355,8 @@ export function OewCockpit() {
               zoneThreats={browserZoneThreats}
               zoneP3Status={zoneP3Status}
               incidentFootprints={incidentFootprints.filter(item => item.id !== selectedIncidentCode)}
+              reachabilityArea={reachability}
+              forecastAreas={p2ForecastAreas}
               hoveredZoneId={hoveredZoneId}
               onHoverZone={setHoveredZoneId}
               depots={depots}
@@ -1554,8 +1592,8 @@ export function OewCockpit() {
                   <Thermometer className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">
-                  <div className="truncate text-[10px] font-light text-white">
-                    Température
+                  <div className="truncate text-[10px] font-light text-white" title="Hypothèse du modèle navigateur : la base M0 ne fournit pas de température">
+                    Temp. (hypothèse)
                   </div>
                   <div className="font-mono text-[14px] font-semibold leading-tight text-[#FB923C]">
                     {temperatureC}°C
@@ -1568,8 +1606,8 @@ export function OewCockpit() {
                   <Droplets className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">
-                  <div className="truncate text-[10px] font-light text-white">
-                    Humidité
+                  <div className="truncate text-[10px] font-light text-white" title="Hypothèse du modèle navigateur : la base M0 ne fournit pas d'humidité">
+                    Humidité (hyp.)
                   </div>
                   <div
                     className={cn(
@@ -1587,16 +1625,17 @@ export function OewCockpit() {
                   <Flame className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">
-                  <div className="truncate text-[10px] font-light text-white">
-                    Indice feu
+                  {/* Audit G.6: the browser "fire index" had invented weights; the M0 wind at the plan's
+                      grid point is shown instead (unknown without a plan). */}
+                  <div className="truncate text-[10px] font-light text-white" title={planWind ? `Grille ${planWind.grid_id}, ${formatDateTimeUtc(planWind.valid_at)}` : "Pas de plan P4 : vent M0 inconnu"}>
+                    Vent M0
                   </div>
                   <div className="font-mono text-[14px] font-semibold leading-tight text-[#F6D583]">
-                    {Math.round(
-                      (temperatureC * 0.8 +
-                        windSpeedKmh * 0.75 +
-                        (100 - humidityPct) * 0.45) *
-                        0.65
-                    )}
+                    {planWind
+                      ? `${Math.round(planWind.wind_speed_ms * 3.6)} km/h`
+                      : coveragePlan?.feasibility.weather?.max_wind_speed_ms != null
+                        ? `max ${Math.round(coveragePlan.feasibility.weather.max_wind_speed_ms * 3.6)} km/h`
+                        : "—"}
                   </div>
                 </div>
               </div>
@@ -1610,10 +1649,15 @@ export function OewCockpit() {
                     Rafales
                   </div>
                   <div className="font-mono text-[14px] font-semibold leading-tight text-white">
-                    {Math.round(windSpeedKmh * 1.35)}{" "}
-                    <span className="text-[10px] font-light text-white">
-                      km/h
-                    </span>
+                    {/* Audit: gusts were wind × 1.35; now the M0 gust, which the organizer grid does not give. */}
+                    {planWind?.gust_ms != null ? (
+                      <>
+                        {Math.round(planWind.gust_ms * 3.6)}{" "}
+                        <span className="text-[10px] font-light text-white">km/h</span>
+                      </>
+                    ) : (
+                      <span className="text-[11px] font-light" title="La grille M0 ne fournit pas de rafales">non fournies</span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1708,7 +1752,11 @@ export function OewCockpit() {
                       <td colSpan={3} className="py-2 font-sans font-light text-white">
                         {p3.status === "loading"
                           ? "Lecture des zones…"
-                          : "Zones indisponibles (P2/P3 et API drone hors ligne)"}
+                          : !demoSelected
+                            ? "Estimation navigateur réservée à la démonstration ; menaces P2/P3 de cet incident dans le panneau Intel"
+                            : cockpitZones.length === 0
+                              ? "Zones indisponibles (P2/P3 et API drone hors ligne)"
+                              : "Zones GF-01 / GF-02 absentes des données"}
                       </td>
                     </tr>
                   )}
@@ -1773,6 +1821,16 @@ export function OewCockpit() {
               </table>
               <p className="mt-1.5 text-[10px] font-light leading-snug text-white/80">
                 {demoSelected ? "Estimation navigateur · démonstration synthétique" : "Menaces P2/P3 disponibles dans le panneau Intel"}
+                {!demoSelected && (
+                  <span className="block">
+                    Prévision P2 (carte, pointillés) :{" "}
+                    {p3.status !== "ok"
+                      ? "P2/P3 hors ligne"
+                      : p2Forecast?.id === selectedIncidentCode
+                        ? p2Forecast.note
+                        : "lecture…"}
+                  </span>
+                )}
               </p>
 
               {/* Floating Place Information Card on Hover (row or map polygon) */}
@@ -1978,6 +2036,36 @@ export function OewCockpit() {
         planWind={planWind}
         planNote={planNote}
         launchWindows={launchWindows}
+        reachabilityShown={reachability !== null}
+        onToggleReachability={async () => {
+          if (reachability) {
+            setReachability(null);
+            return;
+          }
+          try {
+            const r = await DroneApi.reachability(selectedDepotId, { available: depotAvailable, batteryPct });
+            if (!r.geometry) {
+              // UNKNOWN (e.g. battery unknown): no envelope is drawn, and the reason is said.
+              showToast(`Zone atteignable inconnue : ${r.reason_codes.map(p4ReasonLabel).join(", ")}`);
+              return;
+            }
+            setReachability({
+              id: r.depot_id,
+              rings: geoJsonPolygons(r.geometry).map((poly) => poly[0]),
+              tooltip: [
+                `Zone atteignable modélisée • ${r.depot_id}`,
+                "Enveloppe aller-retour en ligne droite : pas une limite de vol sûre",
+                `${P4_STATUS_LABELS[r.status]} • ${r.reason_codes.map(p4ReasonLabel).join(", ")}`,
+                `Vent constant échantillonné au dépôt • ${formatDateTimeUtc(r.generated_at)}`,
+              ],
+            });
+            setLayers((prev) => ({ ...prev, depots: true }));
+          } catch (error) {
+            showToast(error instanceof Error ? error.message : "Zone atteignable indisponible");
+          }
+        }}
+        onPlanSorties={planTarget ? () => DroneApi.planSorties({ ...planTarget, depotId: selectedDepotId, available: depotAvailable, batteryPct }) : null}
+        onComparePreliminary={planTarget ?() => DroneApi.comparePreliminary({ ...planTarget, depotId: selectedDepotId, available: depotAvailable, batteryPct }) : null}
         onUpdateDepotPlan={async ({
           depotId,
           available,

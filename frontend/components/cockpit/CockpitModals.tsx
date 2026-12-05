@@ -19,6 +19,8 @@ import {
   m11EventLabel,
   DroneApi,
   type DroneScenarioRevision,
+  type DronePreliminaryComparison,
+  type DroneSortiePlan,
   type DroneCoveragePlanResult,
   type DroneDepot,
   type DroneScenarioDiff,
@@ -49,6 +51,11 @@ interface CockpitModalsProps {
   planWind: DroneWeatherSample | null;
   planNote?: string | null;
   launchWindows: LaunchWindowsResponse | null;
+  /** Audit 4C: rank every depot with the preliminary M8 check (null when there is no target). */
+  onComparePreliminary: (() => Promise<DronePreliminaryComparison>) | null;
+  onPlanSorties: (() => Promise<DroneSortiePlan>) | null;
+  reachabilityShown: boolean;
+  onToggleReachability: () => Promise<void>;
   onUpdateDepotPlan: (params: {
     depotId: string;
     available: boolean | null;
@@ -78,6 +85,10 @@ export function CockpitModals({
   planNote,
   launchWindows,
   onUpdateDepotPlan,
+  onComparePreliminary,
+  onPlanSorties,
+  reachabilityShown,
+  onToggleReachability,
   onCheckLaunchWindows,
   scenarioDiff,
   onScenarioEvent,
@@ -88,12 +99,19 @@ export function CockpitModals({
   const [scenReserve, setScenReserve] = useState(20);
   const [revisions, setRevisions] = useState<DroneScenarioRevision[] | null>(null);
   const [replay, setReplay] = useState<{ rev: string; text: string } | null>(null);
+  const [saved, setSaved] = useState<{ scenario_id: string; file: string }[] | null>(null);
+  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [prelim, setPrelim] = useState<DronePreliminaryComparison | string | null>(null);
+  const [sorties, setSorties] = useState<DroneSortiePlan | string | null>(null);
   const diffScenarioId = scenarioDiff?.scenario_id ?? null;
   const diffRevision = scenarioDiff?.after_revision_id ?? null;
   useEffect(() => {
-    if (modal !== "diff" || !diffScenarioId) return;
+    if (modal !== "diff") return;
     let cancelled = false;
-    DroneApi.listScenarioRevisions(diffScenarioId)
+    DroneApi.listSavedScenarios()
+      .then((list) => { if (!cancelled) setSaved(list); })
+      .catch(() => { if (!cancelled) setSaved(null); });
+    if (diffScenarioId) DroneApi.listScenarioRevisions(diffScenarioId)
       .then((list) => { if (!cancelled) setRevisions(list); })
       .catch(() => { if (!cancelled) setRevisions(null); });
     return () => { cancelled = true; };
@@ -440,6 +458,118 @@ export function CockpitModals({
                 </div>
               )}
 
+              <div className="astro-well space-y-1.5 rounded-xl p-3 font-mono text-[11px] text-white">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-light">Comparaison des dépôts (pré-sélection M8)</span>
+                  <button
+                    type="button"
+                    disabled={!onComparePreliminary || busy}
+                    onClick={async () => {
+                      if (!onComparePreliminary) return;
+                      setBusy(true);
+                      try {
+                        setPrelim(await onComparePreliminary());
+                      } catch (error) {
+                        setPrelim(error instanceof Error ? error.message : "Comparaison indisponible");
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                    className="astro-well astro-hover rounded px-2 py-0.5 disabled:opacity-50"
+                  >
+                    Comparer les dépôts
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={async () => {
+                      setBusy(true);
+                      try {
+                        await onToggleReachability();
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                    className="astro-well astro-hover rounded px-2 py-0.5 disabled:opacity-50"
+                  >
+                    {reachabilityShown ? "Masquer la zone atteignable" : "Zone atteignable (carte)"}
+                  </button>
+                </div>
+                <p className="text-white/70">
+                  Borne basse en ligne droite (jamais un GO final), puis le même calcul avec un vent défavorable ;
+                  valeurs simulées du dépôt sélectionné seulement.
+                </p>
+                {typeof prelim === "string" && <p>{prelim}</p>}
+                {prelim && typeof prelim !== "string" && (
+                  <ul className="space-y-1">
+                    {prelim.ranking.ranked.map((r) => {
+                      const adv = prelim.adverse?.[r.depot_id];
+                      return (
+                        <li key={r.depot_id}>
+                          {r.rank}. {r.depot_id} • {P4_DECISION_LABELS[r.decision]} • {P4_STATUS_LABELS[r.status]}
+                          {r.battery_margin_s !== null ? ` • marge ${fmtMin(r.battery_margin_s)}` : ""}
+                          {r.reason_codes.length ? ` • ${r.reason_codes.map(p4ReasonLabel).join(", ")}` : ""}
+                          {adv && (
+                            <div className="pl-3 text-white/80">
+                              Vent × {adv.adverse_parameters.wind_speed_multiplier} : {P4_DECISION_LABELS[adv.adverse.decision]}
+                              {adv.status_changed ? " (statut changé)" : " (statut inchangé)"}
+                              {adv.added_reason_codes.length ? ` • ajoute ${adv.added_reason_codes.map(p4ReasonLabel).join(", ")}` : ""}
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+
+              <div className="astro-well space-y-1.5 rounded-xl p-3 font-mono text-[11px] text-white">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-light">Plusieurs sorties (P7, simulation)</span>
+                  <button
+                    type="button"
+                    disabled={!onPlanSorties || busy}
+                    onClick={async () => {
+                      if (!onPlanSorties) return;
+                      setBusy(true);
+                      try {
+                        setSorties(await onPlanSorties());
+                      } catch (error) {
+                        setSorties(error instanceof Error ? error.message : "Plan multi-sorties indisponible");
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                    className="astro-well astro-hover rounded px-2 py-0.5 disabled:opacity-50"
+                  >
+                    Planifier les sorties
+                  </button>
+                </div>
+                {typeof sorties === "string" && <p>{sorties}</p>}
+                {sorties && typeof sorties !== "string" && (
+                  <>
+                    <p>
+                      {sorties.outcome}
+                      {sorties.stop_reason ? ` (${sorties.stop_reason})` : ""} • {sorties.sorties_flown} sortie(s) simulée(s) • couverture{" "}
+                      {(sorties.coverage_fraction * 100).toFixed(0)} % de {(sorties.target_area_m2 / 1e6).toFixed(2)} km²
+                    </p>
+                    <ul className="space-y-0.5">
+                      {sorties.sorties.map((s) => (
+                        <li key={s.sortie}>
+                          {s.sortie}. {s.launch_at.slice(11, 16)} UTC • {s.status} • {s.flown ? "simulée" : "non simulée"}
+                          {s.battery_pct_at_launch !== null ? ` • batterie ${s.battery_pct_at_launch} %` : " • batterie inconnue"}
+                          {s.reason_codes.length ? ` • ${s.reason_codes.map(p4ReasonLabel).join(", ")}` : ""}
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="text-white/70">
+                      Rotation {sorties.assumptions.turnaround_min} min, batterie {sorties.assumptions.turnaround_battery_pct} % au
+                      relancement : hypothèses {sorties.assumptions.classification}. {sorties.disclaimer}
+                    </p>
+                  </>
+                )}
+              </div>
+
               <div className="flex flex-wrap justify-between gap-2 pt-2">
                 <button
                   type="button"
@@ -510,6 +640,54 @@ export function CockpitModals({
                   }
                 }}
               />
+              <div className="astro-well space-y-1 rounded-lg p-2 text-xs text-white">
+                <p className="font-medium">Scénarios enregistrés (drone API)</p>
+                {diffScenarioId && (
+                  <button
+                    type="button"
+                    className="astro-well astro-hover rounded px-2 py-0.5"
+                    onClick={async () => {
+                      try {
+                        const res = await DroneApi.saveScenario(diffScenarioId);
+                        setSavedMsg(`Enregistré : ${res.file ?? res.scenario_id} • ${res.revisions} révisions, ${res.events} événements`);
+                        setSaved(await DroneApi.listSavedScenarios());
+                      } catch (error) {
+                        setSavedMsg(error instanceof Error ? error.message : "Enregistrement impossible");
+                      }
+                    }}
+                  >
+                    Enregistrer ce scénario
+                  </button>
+                )}
+                {saved === null ? (
+                  <p className="text-white/70">Liste indisponible</p>
+                ) : saved.length === 0 ? (
+                  <p className="text-white/70">Aucun scénario enregistré</p>
+                ) : (
+                  <ul className="space-y-0.5 font-mono text-[11px]">
+                    {saved.map((s) => (
+                      <li key={s.scenario_id} className="flex items-center gap-2">
+                        <span>{s.file}</span>
+                        <button
+                          type="button"
+                          className="astro-well astro-hover rounded px-1.5"
+                          onClick={async () => {
+                            try {
+                              const v = await DroneApi.loadSavedScenario(s.scenario_id);
+                              setSavedMsg(`Chargé et vérifié : ${v.scenario.scenario_id} • révision ${v.current_revision.revision_id} • cibles ${v.targets.map((t) => `${t.incident_id}/${t.depot_id}`).join(", ") || "aucune"}`);
+                            } catch (error) {
+                              setSavedMsg(error instanceof Error ? error.message : "Chargement impossible");
+                            }
+                          }}
+                        >
+                          Charger
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {savedMsg && <p>{savedMsg}</p>}
+              </div>
               {diffScenarioId && revisions && revisions.length > 0 && (
                 <div className="astro-well space-y-1 rounded-lg p-2 text-xs text-white">
                   <p className="font-medium">Révisions du scénario ({revisions.length})</p>

@@ -489,7 +489,11 @@ export interface DroneGeofenceCollection {
 
 const DRONE_API_BASE = process.env.NEXT_PUBLIC_DRONE_API_URL ?? "/drone-api";
 const DRONE_WS_BASE =
-  process.env.NEXT_PUBLIC_DRONE_WS_URL ?? "ws://127.0.0.1:8001";
+  process.env.NEXT_PUBLIC_DRONE_WS_URL ??
+  // Audit §6: no fixed machine address; the drone API is assumed on port 8001 of the page's host.
+  (typeof window === "undefined"
+    ? "ws://127.0.0.1:8001"
+    : `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.hostname}:8001`);
 
 async function droneFetch<T>(
   path: string,
@@ -613,6 +617,55 @@ const M11_EVENT_LABELS: Record<string, string> = {
   BATTERY_STATE_CHANGE: "État de la batterie",
   INCIDENT_FOOTPRINT_CHANGE: "Emprise de l'incident modifiée",
 };
+
+/** POST /api/v1/feasibility/preliminary with `adverse` (M8): straight-line screening of every depot. */
+/** POST /api/v1/coverage/sorties (field names as the backend sends them). */
+export interface DroneSortiePlan {
+  outcome: string;
+  stop_reason: string | null;
+  sorties_flown: number;
+  sorties: {
+    sortie: number;
+    launch_at: string;
+    status: string;
+    decision: string;
+    partial: boolean;
+    battery_pct_at_launch: number | null;
+    duration_s: number | null;
+    added_covered_area_m2: number | null;
+    reason_codes: string[];
+    flown: boolean;
+  }[];
+  target_area_m2: number;
+  covered_area_m2: number;
+  coverage_fraction: number;
+  total_elapsed_s: number;
+  assumptions: { turnaround_min: number; turnaround_battery_pct: number; weather_policy: string; classification: string };
+  disclaimer: string;
+}
+
+export interface DronePreliminaryComparison {
+  ranking: {
+    ranking_method: string[];
+    ranked: {
+      rank: number;
+      depot_id: string;
+      status: DroneFeasibilityStatus;
+      decision: DroneDecision;
+      reason_codes: string[];
+      battery_margin_s: number | null;
+      end_battery_pct: number | null;
+    }[];
+  };
+  adverse: Record<string, {
+    adverse_parameters: { wind_speed_multiplier: number; label: string };
+    adverse: { status: DroneFeasibilityStatus; decision: DroneDecision };
+    status_changed: boolean;
+    margin_delta_s: number | null;
+    added_reason_codes: string[];
+  }> | null;
+  disclaimer: string;
+}
 
 /** GET /api/v1/scenarios/{id}/revisions (M11), the fields the cockpit lists. */
 export interface DroneScenarioRevision {
@@ -880,6 +933,77 @@ export const DroneApi = {
   /** Audit 4E: every revision of an M11 scenario, oldest first. */
   async listScenarioRevisions(scenarioId: string) {
     return droneFetch<DroneScenarioRevision[]>(`/api/v1/scenarios/${encodeURIComponent(scenarioId)}/revisions`);
+  },
+
+  /** Audit 4C: the modelled out-and-back envelope of one depot (not a safe flight boundary). */
+  async reachability(depotId: string, o: DroneLaunchOverrides) {
+    const ov = overridesBody(o);
+    return droneFetch<{
+      depot_id: string;
+      geometry: { type: string; coordinates: unknown } | null;
+      status: DroneFeasibilityStatus;
+      reason_codes: string[];
+      limitations: string[];
+      label: string;
+      generated_at: string;
+    }>(`/api/v1/depots/${encodeURIComponent(depotId)}/reachability`, {
+      method: "POST",
+      body: JSON.stringify(ov ? { overrides: ov } : {}),
+    });
+  },
+
+  /** Audit 4C: preliminary screening of every depot, ranked, with the default adverse wind (× 1.5). */
+  async comparePreliminary(
+    params: { incidentId?: string; incidentGeometry?: { type: string; coordinates: unknown }; depotId: string } & DroneLaunchOverrides
+  ) {
+    const o = overridesBody(params);
+    return droneFetch<DronePreliminaryComparison>("/api/v1/feasibility/preliminary", {
+      method: "POST",
+      body: JSON.stringify({
+        ...(params.incidentId ? { incident_id: params.incidentId } : { incident_geometry: params.incidentGeometry }),
+        // The operator's simulated values describe the selected depot only.
+        ...(o ? { overrides: { [params.depotId]: o } } : {}),
+        adverse: {},
+      }),
+    });
+  },
+
+  /** Audit 4G: multi-sortie coverage plan (POST /api/v1/coverage/sorties); simulated turnaround values. */
+  async planSorties(
+    params: { incidentId?: string; incidentGeometry?: { type: string; coordinates: unknown }; depotId: string } & DroneLaunchOverrides
+  ) {
+    const o = overridesBody(params);
+    return droneFetch<DroneSortiePlan>("/api/v1/coverage/sorties", {
+      method: "POST",
+      body: JSON.stringify({
+        ...(params.incidentId ? { incident_id: params.incidentId } : { incident_geometry: params.incidentGeometry }),
+        depot_id: params.depotId,
+        include_routes: false,
+        ...(o ? { overrides: o } : {}),
+      }),
+    });
+  },
+
+  /** Audit 4E: write the scenario's export document to the drone API's save directory (no overwrite). */
+  async saveScenario(scenarioId: string) {
+    return droneFetch<{ scenario_id: string; revisions: number; events: number; file?: string }>(
+      `/api/v1/scenarios/${encodeURIComponent(scenarioId)}/save`,
+      { method: "POST", body: JSON.stringify({ overwrite: false }) }
+    );
+  },
+
+  /** Audit 4E: scenario files in the drone API's save directory. */
+  async listSavedScenarios() {
+    return droneFetch<{ scenario_id: string; file: string; bytes: number }[]>("/api/v1/scenarios/saved");
+  },
+
+  /** Audit 4E: load a saved file; the drone API replays its events and verifies every revision hash. */
+  async loadSavedScenario(scenarioId: string) {
+    return droneFetch<{
+      scenario: { scenario_id: string };
+      targets: { incident_id: string; depot_id: string }[];
+      current_revision: { revision_id: string };
+    }>(`/api/v1/scenarios/saved/${encodeURIComponent(scenarioId)}/load`, { method: "POST" });
   },
 
   /** Audit 4E: recompute every revision from the baseline and the recorded events, and compare. */

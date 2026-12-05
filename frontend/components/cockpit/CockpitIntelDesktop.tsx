@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { MedicalResponseCard } from "./MedicalResponseCard";
 import Image from "next/image";
 import { BaselineQualityDetails } from "./BaselineQualityDetails";
 import {
@@ -142,6 +143,7 @@ export interface CockpitIntelDesktopProps {
 }
 
 export function CockpitIntelDesktop({
+  selectedIncidentCode,
   onSelectIncidentAndShowMap,
   onApplyPlacePresetToMap,
   windSpeedKmh,
@@ -245,8 +247,8 @@ export function CockpitIntelDesktop({
       slopeDeg: kalaIncident?.slopeDeg ?? kalaEco.slopeDeg,
       uphillDeg: kalaIncident?.aspectDeg ?? kalaEco.uphillDeg,
       rosMMin: kalaIncident?.spreadRateMMin ?? 2.1,
-      areaLabel: `${kalaIncident?.observedAreaHa ?? 96} ha • FRP ${kalaIncident?.frpMw ?? 112.4} MW`,
-      extraNote: `Pente ${kalaIncident?.slopeDeg ?? 11.4}° • ROS ${kalaIncident?.spreadRateMMin ?? 2.1} m/min`,
+      areaLabel: `${kalaIncident?.observedAreaHa ?? "—"} ha • FRP ${kalaIncident?.frpMw ?? "—"} MW`,
+      extraNote: `Pente ${kalaIncident?.slopeDeg ?? "—"}° • ROS ${kalaIncident?.spreadRateMMin ?? "—"} m/min`,
       weatherStationKey: "INC-DZ-2604",
       detectionIncidentId: "INC-DZ-2604",
       incidentId: kalaIncident?.id ?? "INC-DZ-2604",
@@ -430,6 +432,9 @@ export function CockpitIntelDesktop({
               </div>
             </div>
 
+            <p className="text-[11px] font-light text-[#FCD34D]">
+              Météo et végétation de ce lieu : données de démonstration du cockpit (non observées, pas dans la base M0).
+            </p>
             <div className="grid grid-cols-2 gap-2.5 font-mono tabular-nums lg:grid-cols-4">
               <div className="astro-well rounded-xl p-3">
                 <span className="flex items-center gap-1.5 text-[10px] font-light uppercase text-white">
@@ -815,6 +820,9 @@ export function CockpitIntelDesktop({
 
             {/* P3 alerts: what P3 recorded, acknowledgement, history (audit 4B) */}
             <P3AlertsCard p3={p3} onAcknowledge={onAcknowledgeAlert} />
+
+            {/* M22 medical access, advisory and simulated (audit 4F) */}
+            <MedicalResponseCard incidentId={selectedIncidentCode || null} online={droneBackendOnline} />
           </div>
         </div>
       </div>

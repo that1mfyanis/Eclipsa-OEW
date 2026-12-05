@@ -1,13 +1,10 @@
-.PHONY: dev backend drone demo frontend build lint test test-drone import-data stop
+.PHONY: dev backend drone frontend build lint test test-drone import-data stop
 
 backend:
 	.venv/bin/p2p3 serve --host 127.0.0.1 --port 8000
 
 drone:
 	cd backend && PYTHONPATH=. ../.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8001
-
-demo:
-	.venv/bin/python demo/serve_demo.py --host 127.0.0.1 --port 8765
 
 frontend:
 	cd frontend && npm run dev -- -H 127.0.0.1 -p 3000

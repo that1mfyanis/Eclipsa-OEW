@@ -127,7 +127,22 @@ export const P3Api = {
   listIncidents: () => p3Fetch<P3Incident[]>("/api/v1/incidents"),
   latestThreats: (incidentId: string) =>
     p3Fetch<P3Threat[]>(`/api/v1/threats/${encodeURIComponent(incidentId)}`),
+  /** Audit 4G/7: P2's latest spread projections for an incident (SIMULATED perimeters per scenario and horizon). */
+  projections: (incidentId: string) =>
+    p3Fetch<P2Projection[]>(`/api/v1/simulations/${encodeURIComponent(incidentId)}/projections`),
 };
+
+/** One record of GET /api/v1/simulations/{id}/projections (field names as P2 sends them). */
+export interface P2Projection {
+  id: number;
+  run_id: string;
+  incident_id: string;
+  scenario: "BASELINE" | "OPTIMISTIC" | "PESSIMISTIC" | string;
+  timestamp: string;
+  horizon_minutes: number;
+  provenance: string;
+  geometry: P3Geometry;
+}
 
 /** The outer ring of each polygon part, as [lat, lon] pairs (GeoJSON is [lon, lat]). */
 export function geometryRingsLatLon(geometry: P3Geometry): [number, number][][] {

@@ -718,3 +718,50 @@ Full write-up: `docs/audit/04-reviews.md` part B. The user left the design choic
   - Replay: its on-screen text was not seen, because the user was using the tab and the window closed. The direct API call returned `equivalent: true`.
   - The gust and reserve controls were not sent live.
 - Left: no footprint-change control (no drawing tool); no saved-scenario screen. Nothing committed.
+
+## 2026-12-05 — TODO pass: stale items, end of review E, the rest of C, review F (M22 website)
+
+- Request: "CONTINUE … (to do) do them all".
+- **Stale items checked and ticked:** 14 TODO items that reviews B–E had already fixed (mapping, launch windows, telemetry, constants, WebSocket polling, suppression per alert, the diff and wind windows, the "before" snapshot), each with a note.
+- **Cockpit honesty:**
+  - incident panel: the invented "Indice feu" formula and the wind × 1.35 gusts were replaced by the M0 wind and gust ("non fournies"); temperature and humidity are labelled as browser assumptions;
+  - Intel place cards: weather labelled as demonstration data, and the invented area/FRP fallbacks became "—";
+  - WebSocket: no fixed `127.0.0.1`.
+- **E:** saved scenarios (save, list, load with hash verification).
+- **C:** depot comparison (ranked preliminary + adverse wind) and the reachability envelope on the map (UNKNOWN said, not drawn).
+- **F:** `services/m22Api.ts` and the `MedicalResponseCard` Intel card (hospitals near the footprint, SYNTHETIC demo assessment and ranking).
+- **Docs:** `make demo` and the README `demo/` line removed; `FINAL_REPORT.md` §12 marked as history.
+- **Tests (run):** `tsc --noEmit` and lint exit 0 after each step. No backend change.
+- **Website check (run):** depot comparison on CLUSTER-0008; M22: CLUSTER-0001 → 404 shown, demo assessment MRA-0002 shown. Reachability and saved scenarios were checked through the cockpit proxy only, because the user was using the browser tab.
+- **Left:** M22 map layers and routes; footprint-change control; teammate docs; section G; sections 5–10. Nothing committed.
+
+## 2026-12-05 — §4G and §5–§11: functions outside the list, field checks, states, layers, data status, API, tests
+
+- **§4G:**
+  - ThermoSense covers M1–M3, and the site's CLUSTER polygons already come from it.
+  - Camera streaming works through the proxy; its test passes.
+  - **Added** multi-sortie planning: `DroneApi.planSorties`, a depot-window block, checked live on CLUSTER-0001.
+  - Terrain and weather snapshots stay API-only (no ceiling is specified; M0 is the approved weather).
+  - The browser spread model is already demo-only.
+  - Dashboard: decision for the user.
+  - **Added** P2 projections: `P3Api.projections`, drawn as a dotted SIMULATED map layer. CLUSTER-0008 shows 3 horizons, checked live.
+  - **Fixed** the threats table, which said "P2/P3 et API drone hors ligne" for every real incident.
+- **§4B FRP:** blocked; no aggregate is specified.
+- **§5:** script comparing the TS interfaces with 15 live endpoints. No required field is missing.
+- **§6 and §8:** states table in the docs. Remaining mock data is labelled and confined to the demo.
+- **§7:** layer table. **Fixed** the wind arrows: one browser value drawn at 8 fixed points for every incident; now demonstration incident only. The P2 layer follows the "prévisions" toggle.
+- **§9:** P2/P3 weather and terrain now return 503 `SOURCE_UNAVAILABLE` when Open-Meteo fails. Changes in `p2p3/weather.py`, `p2p3/terrain.py` (catch `OSError` and `HTTPException`) and `p2p3/api.py` (handlers).
+- **§10 new tests:** `tests/test_p2p3_source_unavailable.py` (3) and `tests/test_p2p3_api_endpoints.py` (5). Result: 8 passed.
+  - A test assumption was wrong: swapped lon/lat inside a valid range cannot be detected without an AOI. The test now checks that out-of-range coordinates are refused, as on creation.
+- **Test runs:**
+  - root P2/P3 suite without the 7 blocked ThermoSense files: 47 passed, 1 skipped (before the new files);
+  - camera signaling: passed;
+  - frontend: `tsc --noEmit` and `npm run lint` exit 0.
+  - The drone API (`backend/app`) was not changed, so its suite was not re-run.
+- **Files changed:**
+  - `frontend/services/droneApi.ts`, `frontend/services/p3Api.ts`;
+  - `frontend/components/cockpit/OewCockpit.tsx`, `CockpitModals.tsx`, `CockpitMapCanvas.tsx`;
+  - `p2p3/weather.py`, `p2p3/terrain.py`, `p2p3/api.py`;
+  - the two new test files.
+  - Docs: `TODO.md`, `docs/audit/04-reviews.md`, this log, the checkpoint.
+- **Nothing committed.**

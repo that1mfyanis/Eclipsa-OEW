@@ -155,6 +155,10 @@ export interface CockpitMapProps {
   zoneP3Status?: Record<string, string>;
   /** Audit 4B: estimated incident footprints held by P3 (P1 output), drawn in the footprint layer. */
   incidentFootprints?: CockpitIncidentFootprint[];
+  /** Audit 4C: one depot's modelled reachability envelope (M8), when the operator asks for it. */
+  reachabilityArea?: CockpitIncidentFootprint | null;
+  /** Audit 4G/7: P2 spread projections (SIMULATED), largest horizon first. */
+  forecastAreas?: CockpitIncidentFootprint[];
   flightElapsedSec?: number;
   totalFlightSec?: number;
 }
@@ -319,6 +323,8 @@ export default function CockpitMapCanvas({
   onSelectDepot,
   zoneP3Status,
   incidentFootprints,
+  reachabilityArea,
+  forecastAreas,
   flightElapsedSec,
   totalFlightSec,
 }: CockpitMapProps) {
@@ -1410,6 +1416,46 @@ export default function CockpitMapCanvas({
             ))
           )}
 
+        {reachabilityArea &&
+          reachabilityArea.rings.map((ring, idx) => (
+            <Polygon
+              key={`reach-${reachabilityArea.id}-${idx}`}
+              positions={ring}
+              pathOptions={{ color: "#22D3EE", weight: 1.5, dashArray: "3 5", fillColor: "#22D3EE", fillOpacity: 0.05 }}
+            >
+              <Tooltip sticky className="forestguard-tooltip">
+                <div className="min-w-[220px] space-y-0.5 font-mono text-[10px]">
+                  {reachabilityArea.tooltip.map((line, i) => (
+                    <div key={i} className={i === 0 ? "font-semibold text-[#F6D583]" : "text-white"}>
+                      {line}
+                    </div>
+                  ))}
+                </div>
+              </Tooltip>
+            </Polygon>
+          ))}
+
+        {/* P2 spread projections (SIMULATED): dotted outlines, never filled like an observed perimeter */}
+        {layers.forecasts && forecastAreas?.flatMap((area) =>
+          area.rings.map((ring, idx) => (
+            <Polygon
+              key={`p2f-${area.id}-${idx}`}
+              positions={ring}
+              pathOptions={{ color: "#FB923C", weight: 1.2, dashArray: "1 6", fill: false }}
+            >
+              <Tooltip sticky className="forestguard-tooltip">
+                <div className="min-w-[220px] space-y-0.5 font-mono text-[10px]">
+                  {area.tooltip.map((line, i) => (
+                    <div key={i} className={i === 0 ? "font-semibold text-[#F6D583]" : "text-white"}>
+                      {line}
+                    </div>
+                  ))}
+                </div>
+              </Tooltip>
+            </Polygon>
+          ))
+        )}
+
         {/* 4. Scanned UAV Coverage Swath Overlay */}
         {layers.coverage &&
           coveredRings.map((ring, idx) => (
@@ -1537,7 +1583,8 @@ export default function CockpitMapCanvas({
           </>
         )}
         {/* 8. Dynamic Spatial Wind Vector Field Arrows Across Map */}
-        {layers.wind &&
+        {/* Audit 7: one browser wind value at fixed points is not a wind field; demonstration incident only. */}
+        {layers.wind && showBrowserForecast &&
           WIND_FIELD_ANCHORS.map((anchor) => (
             <Marker
               key={anchor.id}

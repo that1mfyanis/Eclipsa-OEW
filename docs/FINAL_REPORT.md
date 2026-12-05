@@ -224,6 +224,8 @@ These were requested after Stage 7 was approved, to close gaps found when the co
 Both need M1–M3 inputs, which don't exist. Priority scanning works when a `priority_geometry` is supplied.
 
 ## 12. Demo viewer (2026-12-04, requested by the user)
+
+> **Status 2026-12-05:** `demo/` is no longer in the tree (removed in merge `860fa0ed`); the cockpit (`frontend/`, `/cockpit`) now shows the drone API. This section is kept as history; `make demo` and the README entry were removed.
 The user asked for an interface to see the backend work. They chose a visual demo page, kept outside the backend; this changes the original "backend only" rule for that folder only.
 
 **Files:**
