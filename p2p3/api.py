@@ -10,6 +10,11 @@ from pydantic import BaseModel, Field
 from .camera_signaling import CameraSessionManager, create_camera_router
 from .config import Settings
 from .datasets import DatasetImporter
+from .intelligence.fire_risk import create_router as create_fire_risk_router
+from .intelligence.recovery import create_router as create_recovery_router
+from .intelligence.rescue_priority import create_router as create_rescue_priority_router
+from .intelligence.smoke import create_router as create_smoke_router
+from .intelligence.temporal_intelligence import create_router as create_temporal_router
 from .schemas import (
     AcknowledgeRequest,
     IncidentCreate,
@@ -44,12 +49,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             {"name": "protected-zones"}, {"name": "threats"}, {"name": "alerts"},
             {"name": "configuration"}, {"name": "testing"},
             {"name": "camera-streaming"},
+            {"name": "temporal-intelligence"},
+            {"name": "fire-risk-intelligence"},
+            {"name": "smoke-sense-intelligence"},
+            {"name": "recovery-intelligence"},
+            {"name": "rescue-priority-intelligence"},
         ],
     )
     app.state.service = service
     camera_sessions = CameraSessionManager()
     app.state.camera_sessions = camera_sessions
     app.include_router(create_camera_router(camera_sessions))
+    app.include_router(create_temporal_router(service))
+    app.include_router(create_fire_risk_router(service))
+    app.include_router(create_smoke_router(service))
+    app.include_router(create_recovery_router(service))
+    app.include_router(create_rescue_priority_router(service))
 
     @app.exception_handler(KeyError)
     async def key_error_handler(_, exc: KeyError):

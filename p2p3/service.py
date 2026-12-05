@@ -9,6 +9,13 @@ from shapely.geometry import mapping
 from .alerts import AlertEngine
 from .config import Settings
 from .database import Database
+from .intelligence.artifacts import ArtifactStore
+from .intelligence.data import DatasetRepository
+from .intelligence.fire_risk import FireRiskService, PreparedScenarioService
+from .intelligence.recovery.service import RecoveryService
+from .intelligence.rescue_priority.service import RescuePriorityService
+from .intelligence.smoke.service import SmokeService
+from .intelligence.temporal_intelligence import TemporalTracker
 from .landcover import ConstantFuelProvider, WorldCoverProvider
 from .propagation import PropagationEngine
 from .schemas import (
@@ -41,6 +48,18 @@ class P2P3Service:
         self.zones = ProtectedZoneService(self.database)
         self.threats = ThreatAssessmentService(self.database)
         self.alerts = AlertEngine(self.database, settings.alerts, settings.weights)
+        self.datasets = DatasetRepository(
+            detections_path=settings.detections_path,
+            weather_path=settings.weather_dataset_path,
+            depots_path=settings.depots_path,
+        )
+        self.artifacts = ArtifactStore(self.database)
+        self.temporal = TemporalTracker(self)
+        self.fire_risk = FireRiskService(self)
+        self.risk_scenarios = PreparedScenarioService(self)
+        self.smoke = SmokeService(self)
+        self.recovery = RecoveryService(self)
+        self.rescue_priority = RescuePriorityService(self)
 
     def create_incident(self, value: IncidentCreate) -> dict[str, Any]:
         geometry = geometry_from_geojson(value.observed_geometry, allowed={"Polygon", "MultiPolygon"})

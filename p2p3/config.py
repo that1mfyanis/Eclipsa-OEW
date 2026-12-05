@@ -72,6 +72,9 @@ class Settings:
     overpass_url: str = "https://overpass-api.de/api/interpreter"
     worldcover_enabled: bool = False
     worldcover_cache_dir: Path = Path("var/worldcover")
+    detections_path: Path = Path("data/clean/detections.csv")
+    weather_dataset_path: Path = Path("data/clean/weather.csv")
+    depots_path: Path = Path("data/clean/depots.json")
     alerts: AlertThresholds = field(default_factory=AlertThresholds)
     weights: ScoreWeights = field(default_factory=ScoreWeights)
     spread: SpreadSettings = field(default_factory=SpreadSettings)
@@ -94,6 +97,9 @@ class Settings:
             overpass_url=_env("OVERPASS_URL", "https://overpass-api.de/api/interpreter"),
             worldcover_enabled=_env("WORLDCOVER_ENABLED", "false").lower() in {"1", "true", "yes"},
             worldcover_cache_dir=Path(_env("WORLDCOVER_CACHE_DIR", "var/worldcover")),
+            detections_path=Path(_env("DETECTIONS_PATH", "data/clean/detections.csv")),
+            weather_dataset_path=Path(_env("WEATHER_DATASET_PATH", "data/clean/weather.csv")),
+            depots_path=Path(_env("DEPOTS_PATH", "data/clean/depots.json")),
             alerts=alerts,
             spread=spread,
         )
@@ -102,6 +108,9 @@ class Settings:
         value = asdict(self)
         value["database_path"] = str(self.database_path)
         value["worldcover_cache_dir"] = str(self.worldcover_cache_dir)
+        value["detections_path"] = str(self.detections_path)
+        value["weather_dataset_path"] = str(self.weather_dataset_path)
+        value["depots_path"] = str(self.depots_path)
         return value
 
     def update_runtime(self, patch: dict[str, Any]) -> None:

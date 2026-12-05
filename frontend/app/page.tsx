@@ -76,10 +76,17 @@ export default function LandingPage() {
             Satellite wildfire radar and simulated drone reconnaissance for{" "}
             <span className="font-semibold text-[#7DD3FC]">Algeria</span>
           </p>
-          <div className="mt-9">
+          <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
             <Link href="/cockpit" className={heroActionClass}>
               <span>Entrer au cockpit</span>
               <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </Link>
+            <Link
+              href="/intelligence"
+              className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur transition hover:border-[#38BDF8]/60 hover:bg-[#38BDF8]/15"
+            >
+              <span>Lifecycle Intelligence</span>
+              <ArrowUpRight className="h-4 w-4 text-[#7DD3FC]" />
             </Link>
           </div>
         </div>
