@@ -85,11 +85,89 @@ const DEFAULT_OBSERVED_GEOJSON = {
   coordinates: [DEFAULT_OBSERVED_PERIMETER.map(([lat, lon]) => [lon, lat])],
 };
 
-const FIRE_CENTROID: LatLon = [36.713, 4.153];
+interface CockpitIncidentOption {
+  id: string;
+  label: string;
+  sourceKind: "firms" | "synthetic" | "preset";
+  geometry?: { type: string; coordinates: unknown } | null;
+}
 
-function buildFallbackLawnmower(center: LatLon): DroneRouteSegment[] {
+const PRESET_INCIDENT_OPTIONS: CockpitIncidentOption[] = [
+  {
+    id: "KAB-0412",
+    label: "Incident KAB-0412",
+    sourceKind: "preset",
+    geometry: DEFAULT_OBSERVED_GEOJSON,
+  },
+  {
+    id: "INC-SYN-001",
+    label: "Incident INC-SYN-001",
+    sourceKind: "synthetic",
+  },
+  {
+    id: "INC-DZ-2601",
+    label: "Incident INC-DZ-2601",
+    sourceKind: "preset",
+    geometry: DEFAULT_OBSERVED_GEOJSON,
+  },
+];
+
+function extractOuterRingLatLon(
+  geometry: { type: string; coordinates: unknown } | null | undefined
+): LatLon[] | null {
+  if (!geometry || !Array.isArray(geometry.coordinates)) return null;
+  let ring: unknown[] | null = null;
+  if (geometry.type === "Polygon") {
+    const poly = geometry.coordinates as unknown[][];
+    ring = Array.isArray(poly[0]) ? poly[0] : null;
+  } else if (geometry.type === "MultiPolygon") {
+    const multi = geometry.coordinates as unknown[][][];
+    let bestLen = 0;
+    for (const poly of multi) {
+      if (Array.isArray(poly) && Array.isArray(poly[0]) && poly[0].length > bestLen) {
+        bestLen = poly[0].length;
+        ring = poly[0];
+      }
+    }
+  }
+  if (!ring || ring.length < 3) return null;
+  const pts: LatLon[] = [];
+  for (const coord of ring) {
+    if (
+      Array.isArray(coord) &&
+      coord.length >= 2 &&
+      typeof coord[0] === "number" &&
+      typeof coord[1] === "number" &&
+      Number.isFinite(coord[0]) &&
+      Number.isFinite(coord[1])
+    ) {
+      pts.push([coord[1], coord[0]]);
+    }
+  }
+  return pts.length >= 3 ? pts : null;
+}
+
+function computeCentroidLatLon(ring: LatLon[]): LatLon {
+  if (ring.length === 0) return [36.713, 4.153];
+  const open =
+    ring.length > 1 &&
+    ring[0][0] === ring[ring.length - 1][0] &&
+    ring[0][1] === ring[ring.length - 1][1]
+      ? ring.slice(0, -1)
+      : ring;
+  const sum = open.reduce(
+    (acc, [lat, lon]) => [acc[0] + lat, acc[1] + lon] as LatLon,
+    [0, 0] as LatLon
+  );
+  return [sum[0] / open.length, sum[1] / open.length];
+}
+
+function buildFallbackLawnmower(
+  center: LatLon,
+  depotLonLat: [number, number] = [4.0459, 36.7118]
+): DroneRouteSegment[] {
   const segs: DroneRouteSegment[] = [];
-  const depot: [number, number] = [4.0459, 36.7118];
+  const depot = depotLonLat;
   const minLon = center[1] - 0.018;
   const maxLon = center[1] + 0.018;
   const minLat = center[0] - 0.011;
@@ -287,6 +365,9 @@ export function OewCockpit() {
   // Backend-connected state
   const [droneBackendOnline, setDroneBackendOnline] = useState(false);
   const [depots, setDepots] = useState<DroneDepot[]>(DEFAULT_DEPOTS);
+  const [incidentOptions, setIncidentOptions] = useState<
+    CockpitIncidentOption[]
+  >(PRESET_INCIDENT_OPTIONS);
   const [selectedIncidentCode, setSelectedIncidentCode] =
     useState("KAB-0412");
   const [selectedDepotId, setSelectedDepotId] = useState("DEPOT-TIZI");
@@ -498,6 +579,131 @@ export function OewCockpit() {
     setTimeout(() => setStatusToast(null), 4200);
   }, []);
 
+  const activeIncidentOption = useMemo(
+    () =>
+      incidentOptions.find((item) => item.id === selectedIncidentCode) ??
+      PRESET_INCIDENT_OPTIONS[0],
+    [incidentOptions, selectedIncidentCode]
+  );
+
+  const activeObservedGeoJson = useMemo(
+    () => activeIncidentOption.geometry ?? DEFAULT_OBSERVED_GEOJSON,
+    [activeIncidentOption]
+  );
+
+  const activeObservedPerimeter = useMemo(
+    () =>
+      extractOuterRingLatLon(activeIncidentOption.geometry) ??
+      DEFAULT_OBSERVED_PERIMETER,
+    [activeIncidentOption]
+  );
+
+  const activeFireCentroid = useMemo(
+    () => computeCentroidLatLon(activeObservedPerimeter),
+    [activeObservedPerimeter]
+  );
+
+  const nearestDepotId = useMemo(() => {
+    if (depots.length === 0) return "DEPOT-TIZI";
+    let bestId = depots[0].depot_id;
+    let bestDist = Number.POSITIVE_INFINITY;
+    for (const d of depots) {
+      const dist = haversineKm(
+        d.lat,
+        d.lon,
+        activeFireCentroid[0],
+        activeFireCentroid[1]
+      );
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestId = d.depot_id;
+      }
+    }
+    return bestId;
+  }, [depots, activeFireCentroid]);
+
+  useEffect(() => {
+    if (selectedIncidentCode === "KAB-0412") {
+      return;
+    }
+    let cancelled = false;
+    const lats = activeObservedPerimeter.map(([lat]) => lat);
+    const lons = activeObservedPerimeter.map(([, lon]) => lon);
+    const pad = 0.03;
+    const bbox = [
+      (Math.min(...lons) - pad).toFixed(4),
+      (Math.min(...lats) - pad).toFixed(4),
+      (Math.max(...lons) + pad).toFixed(4),
+      (Math.max(...lats) + pad).toFixed(4),
+    ].join(",");
+
+    const fallbackSpots = (): CockpitHotspot[] => {
+      const pts: CockpitHotspot[] = [
+        {
+          id: `${selectedIncidentCode}-H1`,
+          lat: activeFireCentroid[0],
+          lon: activeFireCentroid[1],
+          frpMw: 86.4,
+          time: "14:25 UTC",
+        },
+      ];
+      const step = Math.max(1, Math.floor(activeObservedPerimeter.length / 4));
+      for (let i = 0; i < activeObservedPerimeter.length && pts.length < 5; i += step) {
+        const [vLat, vLon] = activeObservedPerimeter[i];
+        pts.push({
+          id: `${selectedIncidentCode}-H${pts.length + 1}`,
+          lat: (vLat + activeFireCentroid[0]) / 2,
+          lon: (vLon + activeFireCentroid[1]) / 2,
+          frpMw: Math.round((58 + pts.length * 9.5) * 10) / 10,
+          time: "14:30 UTC",
+        });
+      }
+      return pts;
+    };
+
+    fetch(`/backend/api/v1/detections?bbox=${encodeURIComponent(bbox)}&limit=80`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rows: Array<{
+        id?: string;
+        lat?: number;
+        lon?: number;
+        frp_mw?: number | null;
+        acquired_at?: string;
+      }>) => {
+        if (cancelled) return;
+        if (Array.isArray(rows) && rows.length > 0) {
+          setHotspots(
+            rows
+              .filter(
+                (row) =>
+                  typeof row.lat === "number" && typeof row.lon === "number"
+              )
+              .map((row, idx) => ({
+                id: row.id ?? `${selectedIncidentCode}-${idx + 1}`,
+                lat: row.lat as number,
+                lon: row.lon as number,
+                frpMw:
+                  typeof row.frp_mw === "number" && Number.isFinite(row.frp_mw)
+                    ? Math.round(row.frp_mw * 10) / 10
+                    : 48.0,
+                time: row.acquired_at
+                  ? `${row.acquired_at.slice(11, 16)} UTC`
+                  : "14:30 UTC",
+              }))
+          );
+        } else {
+          setHotspots(fallbackSpots());
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setHotspots(fallbackSpots());
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedIncidentCode, activeObservedPerimeter, activeFireCentroid]);
+
   // Load real depots & initial coverage plan from OEW Drone Ops backend (:8001)
   const runCoveragePlan = useCallback(
     async (opts?: {
@@ -513,9 +719,9 @@ export function OewCockpit() {
 
       try {
         const plan = await DroneApi.planCoverage({
-          ...(selectedIncidentCode === "INC-SYN-001"
-            ? { incidentId: "INC-SYN-001" }
-            : { incidentGeometry: DEFAULT_OBSERVED_GEOJSON }),
+          ...(activeIncidentOption.sourceKind === "synthetic"
+            ? { incidentId: activeIncidentOption.id }
+            : { incidentGeometry: activeObservedGeoJson }),
           depotId: targetDepot,
           available: targetAvail,
           batteryPct: targetBatt,
@@ -527,22 +733,76 @@ export function OewCockpit() {
         // Keep clean fallback if offline
       }
     },
-    [selectedDepotId, depotAvailable, batteryPct, maxGustKmh, selectedIncidentCode]
+    [
+      selectedDepotId,
+      depotAvailable,
+      batteryPct,
+      maxGustKmh,
+      activeIncidentOption,
+      activeObservedGeoJson,
+    ]
   );
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const [, fetchedDepots] = await Promise.all([
+        const [, fetchedDepots, syntheticList, firmsList] = await Promise.all([
           DroneApi.health(),
           DroneApi.listDepots(),
+          DroneApi.listSyntheticIncidents().catch(() => []),
+          fetch("/backend/api/v1/incidents")
+            .then((r) => (r.ok ? r.json() : []))
+            .catch(() => []),
         ]);
         if (cancelled) return;
         setDroneBackendOnline(true);
         if (fetchedDepots.length > 0) setDepots(fetchedDepots);
+
+        const merged: CockpitIncidentOption[] = [];
+        const seen = new Set<string>();
+
+        if (Array.isArray(firmsList)) {
+          for (const item of firmsList as Array<{
+            id?: string;
+            current_state?: string;
+            observed_geometry?: { type: string; coordinates: unknown };
+          }>) {
+            if (!item?.id || seen.has(item.id)) continue;
+            seen.add(item.id);
+            merged.push({
+              id: item.id,
+              label: `FIRMS ${item.id}${item.current_state ? ` (${item.current_state})` : ""}`,
+              sourceKind: "firms",
+              geometry: item.observed_geometry ?? null,
+            });
+          }
+        }
+
+        if (Array.isArray(syntheticList)) {
+          for (const item of syntheticList) {
+            if (!item?.incident_id || seen.has(item.incident_id)) continue;
+            seen.add(item.incident_id);
+            merged.push({
+              id: item.incident_id,
+              label: `Incident ${item.incident_id}`,
+              sourceKind: "synthetic",
+              geometry: item.geometry ?? null,
+            });
+          }
+        }
+
+        for (const preset of PRESET_INCIDENT_OPTIONS) {
+          if (!seen.has(preset.id)) {
+            seen.add(preset.id);
+            merged.push(preset);
+          }
+        }
+
+        if (merged.length > 0) setIncidentOptions(merged);
+
         await runCoveragePlan({
-          depotId: "DEPOT-TIZI",
+          depotId: nearestDepotId,
           avail: true,
           batt: 100,
         });
@@ -553,7 +813,7 @@ export function OewCockpit() {
     return () => {
       cancelled = true;
     };
-  }, [runCoveragePlan]);
+  }, [runCoveragePlan, nearestDepotId]);
 
   // Connect WebSocket when a live mission exists
   useEffect(() => {
@@ -628,8 +888,13 @@ export function OewCockpit() {
     if (coveragePlan?.route.segments && coveragePlan.route.segments.length > 0) {
       return coveragePlan.route.segments;
     }
-    return buildFallbackLawnmower(DEFAULT_CENTER);
-  }, [coveragePlan]);
+    const activeDepot =
+      depots.find((d) => d.depot_id === selectedDepotId) ?? depots[0];
+    const depotLonLat: [number, number] = activeDepot
+      ? [activeDepot.lon, activeDepot.lat]
+      : [4.0459, 36.7118];
+    return buildFallbackLawnmower(activeFireCentroid, depotLonLat);
+  }, [coveragePlan, depots, selectedDepotId, activeFireCentroid]);
 
   const totalFlightSec = useMemo(() => {
     const backendTotal = coveragePlan?.feasibility.durations?.total_s;
@@ -735,42 +1000,42 @@ export function OewCockpit() {
   const forecast1h = useMemo(
     () =>
       buildPhysicalSpreadContour(
-        DEFAULT_OBSERVED_PERIMETER,
-        FIRE_CENTROID,
+        activeObservedPerimeter,
+        activeFireCentroid,
         1,
         envConditions
       ),
-    [envConditions]
+    [activeObservedPerimeter, activeFireCentroid, envConditions]
   );
   const forecast3h = useMemo(
     () =>
       buildPhysicalSpreadContour(
-        DEFAULT_OBSERVED_PERIMETER,
-        FIRE_CENTROID,
+        activeObservedPerimeter,
+        activeFireCentroid,
         3,
         envConditions
       ),
-    [envConditions]
+    [activeObservedPerimeter, activeFireCentroid, envConditions]
   );
   const forecast6h = useMemo(
     () =>
       buildPhysicalSpreadContour(
-        DEFAULT_OBSERVED_PERIMETER,
-        FIRE_CENTROID,
+        activeObservedPerimeter,
+        activeFireCentroid,
         6,
         envConditions
       ),
-    [envConditions]
+    [activeObservedPerimeter, activeFireCentroid, envConditions]
   );
 
   const spreadAreasHa = useMemo(
     () => ({
-      obs: computePolygonAreaHa(DEFAULT_OBSERVED_PERIMETER),
+      obs: computePolygonAreaHa(activeObservedPerimeter),
       h1: computePolygonAreaHa(forecast1h),
       h3: computePolygonAreaHa(forecast3h),
       h6: computePolygonAreaHa(forecast6h),
     }),
-    [forecast1h, forecast3h, forecast6h]
+    [activeObservedPerimeter, forecast1h, forecast3h, forecast6h]
   );
 
   const downwindRosMMin = useMemo(
@@ -781,23 +1046,23 @@ export function OewCockpit() {
   const gf02Threat = useMemo(
     () =>
       estimateZoneThreat(
-        DEFAULT_OBSERVED_PERIMETER,
-        FIRE_CENTROID,
+        activeObservedPerimeter,
+        activeFireCentroid,
         DEFAULT_ZONES[1].polygon,
         envConditions
       ),
-    [envConditions]
+    [activeObservedPerimeter, activeFireCentroid, envConditions]
   );
 
   const gf01Threat = useMemo(
     () =>
       estimateZoneThreat(
-        DEFAULT_OBSERVED_PERIMETER,
-        FIRE_CENTROID,
+        activeObservedPerimeter,
+        activeFireCentroid,
         DEFAULT_ZONES[0].polygon,
         envConditions
       ),
-    [envConditions]
+    [activeObservedPerimeter, activeFireCentroid, envConditions]
   );
 
   // Automatic danger notifications + per-place signal history
@@ -1010,9 +1275,9 @@ export function OewCockpit() {
     try {
       if (!missionId && nextPlay) {
         const created = await DroneApi.createMission({
-          ...(selectedIncidentCode === "INC-SYN-001"
-            ? { incidentId: "INC-SYN-001" }
-            : { incidentGeometry: DEFAULT_OBSERVED_GEOJSON }),
+          ...(activeIncidentOption.sourceKind === "synthetic"
+            ? { incidentId: activeIncidentOption.id }
+            : { incidentGeometry: activeObservedGeoJson }),
           depotId: selectedDepotId,
           available: depotAvailable,
           batteryPct,
@@ -1225,7 +1490,7 @@ export function OewCockpit() {
               }
               droneBackendOnline={droneBackendOnline}
               center={DEFAULT_CENTER}
-              observedPerimeter={DEFAULT_OBSERVED_PERIMETER}
+              observedPerimeter={activeObservedPerimeter}
               forecast1h={forecast1h}
               forecast3h={forecast3h}
               forecast6h={forecast6h}
@@ -1413,18 +1678,50 @@ export function OewCockpit() {
                   <select
                     aria-label="Active incident"
                     value={selectedIncidentCode}
-                    onChange={(e) => setSelectedIncidentCode(e.target.value)}
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      setSelectedIncidentCode(nextId);
+                      setMissionId(null);
+                      setTelemetry(null);
+                      setIsPlaying(false);
+                      if (nextId === "KAB-0412") {
+                        setHotspots(DEFAULT_HOTSPOTS);
+                      }
+                      const nextOpt = incidentOptions.find(
+                        (item) => item.id === nextId
+                      );
+                      const nextRing =
+                        extractOuterRingLatLon(nextOpt?.geometry) ??
+                        DEFAULT_OBSERVED_PERIMETER;
+                      const nextCentroid = computeCentroidLatLon(nextRing);
+                      let bestId = depots[0]?.depot_id ?? "DEPOT-TIZI";
+                      let bestDist = Number.POSITIVE_INFINITY;
+                      for (const d of depots) {
+                        const dist = haversineKm(
+                          d.lat,
+                          d.lon,
+                          nextCentroid[0],
+                          nextCentroid[1]
+                        );
+                        if (dist < bestDist) {
+                          bestDist = dist;
+                          bestId = d.depot_id;
+                        }
+                      }
+                      setSelectedDepotId(bestId);
+                      setMapFocusRequest({
+                        zoneId: nextId,
+                        position: nextCentroid,
+                        requestId: Date.now(),
+                      });
+                    }}
                     className="min-w-0 truncate bg-transparent font-display text-[17px] font-semibold text-white focus:outline-none cursor-pointer"
                   >
-                    <option value="KAB-0412" className="bg-[#080D1B]">
-                      Incident KAB-0412
-                    </option>
-                    <option value="INC-SYN-001" className="bg-[#080D1B]">
-                      Incident INC-SYN-001
-                    </option>
-                    <option value="INC-DZ-2601" className="bg-[#080D1B]">
-                      Incident INC-DZ-2601
-                    </option>
+                    {incidentOptions.map((opt) => (
+                      <option key={opt.id} value={opt.id} className="bg-[#080D1B]">
+                        {opt.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
 

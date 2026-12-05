@@ -1,7 +1,11 @@
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import Path
 from typing import Any
+
+import pyarrow.compute as pc
+import pyarrow.parquet as pq
 
 from fastapi import Body, FastAPI, HTTPException, Query
 from fastapi.responses import JSONResponse
@@ -70,6 +74,35 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/v1/incidents", tags=["incidents"])
     def list_incidents():
         return service.list_incidents()
+
+    @app.get("/api/v1/detections", tags=["incidents"])
+    def list_detections(
+        bbox: str | None = Query(default=None, description="min_lon,min_lat,max_lon,max_lat"),
+        limit: int = Query(default=100, ge=1, le=500),
+    ):
+        parquet_path = Path("data/clean/detections.parquet")
+        if not parquet_path.exists():
+            return []
+        cols = ["id", "lat", "lon", "acquired_at", "frp_mw", "confidence_level", "satellite"]
+        table = pq.read_table(parquet_path, columns=cols)
+        if bbox:
+            parts = [float(v) for v in bbox.split(",")]
+            if len(parts) != 4:
+                raise ValueError("bbox must have 4 comma-separated floats: min_lon,min_lat,max_lon,max_lat")
+            min_lon, min_lat, max_lon, max_lat = parts
+            mask = pc.and_(
+                pc.and_(pc.greater_equal(table["lon"], min_lon), pc.less_equal(table["lon"], max_lon)),
+                pc.and_(pc.greater_equal(table["lat"], min_lat), pc.less_equal(table["lat"], max_lat)),
+            )
+            table = table.filter(mask)
+        if table.num_rows == 0:
+            return []
+        table = table.sort_by([("acquired_at", "descending")]).slice(0, limit)
+        rows = table.to_pylist()
+        for row in rows:
+            if hasattr(row.get("acquired_at"), "isoformat"):
+                row["acquired_at"] = row["acquired_at"].isoformat()
+        return rows
 
     @app.get("/api/v1/incidents/{incident_id}", tags=["incidents"])
     def get_incident(incident_id: str):
