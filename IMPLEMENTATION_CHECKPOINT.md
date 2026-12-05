@@ -67,7 +67,7 @@ Stage 1 details:
   - **Launch windows** use the backend's fields and the displayed perimeter.
   - **Decision C.6 (my choice, per the CDC; reversible in E):** the decision uses and shows the M0 weather at the M0 time. The operator's wind stays in the browser spread model.
   - Drone suite 2 failed / 373 passed (the known guards); tsc and lint clean. Not committed.
-- **Exact next task:** after the user's go-ahead, review D (P5 coverage planning and simulated telemetry) in `docs/audit/04-reviews.md`. Start from matrix rows D.1 onwards and the `TODO.md` §4D items, including the constant perimeter, the incident selector, the sidebar constants and the offline browser flight noted in review C.
+- **Current continuation (2026-12-05, HEAD 52be67ad, uncommitted changes):** review D verified. Resume review E at the scenario revision and event controls in TODO §4E and matrix E.1–E.9. Scenario-aware P3 deduplication remains linked to E. See the latest implementation log for browser results.
 - **Decisions waiting on the user:**
   - the earlier "no frontend" rule for M22, before any M22 website work (section 6);
   - the two no-frontend guard tests that fail on ThermoSense notebook files under `data/ml/recovery/`;

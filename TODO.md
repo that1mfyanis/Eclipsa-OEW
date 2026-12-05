@@ -57,10 +57,10 @@ Output: `docs/audit/04-reviews.md`, one part per functionality. Reviews A, B and
 
 ### A. M0 — data ingestion and preparation
 - [x] Review FIRMS detections, EONET events, weather, terrain, AOI, coordinate systems, timestamp normalisation, validation, duplicates, quality reports, missing data, quarantined records, provenance, dataset update times
-- [ ] Website shows: source, last update, detection times, coordinates, data quality, confidence or quality indicators where they exist, missing or stale data, processing status (relevant information, with access to details; no raw dumps)
+- [x] Website shows: source, last update, detection times, coordinates, data quality, confidence or quality indicators where they exist, missing or stale data, processing status (relevant information, with access to details; no raw dumps)
   - Done 2026-12-05: the drone API serves baseline B read-only (`/api/v1/baseline`: status, quality, quarantine, detections, detection detail, EONET events; 19 tests).
   - The map's detections and the Intel detection card now show the real M0 detections: time, coordinates, FRP or "inconnue", confidence, satellite, quality flags, source and row. They also show the source, `as_of`, the integrity check and the counts. Nothing is drawn when the API is unavailable.
-  - Left: access on the website to the full quality report and the quarantine records (API only); the EONET map layer (section 7)
+  - Follow-up: report and paginated quarantine details are now connected in the Intel detection card. Verified in Edge on /cockpit: expanded the report, selected weather duplicates and advanced from 1–10 to 11–20 of 227. The section 7 EONET layer rendered seven geometries.
 - [x] Moved out of A: weather values and freshness (A.5, A.7) to C, after decision C.6; the protected zones (A.8) to B, with the place alerts
 
 ### B. P3 — incident alerting
@@ -74,8 +74,8 @@ Output: `docs/audit/04-reviews.md`, one part per functionality. Reviews A, B and
   - Checked live: 7 alerts, acknowledgement, offline fallback, restart.
   - Not checked live: ESCALATED and the new-alert toast (they would need a synthetic injection into the store).
 - [x] An unchanged repeated alert never appears as a new incident; an escalation or newly threatened zone is never lost to deduplication (per-zone keys, severity rise bypasses the cooldown; module tests, plus the new per-alert suppression test; a second import changes nothing)
-- [?] P3 score weights and thresholds have no specification source (teammate decision; carried over). M7 calls the weights "prototype choices". Consequence found in review B: on a first observation the score is at most 55, so GF-01 and GF-02 (CRITICAL, already overlapped, ETI 0) show VIGILANCE (score 40), and CRITICAL cannot be reached. Decide: keep, or derive severity from the zone criticality when a zone is reached
-- [ ] M7 asks that missing factors be flagged: P3 gives missing population 0 and does not say it is missing
+- [x] P3 severity decision (2026-12-05, delegated). Keep the configurable score thresholds. OWE.md requires immediate notification for a newly crossed geofence. PROJECT_CONTEXT.md M7 specifies explainable weighted criticality. Each new zone already creates an independent alert. Zone criticality remains a separate visible input. Four alert and metrics tests passed.
+- [x] M7 missing score inputs: triggering measurements record missing inputs and affected zone ids. Intel alert details read them. The persistence regression covers unknown vs zero population on two independent zone alerts and a repeated assessment.
 - [ ] M7 dedups by scenario too; P3's key (`incident|type|zone|severity`) has no scenario and P3 has no scenario isolation (with section E)
 - [ ] Incident FRP: `frp_mw` stays null for imported incidents (no aggregate specified), so FRP-increase escalation cannot fire for them; the window's FRP statistics are kept in the snapshot
 - [x] The cockpit's place alerts ("Alerte automatique envoyée", signal history, resend) are made in the browser from its own threat estimate and reported as sent; no P3 alert stands behind them (inventory B2). Removed 2026-12-05, with their `INC-SYN-001/assess` posts
@@ -101,13 +101,14 @@ Output: `docs/audit/04-reviews.md`, one part per functionality. Reviews A, B and
 - [ ] The wind window (unreachable) still says "Limite Atlas-Recon-X1: 42 km/h" and "recalcule la faisabilité UAV" (with section E)
 
 ### D. P5 — coverage planning and simulated telemetry
-- [ ] Review the incident polygon, survey target, Polygon / MultiPolygon support, orientation, lanes, overlap, covered and uncovered area, gaps, outbound and return routes, turns, duration, telemetry, mission states, pause / resume, replay, simulation speed, remaining area, battery budget
-- [ ] Website shows: survey target, planned geometry, covered and uncovered area, coverage %, remaining area, progress, current position, current segment, speed, battery, remaining time budget, mission state, telemetry timestamps, simulation revision
-- [ ] Outbound, return, paused and turning segments never count as survey coverage; no invented 100 % coverage or confidence
-- [ ] The default incident `KAB-0412` is planned over the cockpit's constant perimeter; with no plan the coverage bar shows 96 % (inventory D1). The battery tile's 24 % was removed in review C
-- [ ] Without telemetry the sidebar shows constants: speed 65 km/h, altitude 410 m, flight time 17:38. With the drone API offline, the start button still animates the browser flight while the sidebar says the P4 decision is unavailable (review C)
-- [ ] No M0 detection lies inside that constant perimeter (`DEFAULT_OBSERVED_PERIMETER`, 36.705–36.721°N, 4.140–4.166°E). The newest detections in the map's box centre on 36.72°N, 4.30°E, near Azazga (review A)
-- [ ] The P3 incidents (CLUSTER-0001, -0007, -0008, from the P1 footprints) are on the map and in the Intel panel but cannot be selected as the active incident; the selector still offers KAB-0412, INC-SYN-001 and INC-DZ-2601 (review B)
+Review D verified on 2026-12-05. The active incident, evidence, coverage plan, launch windows and mission share the same target. Browser verification covered a P1 footprint, a registered synthetic Polygon and MultiPolygon, a delayed superseded plan and a simulated flight through pause, replay, resume and reset.
+- [x] Review the incident polygon, survey target, Polygon / MultiPolygon support, orientation, lanes, overlap, covered and uncovered area, gaps, outbound and return routes, turns, duration, telemetry, mission states, pause / resume, replay, simulation speed, remaining area, battery budget
+- [x] Website shows: survey target, planned geometry, covered and uncovered area, coverage %, remaining area, progress, current position, current segment, speed, battery, remaining time budget, mission state, telemetry timestamps, simulation revision
+- [x] Outbound, return, paused and turning segments never count as survey coverage; verified with M9/M10 tests including test_no_coverage_outside_survey_legs and test_no_coverage_or_time_during_pause. Missing coverage is shown as unknown.
+- [x] P5 defaults to the first available P1 incident. KAB-0412 remains an explicit synthetic demo. Coverage comes from the plan or active mission; missing coverage is unknown.
+- [x] Speed, elapsed time, altitude and position come from mission telemetry. Missing readings are shown as unknown; a local flight is never started.
+- [x] FIRMS evidence is queried for the selected footprint, paged and filtered across polygon parts and holes. EONET evidence uses the same bounds.
+- [x] P3 incidents and registered synthetic drone targets are selectable. Selection is locked during an active or paused mission. The planned and flown route uses the corresponding API geometry.
 
 ### E. P6 / M11 — scenario injection and replanning
 - [ ] Review every scenario type (synthetic hotspot, fire expansion, wind, gust, battery, depot availability, weather), provenance, event ids, revisions, recalculation, replanning, deterministic replay, stale-result rejection, historical revisions
@@ -153,7 +154,7 @@ Output: `docs/audit/04-reviews.md`, one part per functionality. Reviews A, B and
 ## 7. Map and geospatial layers
 - [ ] Audit each layer: fire perimeter, thermal detections, protected areas, incident zones, weather, depots, survey target, survey lanes, coverage, simulated drone position, hospitals, staging points, road network, current closures, predicted perimeters, forecast road exposure, alternative routes
 - [ ] Per layer: CRS, lon/lat order, geometry validity, feature ids, styling and visibility, refresh, observed / predicted / synthetic label, no fake geometry for missing information
-- [ ] EONET events layer: the API exists (`GET /api/v1/baseline/events`, bbox / category / time); 7 events lie in the cockpit's map box (review A)
+- [x] EONET events layer (verified seven rendered paths in Edge on /cockpit): the API exists (`GET /api/v1/baseline/events`, bbox / category / time); 7 events lie in the cockpit's map box (review A)
 
 ## 8. Data completeness and status
 - [ ] Use the existing schema metadata (source, generated / updated / observed times, forecast time, revision, quality, status, synthetic flag, missing fields) before adding new fields

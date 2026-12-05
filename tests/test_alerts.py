@@ -1,6 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
-from p2p3.schemas import IncidentSnapshot, ProtectedZoneInput
+from p2p3.schemas import IncidentSnapshot, ProtectedZoneInput, ThreatAssessment
 
 
 BASE = datetime(2026, 12, 4, 10, tzinfo=UTC)
@@ -43,6 +43,27 @@ def test_scenarios_a_to_e_and_alert_audit(service, incident):
     metrics = service.alerts.metrics()
     assert metrics["total_generated_alerts"] >= 3
     assert metrics["total_suppressed_repetitions"] >= 2
+
+
+def test_missing_population_is_distinct_from_zero_on_zone_alerts(service, incident):
+    threats = []
+    for zone, population in (("ZONE-A", None), ("ZONE-B", 0)):
+        add_zone(service, zone)
+        threats.append(ThreatAssessment(
+            incident_id="INC-1", protected_zone_id=zone, intersects_observed=True,
+            eti_minutes=0, eti_status="IMPACT", threat_level="CRITICAL",
+            exposed_population=population, criticality="CRITICAL", scenario="BASELINE",
+            explanation="Test footprint overlaps zone", assessed_at=BASE,
+        ))
+    snapshot = snap(0, threatened_zone_ids=["ZONE-A", "ZONE-B"], minimum_eti_minutes=0)
+    created = service.alerts.evaluate("INC-1", snapshot, threats)
+    service.alerts.evaluate("INC-1", snap(1, threatened_zone_ids=["ZONE-A", "ZONE-B"], minimum_eti_minutes=0), threats)
+    alerts = [service.alerts.get(item["alert_id"]) for item in created["alerts"]]
+    missing = {a["protected_zone_id"]: a["triggering_measurements"]["missing_score_inputs"] for a in alerts}
+    assert "exposed_population/ZONE-A" in missing["ZONE-A"]
+    assert "exposed_population/ZONE-A" in missing[None]
+    assert "exposed_population/ZONE-B" not in missing["ZONE-B"]
+    assert "exposed_population/ZONE-A" not in missing["ZONE-B"]
 
 
 def test_scenario_f_critical_escalation_bypasses_cooldown(service, incident):

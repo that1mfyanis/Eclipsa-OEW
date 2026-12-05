@@ -640,3 +640,23 @@ Full write-up: `docs/audit/04-reviews.md` part B. The user left the design choic
   - the sidebar constants and the offline browser flight (D);
   - preliminary, compare, reachability, adverse and Open-Meteo not on the website.
 - **Updated:** `TODO.md` §4C checked, with new items in §4D and §4E. `IMPLEMENTATION_CHECKPOINT.md`: the next task is review D. Nothing committed.
+
+## 2026-12-05 — Resumed at 52be67ad
+
+- Verified branch salah and a clean initial tree. Reviews A–C are in history. Their earlier uncommitted status describes the previous checkout.
+- D: removed the browser-generated survey route, moving position and elapsed flight clock. Start and pause wait for a successful API command. The sidebar shows segment, time, revision, remaining area, measured-in-simulation speed and AMSL altitude. The map fetches the mission coverage geometry and preserves polygon holes. Plan metrics preserve missing values.
+- A: connected the Intel detection card to the existing quality and quarantine endpoints, with collection selection and ten records per page.
+- B: read OWE.md (mission and alert deduplication), PROJECT_CONTEXT.md M7 and docs/P2-P3-ALERT-ENGINE.md. Retained the configurable thresholds under delegated authority. A new zone triggers an independent immediate alert. Its criticality remains a score input; the CDC prescribes no severity floor.
+- Verification: 97 tests passed across test_m9_coverage, test_m9_api, test_m10_simulation, test_m10_api and test_baseline_api (two dependency warnings). Four P3 alert/metrics tests passed. TypeScript and ESLint passed. A React server-render check exercised missing telemetry and a paused zero-speed, zero-altitude snapshot. Browser verification remains open.
+
+### M0 website verification and M7 follow-up
+
+- The checkout-specific API ran on port 8016 and the frontend used its existing proxy on port 3016. Edge opened the real cockpit, expanded the M0 report, selected weather duplicates and advanced from records 1–10 to 11–20 of 227. The browser showed the source filename, rejected duplicate row and retained row. The EONET layer rendered seven map paths from the organizer dataset.
+- The no-telemetry cockpit showed unknown position, elapsed time, speed and altitude. Flight command and replay sequences still need a full browser run.
+- P3 now records missing score inputs in triggering measurements, including the zone id for unknown exposure. Repetitions retain the assessment's flags with its score. A zero-minute ETI now remains the earliest when several forecasts concern the same zone. Alert details show the missing inputs when recorded.
+- Eleven incident-import, alert and metrics tests passed with two dependency warnings. The regression distinguishes unknown population from known zero across two zones and a repeated assessment. No score thresholds changed.
+
+## 2026-12-05 — Review D verification
+
+- The cockpit uses P1 footprints from P3 and registered synthetic polygons from the drone API. KAB-0412 is an explicit synthetic demo. FIRMS evidence uses the selected geometry, including multipart footprints and holes. The plan uses selected depot inputs and ignores requests superseded by selection changes. Coverage details include orientation, lane count, spacing, swath, area and gaps.
+- In Edge the P1 Polygon was sent inline and the synthetic MultiPolygon INC-SYN-006 rendered both parts. An intentionally delayed response for INC-SYN-002 was discarded. A simulated INC-SYN-001 mission reached SURVEY and 53% flown coverage, paused with 140.06 ha remaining, replayed 69 equivalent snapshots, resumed and reset to PLANNED. HTTP fallback now reads the latest snapshot and accepts only increasing run and sequence numbers for the same mission.

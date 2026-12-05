@@ -529,3 +529,17 @@ The drone API was restarted afterwards. The simulated mission from this check li
 
 - **The incident selector:** the plan target is INC-SYN-001's geometry when that incident is selected, otherwise the constant perimeter. Neither is a P3 incident (D).
 - **Scenario injection** expects a registered incident id. The cockpit's perimeter has none, so the E work starts from D.1.
+
+## D. P5 coverage planning and simulated telemetry
+
+The M9 planner validates incident geometry and computes the union of survey swaths in metric coordinates. M10 clips flown strips to the target. Turns and transit add no survey area, and pause freezes elapsed time. The backend coverage, simulation and API tests ran with the baseline suite (97 passed).
+
+The cockpit had a second route generator, an elapsed clock starting at 1058 seconds, a moving marker and fallback readings. It now derives displayed flight position, elapsed time and scanned hectares from telemetry. Before a mission it shows planned coverage; during a mission the map requests the flown geometry. The area layer retains interior rings. Plan details expose target, covered and remaining area and gap count. Missing candidate values stay unknown.
+
+Verified in Edge: P1 Polygon planning, synthetic INC-SYN-006 with two visible polygon parts, delayed response rejection, and INC-SYN-001 simulated flight from launch through survey, pause, deterministic replay, resume and reset. FIRMS containment respects holes and EONET uses the selected bounds. Replay checks server equivalence. The demo browser spread layer only appears on KAB-0412.
+
+### Follow-up checks on the resumed checkout
+
+A: verified the full quality disclosure and quarantine pagination in Edge. Selected weather duplicates and read page two of 227 records. The EONET layer fetched every page for the cockpit extent and displayed all seven event geometries.
+
+B: retained the configurable severity thresholds after reviewing OWE.md and M7. Entries missing from the score inputs are recorded in triggering measurements and shown in alert details. The alert, metrics and import suites passed 11 tests, including the unknown and known-zero population regression.

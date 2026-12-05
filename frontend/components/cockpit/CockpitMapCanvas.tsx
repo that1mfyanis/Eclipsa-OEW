@@ -29,17 +29,19 @@ import {
   type FuelClass,
   type ZoneThreatEstimate,
 } from "@/lib/fireSpreadModel";
-import { compassDirection, formatCoord, formatFlightDuration } from "@/lib/utils";
+import { compassDirection, formatCoord, formatFlightDuration, geoJsonPolygons } from "@/lib/utils";
 import type { CockpitCopy } from "@/lib/i18n";
 import {
   baselineFlagLabel,
   type DroneDepot,
+  type BaselineEventPage,
   type DroneRouteSegment,
 } from "@/services/droneApi";
 import type { LatLon } from "@/types/wildfire";
 
 export interface CockpitLayerState {
   detections: boolean;
+  events: boolean;
   footprint: boolean;
   forecasts: boolean;
   zones: boolean;
@@ -92,12 +94,16 @@ export interface CockpitMapProps {
   onEnableAllLayers: () => void;
   droneBackendOnline: boolean;
   center: LatLon;
-  observedPerimeter: LatLon[];
+  observedPerimeter: LatLon[][][];
+  footprintLabel: string;
+  showBrowserForecast: boolean;
   forecast1h: LatLon[];
   forecast3h: LatLon[];
   forecast6h: LatLon[];
   timelineHoursOffset: number; // 0..6 hours from 12:00
   hotspots: CockpitHotspot[];
+  events: BaselineEventPage | null;
+  eventError: boolean;
   /** M0 detections in the map's box: null when unavailable, undefined while loading. */
   hotspotTotal?: number | null;
   zones: CockpitZone[];
@@ -107,6 +113,8 @@ export interface CockpitMapProps {
   depots: DroneDepot[];
   selectedDepotId: string;
   routeSegments: DroneRouteSegment[];
+  coverageLabel: string;
+  uncoveredGeometry: { type: string; coordinates: unknown } | null;
   coveredGeometry: { type: string; coordinates: unknown } | null;
   dronePosition: LatLon | null;
   windSpeedKmh: number;
@@ -134,7 +142,7 @@ export interface CockpitMapProps {
     }>
   ) => void;
   onApplyPlacePreset: (placeId: "TIZI" | "KALA") => void;
-  spreadAreasHa: { obs: number; h1: number; h3: number; h6: number };
+  spreadAreasHa: { obs: number; h1: number | null; h3: number | null; h6: number | null };
   downwindRosMMin: number;
   windEditorOpen: boolean;
   onToggleWindEditor: () => void;
@@ -151,11 +159,16 @@ export interface CockpitMapProps {
   totalFlightSec?: number;
 }
 
-function RecenterMap({ center }: { center: LatLon }) {
+function RecenterMap({ center, footprint }: { center: LatLon; footprint: LatLon[][][] }) {
   const map = useMap();
   useEffect(() => {
-    map.setView(center, 11, { animate: true });
-  }, [map, center]);
+    const points = footprint.flat(2);
+    if (points.length) {
+      map.fitBounds(L.latLngBounds(points), { padding: [32, 32], maxZoom: 11, animate: false });
+    } else {
+      map.setView(center, 11, { animate: false });
+    }
+  }, [map, center, footprint]);
 
   useEffect(() => {
     const container = map.getContainer();
@@ -253,24 +266,6 @@ function makeWindArrowIcon(
   });
 }
 
-function geoJsonToLatLonRings(geom: {
-  type: string;
-  coordinates: unknown;
-} | null): LatLon[][] {
-  if (!geom || !geom.coordinates) return [];
-  if (geom.type === "Polygon") {
-    const rings = geom.coordinates as number[][][];
-    return rings.map((ring) => ring.map(([lon, lat]): LatLon => [lat, lon]));
-  }
-  if (geom.type === "MultiPolygon") {
-    const polys = geom.coordinates as number[][][][];
-    return polys.flatMap((poly) =>
-      poly.map((ring) => ring.map(([lon, lat]): LatLon => [lat, lon]))
-    );
-  }
-  return [];
-}
-
 export default function CockpitMapCanvas({
   copy,
   layers,
@@ -279,11 +274,15 @@ export default function CockpitMapCanvas({
   droneBackendOnline,
   center,
   observedPerimeter,
+  footprintLabel,
+  showBrowserForecast,
   forecast1h,
   forecast3h,
   forecast6h,
   timelineHoursOffset,
   hotspots,
+  events,
+  eventError,
   hotspotTotal,
   zones,
   zoneThreats,
@@ -293,6 +292,8 @@ export default function CockpitMapCanvas({
   selectedDepotId,
   routeSegments,
   coveredGeometry,
+  coverageLabel,
+  uncoveredGeometry,
   dronePosition,
   windSpeedKmh,
   windFromDeg,
@@ -322,7 +323,7 @@ export default function CockpitMapCanvas({
   totalFlightSec,
 }: CockpitMapProps) {
   const windToDeg = (windFromDeg + 180) % 360;
-  const coveredRings = geoJsonToLatLonRings(coveredGeometry);
+  const coveredRings = geoJsonPolygons(coveredGeometry);
 
   const dialRef = useRef<HTMLDivElement | null>(null);
   const [draggingDial, setDraggingDial] = useState(false);
@@ -350,6 +351,7 @@ export default function CockpitMapCanvas({
     icon: React.ComponentType<{ className?: string }>;
     color: string;
   }> = [
+    { key: "events", label: "EONET · " + (events?.total ?? (eventError ? "indisponible" : "chargement…")), icon: Radio, color: "text-[#22D3EE]" },
     { key: "detections", label: copy.layers.detections, icon: Flame, color: "text-[#EF4444]" },
     { key: "footprint", label: copy.layers.footprint, icon: Hexagon, color: "text-[#F97316]" },
     { key: "forecasts", label: copy.layers.forecasts, icon: SquareDashed, color: "text-[#22D3EE]" },
@@ -357,7 +359,7 @@ export default function CockpitMapCanvas({
     { key: "wind", label: copy.layers.wind, icon: Wind, color: "text-[#38BDF8]" },
     { key: "depots", label: copy.layers.depots, icon: Fuel, color: "text-[#F59E0B]" },
     { key: "dronePath", label: copy.layers.dronePath, icon: Crosshair, color: "text-[#22C55E]" },
-    { key: "coverage", label: copy.layers.coverage, icon: Radio, color: "text-[#A855F7]" },
+    { key: "coverage", label: coverageLabel, icon: Radio, color: "text-[#A855F7]" },
   ];
 
   const computeFromDegFromPointer = (clientX: number, clientY: number) => {
@@ -410,10 +412,7 @@ export default function CockpitMapCanvas({
     forecast3h[downwindRayIdx] ?? forecast3h[2] ?? [36.685, 4.475];
   const horizon6LabelPos: LatLon =
     forecast6h[downwindRayIdx] ?? forecast6h[2] ?? [36.655, 4.51];
-  const obsLabelPos: LatLon = observedPerimeter[1] ?? [
-    center[0] + 0.015,
-    center[1] - 0.05,
-  ];
+  const obsLabelPos = observedPerimeter[0]?.[0]?.[0];
 
   // Memoized: a few hundred markers must not be rebuilt on every clock or telemetry tick.
   const hotspotMarkers = useMemo(
@@ -761,7 +760,7 @@ export default function CockpitMapCanvas({
                         className="font-medium astro-well w-16 rounded px-1.5 py-0.5 font-mono text-[11px] text-white focus:border-[#E5B84B] focus:outline-none tabular-nums"
                       />
                       <span className="font-light font-mono text-[9px] text-white">
-                        {windSpeedKmh > 42 ? "Max 42 dépassé" : "Max UAV 42"}
+                        {showBrowserForecast ? "Vent de démonstration" : "Vent synthétique"}
                       </span>
                     </div>
                   </div>
@@ -1049,19 +1048,19 @@ export default function CockpitMapCanvas({
               <div>
                 <div className="font-light text-white">+1h</div>
                 <div className="font-semibold text-[#38BDF8]">
-                  {Math.round(spreadAreasHa.h1)} ha
+                  {spreadAreasHa.h1 == null ? "—" : Math.round(spreadAreasHa.h1) + " ha"}
                 </div>
               </div>
               <div>
                 <div className="font-light text-white">+3h</div>
                 <div className="font-semibold text-[#22D3EE]">
-                  {Math.round(spreadAreasHa.h3)} ha
+                  {spreadAreasHa.h3 == null ? "—" : Math.round(spreadAreasHa.h3) + " ha"}
                 </div>
               </div>
               <div>
                 <div className="font-light text-white">+6h</div>
                 <div className="font-semibold text-[#A5F3FC]">
-                  {Math.round(spreadAreasHa.h6)} ha
+                  {spreadAreasHa.h6 == null ? "—" : Math.round(spreadAreasHa.h6) + " ha"}
                 </div>
               </div>
             </div>
@@ -1196,7 +1195,7 @@ export default function CockpitMapCanvas({
       >
         <TileLayer key={baseMap} url={tileUrl} attribution={tileAttr} />
         <ScaleControl position="bottomright" imperial={false} metric />
-        <RecenterMap center={center} />
+        <RecenterMap center={center} footprint={observedPerimeter} />
 
         {/* 1. Protected Zones (GF-01 Yakouren Blue, GF-02 Azazga Red) */}
         {layers.zones &&
@@ -1299,7 +1298,7 @@ export default function CockpitMapCanvas({
           })}
 
         {/* 2. Forecast Ellipses (+1h, +3h, +6h) */}
-        {layers.forecasts && (
+        {layers.forecasts && showBrowserForecast && forecast1h.length > 0 && (
           <>
             <Polygon
               positions={forecast6h}
@@ -1336,7 +1335,7 @@ export default function CockpitMapCanvas({
               position={horizon1LabelPos}
               interactive={false}
               icon={makePillLabel(
-                `<span style="padding:1px 6px;border-radius:4px;background:rgba(9,15,23,0.92);border:1px solid #22D3EE;color:#E0F2FE;font-family:var(--font-gotham),system-ui,sans-serif;font-size:10px;font-weight:700;white-space:nowrap;">+1h • ${Math.round(spreadAreasHa.h1)} ha</span>`,
+                `<span style="padding:1px 6px;border-radius:4px;background:rgba(9,15,23,0.92);border:1px solid #22D3EE;color:#E0F2FE;font-family:var(--font-gotham),system-ui,sans-serif;font-size:10px;font-weight:700;white-space:nowrap;">+1h • ${spreadAreasHa.h1 == null ? "—" : Math.round(spreadAreasHa.h1) + " ha"}</span>`,
                 [92, 20]
               )}
             />
@@ -1344,7 +1343,7 @@ export default function CockpitMapCanvas({
               position={horizon3LabelPos}
               interactive={false}
               icon={makePillLabel(
-                `<span style="padding:1px 6px;border-radius:4px;background:rgba(9,15,23,0.92);border:1px solid #22D3EE;color:#E0F2FE;font-family:var(--font-gotham),system-ui,sans-serif;font-size:10px;font-weight:700;white-space:nowrap;">+3h • ${Math.round(spreadAreasHa.h3)} ha</span>`,
+                `<span style="padding:1px 6px;border-radius:4px;background:rgba(9,15,23,0.92);border:1px solid #22D3EE;color:#E0F2FE;font-family:var(--font-gotham),system-ui,sans-serif;font-size:10px;font-weight:700;white-space:nowrap;">+3h • ${spreadAreasHa.h3 == null ? "—" : Math.round(spreadAreasHa.h3) + " ha"}</span>`,
                 [96, 20]
               )}
             />
@@ -1352,7 +1351,7 @@ export default function CockpitMapCanvas({
               position={horizon6LabelPos}
               interactive={false}
               icon={makePillLabel(
-                `<span style="padding:1px 6px;border-radius:4px;background:rgba(9,15,23,0.92);border:1px solid #22D3EE;color:#E0F2FE;font-family:var(--font-gotham),system-ui,sans-serif;font-size:10px;font-weight:700;white-space:nowrap;">+6h • ${Math.round(spreadAreasHa.h6)} ha</span>`,
+                `<span style="padding:1px 6px;border-radius:4px;background:rgba(9,15,23,0.92);border:1px solid #22D3EE;color:#E0F2FE;font-family:var(--font-gotham),system-ui,sans-serif;font-size:10px;font-weight:700;white-space:nowrap;">+6h • ${spreadAreasHa.h6 == null ? "—" : Math.round(spreadAreasHa.h6) + " ha"}</span>`,
                 [100, 20]
               )}
             />
@@ -1360,9 +1359,10 @@ export default function CockpitMapCanvas({
         )}
 
         {/* 3. Observed/Estimated Footprint */}
-        {layers.footprint && (
+        {layers.footprint && obsLabelPos && (
           <>
             <Polygon
+              className="active-incident-footprint"
               positions={observedPerimeter}
               pathOptions={{
                 color: "#EF4444",
@@ -1375,7 +1375,7 @@ export default function CockpitMapCanvas({
               position={obsLabelPos}
               interactive={false}
               icon={makePillLabel(
-                `<span style="padding:2px 8px;border-radius:4px;background:rgba(127,29,29,0.92);border:1px solid #EF4444;color:#FEE2E2;font-size:10px;font-weight:700;white-space:nowrap;">${copy.legendEstimated}</span>`,
+                `<span style="padding:2px 8px;border-radius:4px;background:rgba(127,29,29,0.92);border:1px solid #EF4444;color:#FEE2E2;font-size:10px;font-weight:700;white-space:nowrap;">${footprintLabel}</span>`,
                 [128, 22]
               )}
             />
@@ -1424,6 +1424,29 @@ export default function CockpitMapCanvas({
               }}
             />
           ))}
+
+        {layers.coverage && geoJsonPolygons(uncoveredGeometry).map((polygon, idx) => (
+          <Polygon key={`gap-${idx}`} positions={polygon} pathOptions={{color: "#F59E0B", dashArray: "4 4", fillOpacity: 0.12}}>
+            <Tooltip>Lacune de couverture prévue</Tooltip>
+          </Polygon>
+        ))}
+
+        {layers.events && events?.items.map(event => event.geometries.map(item => {
+          const { geometry } = item;
+          const key = event.id + "/" + item.geometry_index;
+          const info = <Tooltip>
+            <strong>{event.title}</strong><br />{event.id} · {event.categories?.map(c => c.title ?? c.id).join(", ") || "catégorie inconnue"}<br />
+            EONET · jeu organisateur M0 · {item.valid_at ?? "date inconnue"}<br />{event.source ?? "source inconnue"}
+          </Tooltip>;
+          if (geometry.type === "Point") {
+            const coords = geometry.coordinates;
+            if (!Array.isArray(coords) || !Number.isFinite(coords[0]) || !Number.isFinite(coords[1])) return null;
+            return <CircleMarker key={key} className="eonet-event" center={[coords[1], coords[0]]} radius={6} pathOptions={{color: "#22D3EE"}}>{info}</CircleMarker>;
+          }
+          return geoJsonPolygons(geometry).map((polygon, i) => (
+            <Polygon key={key + "/" + i} className="eonet-event" positions={polygon} pathOptions={{color: "#22D3EE", fillOpacity: 0.1}}>{info}</Polygon>
+          ));
+        }))}
 
         {/* 5. Satellite Hotspots */}
         {layers.detections && hotspotMarkers}

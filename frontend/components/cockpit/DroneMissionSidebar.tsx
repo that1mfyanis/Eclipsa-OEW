@@ -30,12 +30,6 @@ import {
 import type { LatLon } from "@/types/wildfire";
 import { CameraStreamPanel } from "./CameraStreamPanel";
 
-type MissionPhase =
-  | "PLANNED"
-  | "OUTBOUND"
-  | "SURVEY"
-  | "RETURN"
-  | "COMPLETED";
 
 interface DroneMissionSidebarProps {
   copy: CockpitCopy;
@@ -43,12 +37,14 @@ interface DroneMissionSidebarProps {
   onToggleOpen: () => void;
   missionId: string | null;
   missionDecision: DroneDecision | null;
-  missionPhase: MissionPhase;
+  missionPhase: string;
   isPlaying: boolean;
   onTogglePlay: () => void;
   onReturnToBase: () => void;
   onResetMission: () => void;
-  displayCoveragePct: number;
+  onVerifyReplay: () => void;
+  commandPending: boolean;
+  displayCoveragePct: number | null;
   displayReturnBatteryPct: number | null;
   scannedAreaHa: number | null;
   telemetry: DroneTelemetrySnapshot | null;
@@ -56,8 +52,8 @@ interface DroneMissionSidebarProps {
   batteryRemainingMin: number | null;
   /** True when the battery figures come from telemetry, false when from the P4 plan. */
   batteryInFlight: boolean;
-  flightElapsedSec: number;
-  totalFlightSec: number;
+  flightElapsedSec?: number;
+  totalFlightSec?: number;
   feasibility: DroneFeasibilityView | null;
   planWind: DroneWeatherSample | null;
   droneBackendOnline: boolean;
@@ -84,6 +80,8 @@ export function DroneMissionSidebar({
   onTogglePlay,
   onReturnToBase,
   onResetMission,
+  onVerifyReplay,
+  commandPending,
   displayCoveragePct,
   displayReturnBatteryPct,
   scannedAreaHa,
@@ -103,11 +101,11 @@ export function DroneMissionSidebar({
   const decisionLabel = missionDecision ? P4_DECISION_LABELS[missionDecision] : "Décision indisponible";
   const batteryLow = displayReturnBatteryPct !== null && displayReturnBatteryPct < 20;
   const windLine = p4WindLine(feasibility, planWind);
-  const speedKmh = telemetry ? Math.round(telemetry.speed_ms * 3.6) : 65;
-  const altM = telemetry?.altitude_amsl_m
+  const speedKmh = telemetry ? Math.round(telemetry.speed_ms * 3.6) : null;
+  const altM = telemetry?.altitude_amsl_m != null
     ? Math.round(telemetry.altitude_amsl_m)
-    : 410;
-  const flightRemainingSec = Math.max(0, totalFlightSec - flightElapsedSec);
+    : null;
+  const flightRemainingSec = totalFlightSec != null && flightElapsedSec != null ? Math.max(0, totalFlightSec - flightElapsedSec) : null;
 
   if (!open) {
     return (
@@ -164,6 +162,7 @@ export function DroneMissionSidebar({
           <button
             type="button"
             onClick={onReturnToBase}
+            disabled={commandPending || !missionId}
             title="Return-to-Base (RTB)"
             className="astro-well astro-hover inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-[10px] text-[#F6D583]"
           >
@@ -206,6 +205,9 @@ export function DroneMissionSidebar({
           <button
             type="button"
             onClick={onTogglePlay}
+            disabled={commandPending || (missionId !== null && !isPlaying &&
+              missionPhase !== "PLANNED" && missionPhase !== "PAUSED")}
+            aria-label={isPlaying ? "Mettre la mission en pause" : missionPhase === "PAUSED" ? "Reprendre la mission" : "Démarrer la mission"}
             title={`Décision P4 : ${decisionLabel}`}
             className={cn(
               "absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-mono text-[10px] font-semibold backdrop-blur-md transition-colors",
@@ -265,11 +267,11 @@ export function DroneMissionSidebar({
       <div className="astro-well rounded-xl p-2.5">
         <div className="flex items-center justify-between font-mono text-[10px]">
           <span className="font-light uppercase tracking-wider text-white">
-            Couverture
+            {missionId ? "Couverture simulée" : "Couverture prévue"}
           </span>
           <div className="flex items-baseline gap-1.5 tabular-nums">
             <span className="text-[15px] font-semibold text-[#38BDF8]">
-              {displayCoveragePct} %
+              {displayCoveragePct == null ? "—" : displayCoveragePct + " %"}
             </span>
             <span className="text-[9px] text-[#4ADE80]">Foyer</span>
           </div>
@@ -277,7 +279,7 @@ export function DroneMissionSidebar({
         <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#1E293B]">
           <div
             className="h-full bg-[#38BDF8] transition-all"
-            style={{ width: `${Math.min(100, Math.max(0, displayCoveragePct))}%` }}
+            style={{ width: `${Math.min(100, Math.max(0, displayCoveragePct ?? 0))}%` }}
           />
         </div>
       </div>
@@ -333,7 +335,7 @@ export function DroneMissionSidebar({
           </div>
           <div className="flex min-w-0 items-baseline gap-1">
             <span className="text-[14px] font-semibold leading-none text-white">
-              {speedKmh}
+              {speedKmh ?? "—"}
             </span>
             <span className="text-[10px] font-light leading-none text-white">
               km/h
@@ -409,12 +411,21 @@ export function DroneMissionSidebar({
             </div>
           </div>
           <span className="rounded-md border border-[#38BDF8]/25 bg-[#38BDF8]/10 px-2 py-0.5 text-[10px] font-medium text-[#7DD3FC]">
-            -{formatFlightDuration(flightRemainingSec)}
+            {flightRemainingSec == null ? "—" : "-" + formatFlightDuration(flightRemainingSec)}
           </span>
         </div>
       </div>
 
       {/* Live Aerial Video Camera Section */}
+      {telemetry && (
+        <div className="astro-well rounded-xl p-2.5 text-xs text-white">
+          <div>{telemetry.state} · {formatDateTimeUtc(telemetry.sim_time)}</div>
+          <div>Segment {telemetry.segment_index ?? "—"} · {telemetry.segment_kind ?? "—"}</div>
+          <div>Surface restante : {(telemetry.remaining_survey_area_m2 / 10000).toFixed(2)} ha</div>
+          <div>Révision : {telemetry.revision_id}</div>
+        </div>
+      )}
+
       <CameraStreamPanel
         isPlaying={isPlaying}
         missionPhase={missionPhase}
@@ -428,14 +439,13 @@ export function DroneMissionSidebar({
       {/* Reset + Compact Disclaimer */}
       <div className="font-light mt-auto flex items-center justify-between border-t border-[#E5B84B]/15 pt-2 text-[10px] text-white">
         <span className="truncate">{copy.rightPanel.disclaimer}</span>
-        {(missionId || flightElapsedSec > 0) && (
-          <button
-            type="button"
-            onClick={onResetMission}
-            className="ml-2 shrink-0 font-mono text-[10px] text-[#F6D583] hover:underline"
-          >
-            Reset
-          </button>
+        {missionId && (
+          <div className="ml-2 flex shrink-0 gap-2 font-mono text-[10px] text-[#F6D583]">
+            <button type="button" disabled={commandPending || isPlaying} onClick={onVerifyReplay}>
+              Vérifier le rejeu
+            </button>
+            <button type="button" disabled={commandPending} onClick={onResetMission}>Reset</button>
+          </div>
         )}
       </div>
     </aside>

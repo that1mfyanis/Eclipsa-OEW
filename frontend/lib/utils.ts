@@ -25,6 +25,14 @@ export function formatDateTimeUtc(iso: string): string {
 }
 
 /** Ray casting on a ring of [lat, lon] points (the ring may be closed or not). */
+export function geoJsonPolygons(geometry: { type: string; coordinates: unknown } | null): [number, number][][][] {
+  if (!geometry || !Array.isArray(geometry.coordinates)) return [];
+  const polygons = geometry.type === "Polygon" ? [geometry.coordinates]
+    : geometry.type === "MultiPolygon" ? geometry.coordinates : [];
+  return polygons.map((polygon: number[][][]) => polygon.map((ring) =>
+    ring.map(([lon, lat]): [number, number] => [lat, lon])));
+}
+
 export function pointInRing(lat: number, lon: number, ring: [number, number][]): boolean {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {

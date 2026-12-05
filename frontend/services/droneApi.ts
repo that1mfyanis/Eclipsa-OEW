@@ -26,10 +26,16 @@ export interface DroneRouteSegment {
 }
 
 export interface DroneCoveragePlanResult {
-  coverage_fraction: number;
-  covered_area_m2: number;
-  target_area_m2: number;
-  uncovered_area_m2: number;
+  orientation_deg: number | null;
+  line_count: number | null;
+  line_spacing_m: number | null;
+  swath_m: number | null;
+  coverage_fraction: number | null;
+  covered_area_m2: number | null;
+  target_area_m2: number | null;
+  uncovered_area_m2: number | null;
+  gap_count: number | null;
+  uncovered_geometry: { type: string; coordinates: unknown } | null;
   covered_geometry: { type: string; coordinates: unknown } | null;
   route: {
     route_id: string;
@@ -133,6 +139,10 @@ function overridesBody(o: DroneLaunchOverrides): Record<string, unknown> | null 
 }
 
 export interface DroneTelemetrySnapshot {
+  mission_id: string;
+  run: number;
+  revision_id: string;
+  remaining_survey_area_m2: number;
   sequence: number;
   sim_time: string;
   elapsed_s: number;
@@ -167,6 +177,8 @@ export interface DroneMissionView {
     incident_id: string | null;
     scenario_id: string;
     revision_id: string;
+    route: DroneCoveragePlanResult["route"];
+    feasibility: { durations: DroneFeasibilityView["durations"] };
   };
   state: DroneTelemetrySnapshot["state"];
   run: number;
@@ -218,7 +230,14 @@ export interface DroneScenarioDiff {
     revision_id: string;
   }>;
   inputs: Array<Record<string, unknown>>;
-  outputs: Array<Record<string, unknown>>;
+  outputs: Array<{
+    key: string;
+    changed: boolean;
+    recomputed: boolean;
+    changed_fields: string[];
+    before: Record<string, unknown> | null;
+    after: Record<string, unknown> | null;
+  }>;
   summary: Record<string, number>;
   current_revision_id: string;
   disclaimer: string;
@@ -445,7 +464,17 @@ const COCKPIT_EVENT_SOURCE = {
 /** EONET events of the M0 baseline (GET /api/v1/baseline/events). */
 export interface BaselineEventPage {
   total: number;
-  items: { id: string; title: string; categories: { id: string; title?: string }[] | null }[];
+  items: {
+    id: string;
+    title: string;
+    source: string | null;
+    categories: { id: string; title?: string }[] | null;
+    geometries: {
+      geometry_index: number;
+      valid_at: string | null;
+      geometry: { type: string; coordinates: unknown };
+    }[];
+  }[];
 }
 
 /** The organizer geofences as the drone API reads them from the M0 baseline. */
@@ -515,14 +544,22 @@ export const DroneApi = {
     return droneFetch<DroneDepot[]>("/api/v1/depots");
   },
 
+  async listIncidents() {
+    return droneFetch<{
+      incident_id: string;
+      geometry: { type: string; coordinates: unknown };
+      data_classification: "SYNTHETIC";
+    }[]>("/api/v1/incidents");
+  },
+
   async listGeofences() {
     return droneFetch<DroneGeofenceCollection>("/api/v1/geofences");
   },
 
   /** EONET events whose geometry touches the box (W, S, E, N). */
-  async listBaselineEvents(bbox: [number, number, number, number], limit = 50) {
+  async listBaselineEvents(bbox: [number, number, number, number], limit = 50, offset = 0) {
     return droneFetch<BaselineEventPage>(
-      `/api/v1/baseline/events?bbox=${bbox.join(",")}&limit=${limit}`
+      `/api/v1/baseline/events?bbox=${bbox.join(",")}&limit=${limit}&offset=${offset}`
     );
   },
 
@@ -537,6 +574,23 @@ export const DroneApi = {
   /** M0 baseline B: source, update time, counts, quarantine and integrity check. */
   async baselineStatus() {
     return droneFetch<BaselineStatus>("/api/v1/baseline");
+  },
+
+  async baselineQuality() {
+    return droneFetch<{ report: Record<string, unknown> }>("/api/v1/baseline/quality");
+  },
+
+  async quarantinePage(collection: string, kind: string, offset: number) {
+    const query = new URLSearchParams({ kind, offset: String(offset), limit: "10" });
+    return droneFetch<{
+      total: number;
+      items: {
+        provenance: { file: string; row: number };
+        reason?: string;
+        reasons?: string[];
+        first_row?: number;
+      }[];
+    }>(`/api/v1/baseline/quarantine/${encodeURIComponent(collection)}?${query}`);
   },
 
   /** FIRMS detections of baseline B, newest first; `total` counts every match. */
@@ -595,6 +649,8 @@ export const DroneApi = {
       body.incident_geometry = params.incidentGeometry;
 
     const raw = await droneFetch<{
+      uncovered_geometry: { type: string; coordinates: unknown } | null;
+      parameters?: { swath_m?: number };
       covered_geometry: { type: string; coordinates: unknown } | null;
       quality_flags: string[];
       disclaimer: string;
@@ -604,6 +660,10 @@ export const DroneApi = {
         reason_codes: string[];
       } | null;
       selected?: {
+        gap_count: number;
+        orientation_deg: number;
+        line_count: number;
+        line_spacing_m: number;
         coverage_fraction: number;
         covered_area_m2: number;
         target_area_m2: number;
@@ -642,10 +702,16 @@ export const DroneApi = {
 
     const sel = raw.selected;
     return {
-      coverage_fraction: sel?.coverage_fraction ?? 0,
-      covered_area_m2: sel?.covered_area_m2 ?? 0,
-      target_area_m2: sel?.target_area_m2 ?? 0,
-      uncovered_area_m2: sel?.uncovered_area_m2 ?? 0,
+      orientation_deg: sel?.orientation_deg ?? null,
+      line_count: sel?.line_count ?? null,
+      line_spacing_m: sel?.line_spacing_m ?? null,
+      swath_m: raw.parameters?.swath_m ?? null,
+      coverage_fraction: sel?.coverage_fraction ?? null,
+      covered_area_m2: sel?.covered_area_m2 ?? null,
+      target_area_m2: sel?.target_area_m2 ?? null,
+      uncovered_area_m2: sel?.uncovered_area_m2 ?? null,
+      gap_count: sel?.gap_count ?? null,
+      uncovered_geometry: raw.uncovered_geometry ?? null,
       covered_geometry: raw.covered_geometry ?? null,
       route: sel?.route ?? {
         route_id: "none",
@@ -707,6 +773,24 @@ export const DroneApi = {
         body: JSON.stringify({ speed }),
       }
     );
+  },
+
+  async getMission(missionId: string) {
+    return droneFetch<DroneMissionView>(`/api/v1/missions/${encodeURIComponent(missionId)}`);
+  },
+
+  async verifyMissionReplay(missionId: string) {
+    return droneFetch<{ equivalent: boolean; snapshots: number; first_mismatch_sequence: number | null }>(
+      `/api/v1/missions/${encodeURIComponent(missionId)}/replay`, { method: "POST" });
+  },
+
+  async getMissionCoverage(missionId: string) {
+    return droneFetch<{
+      mission_id: string;
+      run: number;
+      revision_id: string;
+      geometry: DroneCoveragePlanResult["covered_geometry"];
+    }>(`/api/v1/missions/${encodeURIComponent(missionId)}/coverage`);
   },
 
   async getTelemetry(missionId: string, since = 0) {
@@ -790,10 +874,10 @@ export const DroneApi = {
         }),
       });
     } catch {
-      // Scenario may already exist
+      await droneFetch(`/api/v1/scenarios/${encodeURIComponent(params.scenarioId)}`);
     }
 
-    await droneFetch(
+    const applied = await droneFetch<{ revision: { revision_id: string } }>(
       `/api/v1/scenarios/${encodeURIComponent(params.scenarioId)}/events`,
       {
         method: "POST",
@@ -809,8 +893,8 @@ export const DroneApi = {
       }
     );
 
-    return droneFetch<Record<string, unknown>>(
-      `/api/v1/scenarios/${encodeURIComponent(params.scenarioId)}/diff`
+    return droneFetch<DroneScenarioDiff>(
+      `/api/v1/scenarios/${encodeURIComponent(params.scenarioId)}/diff?after=${encodeURIComponent(applied.revision.revision_id)}`
     );
   },
 };

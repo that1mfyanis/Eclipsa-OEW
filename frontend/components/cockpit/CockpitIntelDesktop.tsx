@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
+import { BaselineQualityDetails } from "./BaselineQualityDetails";
 import {
   Activity,
   AlertTriangle,
@@ -117,7 +118,7 @@ export interface CockpitIntelDesktopProps {
   humidityPct: number;
   slopeDeg: number;
   fwiScore: number;
-  spreadAreasHa: { obs: number; h1: number; h3: number; h6: number };
+  spreadAreasHa: { obs: number; h1: number | null; h3: number | null; h6: number | null };
   downwindRosMMin: number;
   droneBackendOnline: boolean;
   missionDecision: DroneDecision | null;
@@ -125,7 +126,7 @@ export interface CockpitIntelDesktopProps {
   /** Telemetry battery in flight, else the battery the P4 plan expects at landing; null = unknown. */
   batteryPct: number | null;
   droneModel?: string | null;
-  droneCoveragePct?: number;
+  droneCoveragePct?: number | null;
   droneSpeedKmh?: number;
   droneAltM?: number;
   droneScannedHa?: number | null;
@@ -154,10 +155,10 @@ export function CockpitIntelDesktop({
   missionDecision,
   batteryPct,
   droneModel = null,
-  droneCoveragePct = 96,
-  droneSpeedKmh = 65,
-  droneAltM = 410,
-  droneScannedHa = 270,
+  droneCoveragePct,
+  droneSpeedKmh,
+  droneAltM,
+  droneScannedHa = null,
   flightElapsedSec,
   totalFlightSec,
   hotspotsCount,
@@ -197,7 +198,7 @@ export function CockpitIntelDesktop({
       slopeDeg,
       uphillDeg: tiziEco.uphillDeg,
       rosMMin: downwindRosMMin,
-      areaLabel: `+3h: ${Math.round(spreadAreasHa.h3)} ha • ROS ${downwindRosMMin.toFixed(1)} m/m`,
+      areaLabel: `+3h: ${spreadAreasHa.h3 == null ? "—" : Math.round(spreadAreasHa.h3) + " ha"} • ROS ${downwindRosMMin.toFixed(1)} m/m`,
       extraNote: `Pente ${slopeDeg}° • ${
         hotspotsCount === null
           ? "détections FIRMS indisponibles"
@@ -670,10 +671,10 @@ export function CockpitIntelDesktop({
                     <Gauge className="h-3.5 w-3.5 shrink-0 text-white" />
                     <div>
                       <div className="text-[12px] font-semibold text-white">
-                        {droneSpeedKmh} km/h
+                        {droneSpeedKmh ?? "—"} km/h
                       </div>
                       <div className="text-[9px] font-light text-white">
-                        Alt {droneAltM} m
+                        Alt AMSL {droneAltM ?? "—"} m
                       </div>
                     </div>
                   </div>
@@ -681,7 +682,7 @@ export function CockpitIntelDesktop({
                     <Crosshair className="h-3.5 w-3.5 shrink-0 text-[#38BDF8]" />
                     <div>
                       <div className="text-[12px] font-semibold text-[#38BDF8]">
-                        {droneCoveragePct}%
+                        {droneCoveragePct == null ? "—" : droneCoveragePct + "%"}
                       </div>
                       <div className="text-[9px] font-light text-white">
                         Couverture
@@ -752,6 +753,7 @@ export function CockpitIntelDesktop({
                   )} doublons écartés • ${formatCount(detectionCounts.rejected)} rejetées`}
                 </p>
               )}
+              {baselineStatus && <BaselineQualityDetails key={baselineStatus.manifest_sha256} status={baselineStatus} />}
               <div className="space-y-1.5 max-h-[155px] overflow-y-auto pr-1 font-mono text-[10px] tabular-nums">
                 {detectionsState === "offline" && (
                   <p className="text-white/70">API drone hors ligne : détections indisponibles</p>
@@ -834,10 +836,14 @@ type P3MeasurementRecord = Record<string, unknown> | undefined;
 function p3AlertSourceLines(alert: P3Alert): string[] {
   const m = alert.triggering_measurements?.measurements as P3MeasurementRecord;
   const lines: string[] = [];
+  const missing = alert.triggering_measurements?.missing_score_inputs;
+  if (Array.isArray(missing) && missing.length) {
+    lines.push(`Entrées manquantes pour l’indice P3 : ${missing.join(", ")}`);
+  }
   const fp = m?.footprint as P3MeasurementRecord;
   if (fp) {
     lines.push(
-      `Emprise estimée (${String(fp.file ?? "?")}, révision ${String(fp.revision ?? "?")}), pas un périmètre vérifié`
+      `Emprise estimée (${String(fp.file ?? "—")}, révision ${String(fp.revision ?? "—")}), pas un périmètre vérifié`
     );
   }
   const wx = m?.weather as P3MeasurementRecord;
@@ -1076,7 +1082,7 @@ function P3AlertsCard({
                   {a.acknowledged ? (
                     <span className="inline-flex items-center gap-1 text-[#4ADE80]">
                       <CheckCircle2 className="h-3 w-3 shrink-0" />
-                      {`Acquittée par ${a.acknowledged_by ?? "?"}${
+                      {`Acquittée par ${a.acknowledged_by ?? "—"}${
                         a.acknowledged_at ? ` • ${formatDateTimeUtc(a.acknowledged_at)}` : ""
                       }`}
                     </span>

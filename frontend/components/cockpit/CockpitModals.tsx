@@ -18,6 +18,7 @@ import {
   p4WindLine,
   type DroneCoveragePlanResult,
   type DroneDepot,
+  type DroneScenarioDiff,
   type DroneWeatherSample,
   type LaunchWindowsResponse,
 } from "@/services/droneApi";
@@ -51,26 +52,7 @@ interface CockpitModalsProps {
     maxGustKmh: number | null;
   }) => Promise<void>;
   onCheckLaunchWindows: () => Promise<void>;
-  baselineSnapshot: {
-    windSpeedKmh: number;
-    windFromDeg: number;
-    batteryPct: number;
-    decision: string;
-    coveragePct: number;
-    returnBatteryPct: number | null;
-    etiLabel: string;
-  };
-  currentSnapshot: {
-    windSpeedKmh: number;
-    windFromDeg: number;
-    batteryPct: number | null;
-    decision: string;
-    coveragePct: number;
-    returnBatteryPct: number | null;
-    etiLabel: string;
-    reasonCodes: string[];
-  };
-  scenarioDiffRaw: Record<string, unknown> | null;
+  scenarioDiff: DroneScenarioDiff | null;
 }
 
 export function CockpitModals({
@@ -90,9 +72,7 @@ export function CockpitModals({
   launchWindows,
   onUpdateDepotPlan,
   onCheckLaunchWindows,
-  baselineSnapshot,
-  currentSnapshot,
-  scenarioDiffRaw,
+  scenarioDiff,
 }: CockpitModalsProps) {
   const [frp, setFrp] = useState(118);
   const [latOff, setLatOff] = useState(0.008);
@@ -487,65 +467,28 @@ export function CockpitModals({
 
           {modal === "diff" && (
             <div className="space-y-3.5">
-              <div className="grid grid-cols-2 gap-3 font-mono text-[11px] tabular-nums">
-                <div className="astro-well rounded-xl p-3 space-y-1.5">
-                  <div className="text-[10px] font-medium uppercase tracking-wider text-white">
-                    Avant (Baseline rev 0)
-                  </div>
-                  <div>
-                    Vent: {baselineSnapshot.windSpeedKmh} km/h (
-                    {baselineSnapshot.windFromDeg}°)
-                  </div>
-                  <div>Batterie init: {baselineSnapshot.batteryPct}%</div>
-                  <div>Décision: {baselineSnapshot.decision}</div>
-                  <div>Couverture: {baselineSnapshot.coveragePct}%</div>
-                  <div>
-                    Batterie retour: {baselineSnapshot.returnBatteryPct ?? "N/A"}%
-                  </div>
-                  <div>ETI Hôpital Azazga: {baselineSnapshot.etiLabel}</div>
+              {scenarioDiff ? (
+                <div className="max-h-[65vh] space-y-3 overflow-auto text-xs text-white">
+                  <p>Scénario simulé {scenarioDiff.scenario_id}</p>
+                  <p>{scenarioDiff.before_revision_id} → {scenarioDiff.after_revision_id}</p>
+                  <ul>{scenarioDiff.events_between.map(event => (
+                    <li key={event.event_id}>{event.event_type} · {formatDateTimeUtc(event.effective_at)} · {event.event_id}</li>
+                  ))}</ul>
+                  {scenarioDiff.outputs.map(output => {
+                    const fields = [...new Set(["status", "decision", ...output.changed_fields])].filter(field =>
+                      revisionValue(output.before?.[field]) != null || revisionValue(output.after?.[field]) != null);
+                    return <div key={output.key} className="astro-well rounded-lg p-2">
+                      <p className="font-medium">{output.key}</p>
+                      <p>{output.changed ? "Modifié" : output.recomputed ? "Recalculé · mêmes valeurs" : "Repris de la révision précédente"}</p>
+                      <dl>{fields.map(field => <div key={field} className="grid grid-cols-3 gap-2">
+                        <dt>{field.replaceAll("_", " ")}</dt>
+                        <dd>{revisionValue(output.before?.[field]) ?? "—"}</dd>
+                        <dd>{revisionValue(output.after?.[field]) ?? "—"}</dd>
+                      </div>)}</dl>
+                    </div>;
+                  })}
                 </div>
-
-                <div className="rounded-xl border border-[#E5B84B]/35 bg-[#121933]/60 p-3 space-y-1.5">
-                  <div className="text-[10px] font-medium uppercase tracking-wider text-[#F6D583]">
-                    Après (État courant)
-                  </div>
-                  <div>
-                    Vent: {currentSnapshot.windSpeedKmh} km/h (
-                    {currentSnapshot.windFromDeg}°)
-                  </div>
-                  <div>
-                    Batterie init:{" "}
-                    {currentSnapshot.batteryPct !== null ? `${currentSnapshot.batteryPct}%` : "inconnue"}
-                  </div>
-                  <div
-                    className={cn(
-                      "font-semibold",
-                      currentSnapshot.decision === "SIMULATED_GO"
-                        ? "text-[#4ADE80]"
-                        : "text-[#FCA5A5]"
-                    )}
-                  >
-                    Décision: {currentSnapshot.decision}
-                  </div>
-                  <div>Couverture: {currentSnapshot.coveragePct}%</div>
-                  <div>
-                    Batterie retour: {currentSnapshot.returnBatteryPct ?? "N/A"}%
-                  </div>
-                  <div>ETI Hôpital Azazga: {currentSnapshot.etiLabel}</div>
-                </div>
-              </div>
-
-              {currentSnapshot.reasonCodes.length > 0 && (
-                <div className="font-normal astro-well rounded-lg p-2.5 font-mono text-[10px] text-white">
-                  Motifs M8: {currentSnapshot.reasonCodes.join(" • ")}
-                </div>
-              )}
-
-              {scenarioDiffRaw && (
-                <pre className="font-light astro-well max-h-40 overflow-auto rounded-lg p-2.5 font-mono text-[10px] text-white">
-                  {JSON.stringify(scenarioDiffRaw, null, 2)}
-                </pre>
-              )}
+              ) : <p className="text-xs text-white">Comparaison de révisions indisponible</p>}
 
               <div className="flex justify-end pt-1">
                 <button
@@ -673,8 +616,18 @@ function FeasibilityDetails({
         </div>
       )}
       <div className="tabular-nums">
-        Couverture modélisée : {Math.round(plan.coverage_fraction * 100)} %
+        Couverture modélisée : {plan.coverage_fraction == null ? "—" : Math.floor(plan.coverage_fraction * 100)} %
       </div>
+      <div className="tabular-nums">
+        Cible : {areaHa(plan.target_area_m2)} · couverte prévue : {areaHa(plan.covered_area_m2)} ·
+        restante prévue : {areaHa(plan.uncovered_area_m2)} · lacunes : {plan.gap_count ?? "—"}
+      </div>
+      {plan.line_count != null && (
+        <div className="tabular-nums">
+          Axes de balayage : {plan.line_count} · orientation {plan.orientation_deg ?? "—"}°
+          {" · "}espacement {plan.line_spacing_m ?? "—"} m · fauchée {plan.swath_m ?? "—"} m
+        </div>
+      )}
       {f.quality_flags.length > 0 && (
         <div className="text-[10px] font-light">
           Hypothèses : {f.quality_flags.map(p4ReasonLabel).join(" • ")}
@@ -682,4 +635,17 @@ function FeasibilityDetails({
       )}
     </div>
   );
+}
+
+function areaHa(squareMetres: number | null) {
+  return squareMetres == null ? "—" : (squareMetres / 10000).toFixed(2) + " ha";
+}
+
+function revisionValue(value: unknown): string | null {
+  if (typeof value === "string" || typeof value === "boolean") return String(value);
+  if (typeof value === "number") return Number.isInteger(value) ? String(value) : value.toFixed(3);
+  if (Array.isArray(value) && value.every(item => typeof item === "string")) {
+    return value.length ? value.map(p4ReasonLabel).join(" · ") : null;
+  }
+  return null;
 }

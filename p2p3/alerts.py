@@ -104,7 +104,10 @@ class AlertEngine:
             "factors": json.loads(row["factors_json"]),
             "state": IncidentState(row["state"]),
             "explanation": row["explanation"],
-            "measurements": snapshot.model_dump(mode="json"),
+            "measurements": {
+                **snapshot.model_dump(mode="json"),
+                "missing_score_inputs": json.loads(row["triggering_measurements_json"]).get("missing_score_inputs"),
+            },
             "force": False,
             "repeat": True,
             "condition_key": row["condition_key"],
@@ -135,7 +138,10 @@ class AlertEngine:
         threat_by_zone: dict[str, ThreatAssessment] = {}
         for threat in threats:
             existing = threat_by_zone.get(threat.protected_zone_id)
-            if threat.eti_status == "IMPACT" and (existing is None or (threat.eti_minutes or 0) < (existing.eti_minutes or 10**9)):
+            if threat.eti_status == "IMPACT" and (existing is None or (
+                threat.eti_minutes is not None and
+                (existing.eti_minutes is None or threat.eti_minutes < existing.eti_minutes)
+            )):
                 threat_by_zone[threat.protected_zone_id] = threat
         for zone_id in sorted(current_zones - previous_zones):
             threat = threat_by_zone.get(zone_id)
@@ -152,6 +158,26 @@ class AlertEngine:
                 (f"; earliest assessed ETI is {threat.eti_minutes} minutes." if threat and threat.eti_minutes is not None else "."),
                 True,
             ))
+        for candidate in candidates:
+            zone = candidate["zone_id"]
+            zones = [zone] if zone else sorted(current_zones | set(threat_by_zone))
+            missing = []
+            for field in ("frp_mw", "footprint_area_m2", "spread_rate_m_min"):
+                if previous is None or getattr(previous, field) is None or getattr(current, field) is None:
+                    missing.append(field)
+            if current.dangerous_wind_kmh is None:
+                missing.append("dangerous_wind_kmh")
+            if current.minimum_eti_minutes is None and not any(
+                threat_by_zone[z].eti_minutes is not None for z in zones if z in threat_by_zone
+            ):
+                missing.append("eti_minutes")
+            for z in zones:
+                threat = threat_by_zone.get(z)
+                if threat is None or threat.exposed_population is None:
+                    missing.append(f"exposed_population/{z}")
+                if threat is None:
+                    missing.append(f"zone_criticality/{z}")
+            candidate["measurements"]["missing_score_inputs"] = missing
         return candidates
 
     def _score(

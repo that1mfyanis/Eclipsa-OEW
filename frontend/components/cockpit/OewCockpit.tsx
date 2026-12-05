@@ -39,20 +39,21 @@ import {
   type ZoneThreatEstimate,
 } from "@/lib/fireSpreadModel";
 import { UI_COPY, type UILang } from "@/lib/i18n";
-import { cn, formatDateTimeUtc, formatFlightDuration, haversineKm, pointInRing } from "@/lib/utils";
+import { cn, formatDateTimeUtc, formatFlightDuration, geoJsonPolygons, pointInRing } from "@/lib/utils";
 import {
   DroneApi,
   P4_DECISION_LABELS,
-  p4ReasonLabel,
   type BaselineDetection,
   type BaselineStatus,
+  type BaselineEventPage,
   type DroneCoveragePlanResult,
   type DroneDecision,
   type DroneGeofenceCollection,
   type DroneWeatherSample,
   type DroneDepot,
-  type DroneRouteSegment,
   type DroneTelemetrySnapshot,
+  type DroneMissionView,
+  type DroneScenarioDiff,
   type LaunchWindowsResponse,
 } from "@/services/droneApi";
 import {
@@ -99,100 +100,6 @@ const DEFAULT_OBSERVED_GEOJSON = {
 };
 
 const FIRE_CENTROID: LatLon = [36.713, 4.153];
-
-function buildFallbackLawnmower(center: LatLon): DroneRouteSegment[] {
-  const segs: DroneRouteSegment[] = [];
-  const depot: [number, number] = [4.0459, 36.7118];
-  const minLon = center[1] - 0.018;
-  const maxLon = center[1] + 0.018;
-  const minLat = center[0] - 0.011;
-  const rows = 5;
-  segs.push({
-    index: 0,
-    kind: "OUTBOUND",
-    start: { lon: depot[0], lat: depot[1] },
-    end: { lon: minLon, lat: minLat },
-  });
-  let idx = 1;
-  for (let r = 0; r < rows; r++) {
-    const lat = minLat + r * 0.0052;
-    const left: [number, number] = [minLon, lat];
-    const right: [number, number] = [maxLon, lat];
-    const start = r % 2 === 0 ? left : right;
-    const end = r % 2 === 0 ? right : left;
-    segs.push({
-      index: idx++,
-      kind: "SURVEY",
-      start: { lon: start[0], lat: start[1] },
-      end: { lon: end[0], lat: end[1] },
-    });
-    if (r < rows - 1) {
-      const nextLat = minLat + (r + 1) * 0.0052;
-      segs.push({
-        index: idx++,
-        kind: "TURN",
-        start: { lon: end[0], lat: end[1] },
-        end: { lon: end[0], lat: nextLat },
-      });
-    }
-  }
-  const last = segs[segs.length - 1].end;
-  segs.push({
-    index: idx,
-    kind: "RETURN",
-    start: { lon: last.lon, lat: last.lat },
-    end: { lon: depot[0], lat: depot[1] },
-  });
-  return segs;
-}
-
-function sampleDroneAlongRoute(
-  segments: DroneRouteSegment[],
-  fraction: number
-): {
-  pos: LatLon;
-  phase: "PLANNED" | "OUTBOUND" | "SURVEY" | "RETURN" | "COMPLETED";
-} {
-  if (segments.length === 0) {
-    return { pos: [36.726, 4.432], phase: "SURVEY" };
-  }
-  const f = Math.min(1, Math.max(0, fraction));
-  const lengths = segments.map((s) =>
-    Math.max(0.001, haversineKm(s.start.lat, s.start.lon, s.end.lat, s.end.lon))
-  );
-  const totalKm = lengths.reduce((acc, len) => acc + len, 0);
-  if (f <= 0) {
-    return {
-      pos: [segments[0].start.lat, segments[0].start.lon],
-      phase: "PLANNED",
-    };
-  }
-  if (f >= 1 || totalKm <= 0) {
-    const last = segments[segments.length - 1];
-    return { pos: [last.end.lat, last.end.lon], phase: "COMPLETED" };
-  }
-  const targetKm = f * totalKm;
-  let accKm = 0;
-  for (let i = 0; i < segments.length; i++) {
-    const seg = segments[i];
-    const segKm = lengths[i];
-    if (accKm + segKm >= targetKm || i === segments.length - 1) {
-      const t = Math.min(1, Math.max(0, (targetKm - accKm) / segKm));
-      const lat = seg.start.lat + (seg.end.lat - seg.start.lat) * t;
-      const lon = seg.start.lon + (seg.end.lon - seg.start.lon) * t;
-      const phase =
-        seg.kind === "OUTBOUND"
-          ? "OUTBOUND"
-          : seg.kind === "RETURN"
-            ? "RETURN"
-            : "SURVEY";
-      return { pos: [lat, lon], phase };
-    }
-    accKm += segKm;
-  }
-  const last = segments[segments.length - 1];
-  return { pos: [last.end.lat, last.end.lon], phase: "COMPLETED" };
-}
 
 const DEFAULT_DEPOTS: DroneDepot[] = [
   {
@@ -269,14 +176,6 @@ function geofenceToP3Zone(f: DroneGeofenceCollection["features"][number]): P3Zon
 const P3_REFRESH_MS = 30_000;
 // Who acknowledges from this console: the cockpit has no operator login.
 const P3_OPERATOR = "Opérateur cockpit";
-// Evidence for the selected perimeter: M0 detections inside it, EONET events touching its box.
-const PERIMETER_BBOX: [number, number, number, number] = [
-  Math.min(...DEFAULT_OBSERVED_PERIMETER.map((p) => p[1])),
-  Math.min(...DEFAULT_OBSERVED_PERIMETER.map((p) => p[0])),
-  Math.max(...DEFAULT_OBSERVED_PERIMETER.map((p) => p[1])),
-  Math.max(...DEFAULT_OBSERVED_PERIMETER.map((p) => p[0])),
-];
-
 // Audit 4A: the map's thermal detections are the M0 baseline's FIRMS detections (drone API):
 // the newest ones in a box around the cockpit's default view (W, S, E, N). The total in the box
 // is shown with them. Offline, none are drawn: no stand-in detections are invented.
@@ -299,12 +198,6 @@ function detectionToHotspot(d: BaselineDetection): CockpitHotspot {
   };
 }
 
-type MissionPhase =
-  | "PLANNED"
-  | "OUTBOUND"
-  | "SURVEY"
-  | "RETURN"
-  | "COMPLETED";
 
 export function OewCockpit() {
   const [lang, setLang] = useState<UILang>("fr");
@@ -315,6 +208,7 @@ export function OewCockpit() {
   );
   const [layers, setLayers] = useState<CockpitLayerState>({
     detections: true,
+    events: true,
     footprint: true,
     forecasts: true,
     zones: true,
@@ -327,8 +221,8 @@ export function OewCockpit() {
   // Backend-connected state
   const [droneBackendOnline, setDroneBackendOnline] = useState(false);
   const [depots, setDepots] = useState<DroneDepot[]>(DEFAULT_DEPOTS);
-  const [selectedIncidentCode, setSelectedIncidentCode] =
-    useState("KAB-0412");
+  const [incidentChoice, setIncidentChoice] =
+    useState<string | null>(null);
   const [selectedDepotId, setSelectedDepotId] = useState("DEPOT-TIZI");
   // Audit 4C: launch values the operator set as SYNTHETIC simulation inputs; null = unknown, the
   // depot record decides (both are empty in the organizer file, so P4 stays UNDETERMINED).
@@ -412,6 +306,8 @@ export function OewCockpit() {
       el.removeEventListener("touchend", onTouchEnd);
     };
   }, [lang, switchDesktop]);
+  const [eventLayer, setEventLayer] = useState<BaselineEventPage | null>(null);
+  const [eventError, setEventError] = useState(false);
   const [baselineStatus, setBaselineStatus] = useState<BaselineStatus | null>(null);
   const [detectionLayer, setDetectionLayer] = useState<{
     status: "idle" | "ok" | "error";
@@ -428,122 +324,145 @@ export function OewCockpit() {
   const [m0Zones, setM0Zones] = useState<P3Zone[] | null>(null);
   const seenAlertIdsRef = useRef<Set<string> | null>(null);
   // Audit 4B: evidence for the selected perimeter (replaces a constant FRP series and "FIRMS + EONET").
-  const [perimeterEvidence, setPerimeterEvidence] = useState<{
+  const [evidence, setPerimeterEvidence] = useState<{
+    footprintKey: string;
     status: "ok" | "error";
     detections: BaselineDetection[];
     eventsTotal: number;
   } | null>(null);
 
   // Coverage & Live Mission State
-  const [coveragePlan, setCoveragePlan] =
-    useState<DroneCoveragePlanResult | null>(null);
+  const [resolvedPlan, setResolvedPlan] = useState<{
+    key: string;
+    result: DroneCoveragePlanResult;
+    wind: DroneWeatherSample | null;
+  } | null>(null);
+  const [syntheticIncidents, setSyntheticIncidents] = useState<Awaited<ReturnType<typeof DroneApi.listIncidents>>>([]);
   // Audit 4C: the wind M8 used, sampled from the same grid at the decision time (direction included).
-  const [planWind, setPlanWind] = useState<DroneWeatherSample | null>(null);
-  const [launchWindows, setLaunchWindows] =
-    useState<LaunchWindowsResponse | null>(null);
-  const [missionId, setMissionId] = useState<string | null>(null);
+  const [windowResult, setWindowResult] =
+    useState<{ key: string; windows: LaunchWindowsResponse } | null>(null);
+  const [mission, setMission] = useState<DroneMissionView["mission"] | null>(null);
+  const [missionTarget, setMissionTarget] = useState<{
+    id: string;
+    geometry: { type: string; coordinates: unknown } | null;
+  } | null>(null);
+  const missionId = mission?.mission_id ?? null;
+  const [commandPending, setCommandPending] = useState(false);
   const [telemetry, setTelemetry] = useState<DroneTelemetrySnapshot | null>(
     null
   );
-  const [missionPhase, setMissionPhase] =
-    useState<MissionPhase>("SURVEY");
 
   // Timeline & playback controls
   const [timelineMinutes, setTimelineMinutes] = useState(152); // 14:32 UTC (152 min after 12:00)
-  const [localFlightSec, setLocalFlightSec] = useState(1058); // ~17:38 simulated flight elapsed at 14:32 UTC
-  const [isPlaying, setIsPlaying] = useState(false);
+  const isPlaying = telemetry?.state === "OUTBOUND" || telemetry?.state === "SURVEY" || telemetry?.state === "RETURN";
+  const commandLock = useRef(false);
+  const canSelectIncident = !commandPending && (!missionId || (
+    telemetry != null && ["PLANNED", "COMPLETED", "ABORTED", "SIMULATED_MISSION_FAILURE"].includes(telemetry.state)
+  ));
   const [speed, setSpeed] = useState<1 | 10 | 60>(60);
 
   // Modals & scenario diff
   const [activeModal, setActiveModal] = useState<ActiveCockpitModal>(null);
-  const [scenarioDiffRaw, setScenarioDiffRaw] = useState<Record<
-    string,
-    unknown
-  > | null>(null);
+  const [scenarioResult, setScenarioResult] = useState<{ key: string; diff: DroneScenarioDiff } | null>(null);
+  const windInjectionPending = useRef(false);
+  const scenarioIds = useRef(new Map<string, string>());
   const [statusToast, setStatusToast] = useState<string | null>(null);
 
-  const wsRef = useRef<WebSocket | null>(null);
+  const acceptTelemetry = useCallback((next: DroneTelemetrySnapshot) => {
+    setTelemetry(previous => {
+      if (previous?.mission_id !== next.mission_id) return next;
+      if (previous.run > next.run || (previous.run === next.run && previous.sequence >= next.sequence)) return previous;
+      return next;
+    });
+  }, []);
+
+  const selectIncident = (id: string) => {
+    if (!canSelectIncident || commandLock.current) return;
+    const currentId = missionTarget?.id ?? incidentChoice ?? p3.incidents[0]?.id;
+    if (id === currentId) return;
+    if (id !== "KAB-0412" && !p3.incidents.some(item => item.id === id) &&
+        !syntheticIncidents.some(item => item.incident_id === id)) {
+      showToast("Aucune emprise disponible pour ce lieu");
+      return;
+    }
+    setIncidentChoice(id);
+    setMission(null);
+    setMissionTarget(null);
+    setTelemetry(null);
+    setResolvedPlan(null);
+    setWindowResult(null);
+  };
 
   const showToast = useCallback((msg: string) => {
     setStatusToast(msg);
     setTimeout(() => setStatusToast(null), 4200);
   }, []);
 
-  // The P4 target: the drone API's synthetic incident by id, otherwise the cockpit's constant
-  // perimeter (D.1). Plan, mission and launch windows all use the same one.
-  const planTarget = useMemo(
-    () =>
-      selectedIncidentCode === "INC-SYN-001"
-        ? { incidentId: "INC-SYN-001" }
-        : { incidentGeometry: DEFAULT_OBSERVED_GEOJSON },
-    [selectedIncidentCode]
-  );
-
-  // Load real depots & initial coverage plan from OEW Drone Ops backend (:8001)
-  const runCoveragePlan = useCallback(
-    async (opts?: {
-      depotId?: string;
-      avail?: boolean | null;
-      batt?: number | null;
-      gustKmh?: number | null;
-    }) => {
-      const targetDepot = opts?.depotId ?? selectedDepotId;
-      const targetAvail = opts?.avail !== undefined ? opts.avail : depotAvailable;
-      const targetBatt = opts?.batt !== undefined ? opts.batt : batteryPct;
-      const targetGust = opts?.gustKmh !== undefined ? opts.gustKmh : maxGustKmh;
-
-      try {
-        const plan = await DroneApi.planCoverage({
-          ...planTarget,
-          depotId: targetDepot,
-          available: targetAvail,
-          batteryPct: targetBatt,
-          maxGustMs: targetGust !== null ? targetGust / 3.6 : null,
-        });
-        setCoveragePlan(plan);
-        setDroneBackendOnline(true);
-        // The direction is not in the plan result: sample the grid M8 used, at the decision time,
-        // and keep it only when it is that grid (one grid along the whole route).
-        const grids = plan.feasibility.weather?.grid_ids ?? [];
-        const seg = plan.route.segments[0];
-        if (grids.length === 1 && seg) {
-          const sample = await DroneApi.sampleWeather(
-            (seg.start.lon + seg.end.lon) / 2,
-            (seg.start.lat + seg.end.lat) / 2,
-            plan.feasibility.generated_at
-          ).catch(() => null);
-          setPlanWind(sample && sample.grid_id === grids[0] ? sample : null);
-        } else {
-          setPlanWind(null);
-        }
-      } catch {
-        // Offline: no P4 decision; the screen says so.
-      }
-    },
-    [selectedDepotId, depotAvailable, batteryPct, maxGustKmh, planTarget]
-  );
+  const incident = p3.incidents.find(item => item.id === (incidentChoice ?? p3.incidents[0]?.id));
+  const synthetic = syntheticIncidents.find(item => item.incident_id === incidentChoice);
+  const demoSelected = incidentChoice === "KAB-0412";
+  const selectedIncidentCode = missionTarget?.id ?? incident?.id ?? synthetic?.incident_id ?? (demoSelected ? "KAB-0412" : "");
+  const footprint = missionTarget?.geometry ?? incident?.observed_geometry ?? synthetic?.geometry ?? (demoSelected ? DEFAULT_OBSERVED_GEOJSON : null);
+  const footprintKey = JSON.stringify(footprint);
+  const incidentPolygons = useMemo(() => geoJsonPolygons(JSON.parse(footprintKey)), [footprintKey]);
+  const syntheticId = synthetic?.incident_id;
+  const planTarget = useMemo(() => {
+    if (syntheticId) return { incidentId: syntheticId };
+    const geometry = JSON.parse(footprintKey);
+    return geometry ? { incidentGeometry: geometry } : null;
+  }, [footprintKey, syntheticId]);
+  const planRequest = useMemo(() => planTarget && ({
+    ...planTarget,
+    depotId: selectedDepotId,
+    available: depotAvailable,
+    batteryPct,
+    maxGustMs: maxGustKmh == null ? null : maxGustKmh / 3.6,
+  }), [planTarget, selectedDepotId, depotAvailable, batteryPct, maxGustKmh]);
+  const planKey = JSON.stringify([selectedIncidentCode, planRequest]);
+  const launchWindows = windowResult?.key === planKey ? windowResult.windows : null;
+  const scenarioDiff = scenarioResult?.key === planKey ? scenarioResult.diff : null;
+  const coveragePlan = resolvedPlan?.key === planKey ? resolvedPlan.result : null;
+  const planWind = resolvedPlan?.key === planKey ? resolvedPlan.wind : null;
+  const perimeterEvidence = evidence?.footprintKey === footprintKey ? evidence : null;
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      try {
-        const [, fetchedDepots] = await Promise.all([
-          DroneApi.health(),
-          DroneApi.listDepots(),
-        ]);
+    Promise.all([DroneApi.health(), DroneApi.listDepots(), DroneApi.listIncidents()])
+      .then(([, fetchedDepots, incidents]) => {
         if (cancelled) return;
         setDroneBackendOnline(true);
-        if (fetchedDepots.length > 0) setDepots(fetchedDepots);
-        // Audit 4C: no assumed availability or battery; the depot record decides.
-        await runCoveragePlan({ depotId: "DEPOT-TIZI" });
-      } catch {
+        if (fetchedDepots.length) setDepots(fetchedDepots);
+        setSyntheticIncidents(incidents);
+      }).catch(() => {
         if (!cancelled) setDroneBackendOnline(false);
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (!droneBackendOnline || !planRequest) return;
+    let cancelled = false;
+    async function loadPlan(request: NonNullable<typeof planRequest>) {
+      const result = await DroneApi.planCoverage(request);
+      if (cancelled) return;
+      const grids = result.feasibility.weather?.grid_ids ?? [];
+      const leg = result.route.segments[0];
+      const sample = grids.length === 1 && leg ? await DroneApi.sampleWeather(
+        (leg.start.lon + leg.end.lon) / 2, (leg.start.lat + leg.end.lat) / 2,
+        result.feasibility.generated_at,
+      ).catch(() => null) : null;
+      if (!cancelled) {
+        setResolvedPlan({ key: planKey, result, wind: sample?.grid_id === grids[0] ? sample : null });
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [runCoveragePlan]);
+    }
+    void loadPlan(planRequest).catch(() => {
+      if (!cancelled) {
+        setResolvedPlan(null);
+        showToast("Plan UAV indisponible");
+      }
+    });
+    return () => { cancelled = true; };
+  }, [droneBackendOnline, planRequest, planKey, showToast]);
 
   // Audit 4A: M0 baseline status and detections from the drone API, once it answers.
   useEffect(() => {
@@ -564,6 +483,21 @@ export function OewCockpit() {
       .catch(() => {
         if (!cancelled) setDetectionLayer({ status: "error", items: [], total: null });
       });
+    (async () => {
+      const first = await DroneApi.listBaselineEvents(MAP_DETECTION_BBOX);
+      const items = [...first.items];
+      while (!cancelled && items.length < first.total) {
+        const next = await DroneApi.listBaselineEvents(MAP_DETECTION_BBOX, 50, items.length);
+        if (!next.items.length) throw Error("Page EONET manquante");
+        items.push(...next.items);
+      }
+      if (!cancelled) {
+        setEventLayer({ items, total: first.total });
+        setEventError(false);
+      }
+    })().catch(() => {
+      if (!cancelled) { setEventLayer(null); setEventError(true); }
+    });
     DroneApi.baselineStatus()
       .then((s) => {
         if (!cancelled) setBaselineStatus(s);
@@ -580,29 +514,47 @@ export function OewCockpit() {
   // chart) and the EONET events whose extent touches its box. Replaces a constant FRP series and a
   // fixed "FIRMS + EONET".
   useEffect(() => {
-    if (!droneBackendOnline) return;
+    const points = incidentPolygons.flat(2);
+    if (!droneBackendOnline || points.length === 0) return;
     let cancelled = false;
-    Promise.all([
-      DroneApi.listBaselineDetections({ bbox: PERIMETER_BBOX, limit: 1000 }),
-      DroneApi.listBaselineEvents(PERIMETER_BBOX, 1),
-    ])
+    const bbox: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const [lat, lon] of points) {
+      bbox[0] = Math.min(bbox[0], lon);
+      bbox[1] = Math.min(bbox[1], lat);
+      bbox[2] = Math.max(bbox[2], lon);
+      bbox[3] = Math.max(bbox[3], lat);
+    }
+    async function detectionsInFootprint() {
+      const items: BaselineDetection[] = [];
+      let offset = 0;
+      while (!cancelled) {
+        const page = await DroneApi.listBaselineDetections({ bbox, limit: 1000, offset });
+        items.push(...page.items.filter(detection => incidentPolygons.some(([outer, ...holes]) =>
+          pointInRing(detection.lat, detection.lon, outer) &&
+          !holes.some(hole => pointInRing(detection.lat, detection.lon, hole)))));
+        offset += page.items.length;
+        if (offset >= page.total) break;
+        if (!page.items.length) throw Error("Page FIRMS manquante");
+      }
+      return items;
+    }
+    Promise.all([detectionsInFootprint(), DroneApi.listBaselineEvents(bbox, 1)])
       .then(([detections, events]) => {
         if (cancelled) return;
         setPerimeterEvidence({
+          footprintKey,
           status: "ok",
-          detections: detections.items.filter((d) =>
-            pointInRing(d.lat, d.lon, DEFAULT_OBSERVED_PERIMETER)
-          ),
+          detections,
           eventsTotal: events.total,
         });
       })
       .catch(() => {
-        if (!cancelled) setPerimeterEvidence({ status: "error", detections: [], eventsTotal: 0 });
+        if (!cancelled) setPerimeterEvidence({ footprintKey, status: "error", detections: [], eventsTotal: 0 });
       });
     return () => {
       cancelled = true;
     };
-  }, [droneBackendOnline]);
+  }, [droneBackendOnline, footprintKey, incidentPolygons]);
 
   const frpPoints = useMemo(
     () =>
@@ -616,14 +568,14 @@ export function OewCockpit() {
         })),
     [perimeterEvidence]
   );
-  const perimeterEvidenceText = !droneBackendOnline
+  const perimeterEvidenceText = !planTarget ? "aucune emprise sélectionnée" : !droneBackendOnline
     ? "indisponibles (API drone hors ligne)"
     : perimeterEvidence === null
       ? "lecture de la base M0…"
       : perimeterEvidence.status === "error"
         ? "indisponibles (base M0 non lue)"
         : `${perimeterEvidence.detections.length} détection(s) FIRMS • ${perimeterEvidence.eventsTotal} événement(s) EONET`;
-  const frpEmptyText = !droneBackendOnline
+  const frpEmptyText = !planTarget ? "Aucune emprise sélectionnée" : !droneBackendOnline
     ? "Détections M0 indisponibles (API drone hors ligne)"
     : perimeterEvidence === null
       ? "Lecture de la base M0…"
@@ -633,135 +585,78 @@ export function OewCockpit() {
           ? "Aucune détection M0 dans ce périmètre"
           : `${perimeterEvidence.detections.length} détection(s), FRP non renseignée`;
 
-  // Connect WebSocket when a live mission exists
+  const missionRun = telemetry?.run;
   useEffect(() => {
     if (!missionId) return;
-    const ws = new WebSocket(DroneApi.wsUrlForMission(missionId, 0));
-    wsRef.current = ws;
-
-    ws.onmessage = (evt) => {
+    const ws = new WebSocket(DroneApi.wsUrlForMission(missionId));
+    ws.onmessage = (event) => {
       try {
-        const msg = JSON.parse(evt.data) as {
-          type: string;
-          data?: DroneTelemetrySnapshot;
-          state?: string;
-        };
-        if (msg.type === "telemetry" && msg.data) {
-          setTelemetry(msg.data);
-          if (
-            msg.data.state === "PLANNED" ||
-            msg.data.state === "OUTBOUND" ||
-            msg.data.state === "SURVEY" ||
-            msg.data.state === "RETURN" ||
-            msg.data.state === "COMPLETED"
-          ) {
-            setMissionPhase(msg.data.state);
-          }
-        } else if (msg.type === "end") {
-          setIsPlaying(false);
+        const message = JSON.parse(event.data) as { type: string; data?: DroneTelemetrySnapshot };
+        if (message.type === "telemetry" && message.data?.mission_id === missionId) {
+          acceptTelemetry(message.data);
         }
       } catch {
-        // ignore malformed frames
+        // Ignore malformed frames.
       }
     };
-
     return () => {
+      ws.onmessage = null;
       ws.close();
-      wsRef.current = null;
     };
-  }, [missionId]);
+  }, [missionId, missionRun, acceptTelemetry]);
 
-  // Fallback HTTP telemetry sync while playing (ensures smooth live updates even if WS lags)
+  // Poll the latest snapshot to recover from dropped WebSocket frames.
   useEffect(() => {
-    if (!isPlaying || !missionId || !droneBackendOnline) return;
-    const poll = setInterval(() => {
-      DroneApi.getTelemetry(missionId)
-        .then((hist) => {
-          const latest = hist[hist.length - 1];
-          if (!latest) return;
-          setTelemetry(latest);
-          if (
-            latest.state === "PLANNED" ||
-            latest.state === "OUTBOUND" ||
-            latest.state === "SURVEY" ||
-            latest.state === "RETURN" ||
-            latest.state === "COMPLETED"
-          ) {
-            setMissionPhase(latest.state);
-          }
-          if (
-            latest.state === "COMPLETED" ||
-            latest.state === "ABORTED" ||
-            latest.state === "SIMULATED_MISSION_FAILURE"
-          ) {
-            setIsPlaying(false);
-          }
-        })
-        .catch(() => null);
-    }, 650);
-    return () => clearInterval(poll);
-  }, [isPlaying, missionId, droneBackendOnline]);
-
-  const routeSegments = useMemo(() => {
-    if (coveragePlan?.route.segments && coveragePlan.route.segments.length > 0) {
-      return coveragePlan.route.segments;
+    if (!missionId || !droneBackendOnline || !isPlaying) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    async function refresh(id: string) {
+      const view = await DroneApi.getMission(id).catch(() => null);
+      if (cancelled) return;
+      if (view?.latest) acceptTelemetry(view.latest);
+      timer = setTimeout(() => void refresh(id), 1000);
     }
-    return buildFallbackLawnmower(DEFAULT_CENTER);
-  }, [coveragePlan]);
+    timer = setTimeout(() => void refresh(missionId), 1000);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [missionId, droneBackendOnline, isPlaying, acceptTelemetry]);
 
-  const totalFlightSec = useMemo(() => {
-    const backendTotal = coveragePlan?.feasibility.durations?.total_s;
-    if (backendTotal !== null && backendTotal !== undefined && Number.isFinite(backendTotal) && backendTotal > 0) {
-      return Math.round(backendTotal);
+  const [flownCoverage, setFlownCoverage] = useState<Awaited<ReturnType<typeof DroneApi.getMissionCoverage>> | null>(null);
+  const missionState = telemetry?.state;
+  useEffect(() => {
+    if (!missionId || missionRun == null) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    async function refresh(id: string) {
+      try {
+        const result = await DroneApi.getMissionCoverage(id);
+        if (!cancelled) setFlownCoverage(result);
+      } catch {
+        if (!cancelled) setFlownCoverage(null);
+      }
+      if (!cancelled && isPlaying) timer = setTimeout(() => void refresh(id), 1500);
     }
-    const activeDepot = depots.find((d) => d.depot_id === selectedDepotId) ?? depots[0];
-    const cruiseMs = activeDepot?.profile.cruise_airspeed_ms || 18.06;
-    const totalMeters = routeSegments.reduce(
-      (sum, seg) =>
-        sum + haversineKm(seg.start.lat, seg.start.lon, seg.end.lat, seg.end.lon) * 1000,
-      0
-    );
-    return Math.max(60, Math.round(totalMeters / cruiseMs));
-  }, [coveragePlan, depots, selectedDepotId, routeSegments]);
+    void refresh(missionId);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [missionId, missionRun, missionState, isPlaying]);
+  const flownGeometry = flownCoverage && flownCoverage.mission_id === missionId &&
+    flownCoverage.run === missionRun && flownCoverage.revision_id === telemetry?.revision_id
+    ? flownCoverage.geometry : null;
+  const routeSegments = (mission?.route ?? coveragePlan?.route)?.segments ?? [];
+  const activeFeasibility = mission ? mission.feasibility : coveragePlan?.feasibility;
+  const totalFlightSec = activeFeasibility?.durations?.total_s ?? undefined;
+  const flightElapsedSec = telemetry?.elapsed_s;
+  const dronePosition: LatLon | null = telemetry ? [telemetry.lat, telemetry.lon] : null;
 
-  // Timeline playback tick (advances simulated clock & drone flying timer when no WS telemetry active)
   useEffect(() => {
     if (!isPlaying) return;
     const interval = setInterval(() => {
       setTimelineMinutes((m) => (m >= 360 ? 0 : Math.min(360, m + (speed === 60 ? 6 : speed === 10 ? 2 : 1))));
-      if (!telemetry) {
-        const deltaFlightSec = speed * 0.5;
-        setLocalFlightSec((prev) =>
-          prev + deltaFlightSec >= totalFlightSec ? 0 : prev + deltaFlightSec
-        );
-      }
     }, 500);
     return () => clearInterval(interval);
-  }, [isPlaying, speed, telemetry, totalFlightSec]);
-
-  const flightElapsedSec =
-    telemetry?.elapsed_s !== undefined && telemetry?.elapsed_s !== null
-      ? Math.max(0, Math.round(telemetry.elapsed_s))
-      : Math.min(totalFlightSec, Math.round(localFlightSec));
-
-  // Simulated drone position & phase from live WebSocket telemetry OR smooth route progression
-  const localDroneSample = useMemo(
-    () =>
-      sampleDroneAlongRoute(
-        routeSegments,
-        flightElapsedSec / Math.max(1, totalFlightSec)
-      ),
-    [routeSegments, flightElapsedSec, totalFlightSec]
-  );
-
-  const dronePosition = useMemo<LatLon | null>(() => {
-    if (telemetry) return [telemetry.lat, telemetry.lon];
-    return localDroneSample.pos;
-  }, [telemetry, localDroneSample]);
-
-  const effectiveMissionPhase: MissionPhase = telemetry
-    ? missionPhase
-    : localDroneSample.phase;
+  }, [isPlaying, speed]);
 
   const applyPlacePreset = useCallback(
     (placeId: "TIZI" | "KALA") => {
@@ -844,11 +739,11 @@ export function OewCockpit() {
   const spreadAreasHa = useMemo(
     () => ({
       obs: computePolygonAreaHa(DEFAULT_OBSERVED_PERIMETER),
-      h1: computePolygonAreaHa(forecast1h),
-      h3: computePolygonAreaHa(forecast3h),
-      h6: computePolygonAreaHa(forecast6h),
+      h1: demoSelected ? computePolygonAreaHa(forecast1h) : null,
+      h3: demoSelected ? computePolygonAreaHa(forecast3h) : null,
+      h6: demoSelected ? computePolygonAreaHa(forecast6h) : null,
     }),
-    [forecast1h, forecast3h, forecast6h]
+    [forecast1h, forecast3h, forecast6h, demoSelected]
   );
 
   const downwindRosMMin = useMemo(
@@ -867,26 +762,25 @@ export function OewCockpit() {
   // The browser's own estimate (lib/fireSpreadModel) on the constant perimeter: context only, labelled.
   const browserZoneThreats = useMemo(
     () =>
-      Object.fromEntries(
+      demoSelected ? Object.fromEntries(
         cockpitZones.map((z) => [
           z.id,
           estimateZoneThreat(DEFAULT_OBSERVED_PERIMETER, FIRE_CENTROID, z.polygon, envConditions),
         ])
-      ) as Record<string, ZoneThreatEstimate>,
-    [cockpitZones, envConditions]
+      ) as Record<string, ZoneThreatEstimate> : {},
+    [cockpitZones, envConditions, demoSelected]
   );
   const noZoneThreat = useMemo(
     () => estimateZoneThreat(DEFAULT_OBSERVED_PERIMETER, FIRE_CENTROID, [], envConditions),
     [envConditions]
   );
-  const gf02Threat = browserZoneThreats["GF-02"] ?? noZoneThreat;
   const menaceRows = useMemo(
     () =>
       ["GF-02", "GF-01"].flatMap((id) => {
         const zone = cockpitZones.find((z) => z.id === id);
-        return zone ? [{ zone, threat: browserZoneThreats[id] ?? noZoneThreat }] : [];
+        return demoSelected && zone ? [{ zone, threat: browserZoneThreats[id] ?? noZoneThreat }] : [];
       }),
-    [cockpitZones, browserZoneThreats, noZoneThreat]
+    [cockpitZones, browserZoneThreats, noZoneThreat, demoSelected]
   );
 
   const zoneP3Status = useMemo(() => {
@@ -1016,121 +910,97 @@ export function OewCockpit() {
   }, [timelineMinutes]);
 
   // Derived mission telemetry stats
-  const displayCoveragePct =
-    telemetry?.coverage_fraction !== null &&
-    telemetry?.coverage_fraction !== undefined
-      ? Math.round(telemetry.coverage_fraction * 100)
-      : coveragePlan
-        ? Math.round(coveragePlan.coverage_fraction * 100)
-        : 96;
+  const fraction = missionId ? telemetry?.coverage_fraction : coveragePlan?.coverage_fraction;
+  const displayCoveragePct = fraction == null ? null : Math.floor(fraction * 100);
 
   // Audit 4C: in flight, the telemetry battery; before, the battery the plan expects at landing
   // (BatteryBudget.end_battery_pct); null when unknown.
-  const displayReturnBatteryPct: number | null =
-    telemetry?.battery_pct !== undefined && telemetry?.battery_pct !== null
-      ? Math.round(telemetry.battery_pct)
-      : coveragePlan?.feasibility.battery?.end_battery_pct !== undefined &&
-          coveragePlan?.feasibility.battery?.end_battery_pct !== null
-        ? Math.max(0, Math.round(coveragePlan.feasibility.battery.end_battery_pct))
-        : null;
-  const batteryInFlight =
-    telemetry?.battery_pct !== undefined && telemetry?.battery_pct !== null;
-  // In flight, the telemetry's remaining time; before, the plan's margin above the reserve.
-  const batteryRemainingMin: number | null =
-    telemetry?.battery_time_remaining_s !== null &&
-    telemetry?.battery_time_remaining_s !== undefined
-      ? Math.round(telemetry.battery_time_remaining_s / 60)
-      : coveragePlan?.feasibility.battery?.margin_s !== undefined &&
-          coveragePlan?.feasibility.battery?.margin_s !== null
-        ? Math.round(coveragePlan.feasibility.battery.margin_s / 60)
-        : null;
+  const batteryInFlight = missionId !== null;
+  const batteryPctForDisplay = batteryInFlight
+    ? telemetry?.battery_pct : coveragePlan?.feasibility.battery?.end_battery_pct;
+  const batteryTimeForDisplay = batteryInFlight
+    ? telemetry?.battery_time_remaining_s : coveragePlan?.feasibility.battery?.margin_s;
+  const displayReturnBatteryPct = batteryPctForDisplay == null ? null : Math.round(batteryPctForDisplay);
+  const batteryRemainingMin = batteryTimeForDisplay == null ? null : Math.round(batteryTimeForDisplay / 60);
 
-  const scannedAreaHa = coveragePlan
-    ? (coveragePlan.target_area_m2 / 10000) * (displayCoveragePct / 100)
-    : null;
+  const scannedAreaHa = telemetry ? telemetry.covered_area_m2 / 10000 : null;
 
   // Audit 4C: the decision is the drone API's (P4/M8), or none. The browser no longer turns its own
   // wind above 42 km/h into NO GO, and no plan no longer reads as GO.
   const missionDecision: DroneDecision | null = coveragePlan?.feasibility.decision ?? null;
 
-  const etiGf02 = gf02Threat.label;
 
   const handleCommitWind = useCallback(
     async (spd: number, dir: number) => {
       setWindSpeedKmh(spd);
       setWindFromDeg(dir);
-      if (droneBackendOnline) {
-        try {
-          const diff = await DroneApi.createScenarioAndInjectWind({
-            scenarioId: "cockpit-live",
-            incidentId: "INC-SYN-001",
-            depotId: selectedDepotId,
-            windSpeedKmh: spd,
-            windFromDeg: dir,
-            available: depotAvailable,
-            batteryPct,
-          });
-          setScenarioDiffRaw(diff);
-        } catch {
-          // ignore if scenario store resets
-        }
+      if (!droneBackendOnline || !syntheticId) {
+        showToast(demoSelected ? "Vent de démonstration mis à jour" : "Scénario M11 indisponible pour cette emprise");
+        return;
       }
-      // Audit 4C: the P4 plan uses the M0 weather, not this wind, so it is not recomputed here.
-      // Routing an operator wind into the decision goes through M11 scenarios (review E).
-      showToast(
-        `Vent du modèle navigateur : ${Math.round(spd)} km/h (${dir}°). La décision P4 garde la météo M0.`
-      );
+      if (windInjectionPending.current) {
+        showToast("Une révision M11 est en cours");
+        return;
+      }
+      const randomId = () => [...crypto.getRandomValues(new Uint32Array(4))].map(n => n.toString(16).padStart(8, "0")).join("");
+      const id = scenarioIds.current.get(planKey) ?? ("cockpit-" + randomId());
+      scenarioIds.current.set(planKey, id);
+      windInjectionPending.current = true;
+      try {
+        const diff = await DroneApi.createScenarioAndInjectWind({
+          scenarioId: id, incidentId: syntheticId, depotId: selectedDepotId,
+          windSpeedKmh: spd, windFromDeg: dir, available: depotAvailable, batteryPct,
+        });
+        setScenarioResult({ key: planKey, diff });
+        showToast("Révision M11 " + diff.after_revision_id);
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : "Révision M11 indisponible");
+      } finally {
+        windInjectionPending.current = false;
+      }
     },
-    [droneBackendOnline, selectedDepotId, depotAvailable, batteryPct, showToast]
+    [droneBackendOnline, syntheticId, demoSelected, planKey, selectedDepotId, depotAvailable, batteryPct, showToast]
   );
 
-  const handleTogglePlay = async () => {
-    const nextPlay = !isPlaying;
-    // Audit 4C: the drone API refuses to fly a mission that is not SIMULATED_GO; say why here
-    // instead of animating a flight the backend did not accept.
-    if (droneBackendOnline && !missionId && nextPlay && missionDecision !== "SIMULATED_GO") {
-      const reasons = (coveragePlan?.feasibility.reason_codes ?? []).map(p4ReasonLabel).join(", ");
-      showToast(
-        missionDecision === null
-          ? "Pas de décision P4 : mission non lancée"
-          : `Mission non lancée : ${P4_DECISION_LABELS[missionDecision]}${reasons ? ` (${reasons})` : ""}`
-      );
+  const runMissionCommand = async (action: () => Promise<void>) => {
+    if (!droneBackendOnline || commandLock.current) {
+      if (!droneBackendOnline) showToast("API drone hors ligne : commande indisponible");
       return;
     }
-    setIsPlaying(nextPlay);
-
-    if (!droneBackendOnline) return;
+    commandLock.current = true;
+    setCommandPending(true);
     try {
-      if (!missionId && nextPlay) {
-        const created = await DroneApi.createMission({
-          ...planTarget,
-          depotId: selectedDepotId,
-          available: depotAvailable,
-          batteryPct,
-          speed,
-        });
-        const mid = created.mission.mission_id;
-        if (created.state !== "PLANNED") {
-          await DroneApi.commandMission(mid, "restart");
-        }
-        await DroneApi.setMissionSpeed(mid, speed);
-        setMissionId(mid);
-        await DroneApi.commandMission(mid, "start", true);
-        showToast(
-          `Mission ${mid} démarrée (WebSocket live x${speed})`
-        );
-      } else if (missionId) {
-        await DroneApi.commandMission(
-          missionId,
-          nextPlay ? "resume" : "pause"
-        );
-      }
-    } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : "Simulation locale active"
-      );
+      await action();
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Commande indisponible");
+    } finally {
+      commandLock.current = false;
+      setCommandPending(false);
     }
   };
+
+  const handleTogglePlay = () => runMissionCommand(async () => {
+    if (missionId) {
+      const command = isPlaying ? "pause" : telemetry?.state === "PLANNED" ? "start" : "resume";
+      const view = await DroneApi.commandMission(missionId, command);
+      if (view.latest) acceptTelemetry(view.latest);
+      return;
+    }
+    if (!planRequest || missionDecision !== "SIMULATED_GO") {
+      const decision = missionDecision ? P4_DECISION_LABELS[missionDecision] : "décision P4 indisponible";
+      showToast("Mission non lancée · " + decision);
+      return;
+    }
+    const created = await DroneApi.createMission({ ...planRequest, speed });
+    const id = created.mission.mission_id;
+    const ready = created.state === "PLANNED" ? created : await DroneApi.commandMission(id, "restart");
+    setMissionTarget({ id: selectedIncidentCode, geometry: footprint });
+    setMission(ready.mission);
+    setTelemetry(ready.latest ?? null);
+    await DroneApi.setMissionSpeed(id, speed);
+    const started = await DroneApi.commandMission(id, "start");
+    if (started.latest) acceptTelemetry(started.latest);
+  });
 
   const handleSpeedChange = async (nextSpeed: 1 | 10 | 60) => {
     setSpeed(nextSpeed);
@@ -1139,25 +1009,18 @@ export function OewCockpit() {
     }
   };
 
-  const handleReturnToBase = async () => {
-    if (!missionId || !droneBackendOnline) {
-      setMissionPhase("RETURN");
-      showToast("Retour base simulé enclenché (RTB)");
+  const handleReturnToBase = () => runMissionCommand(async () => {
+    if (!missionId) return;
+    const result = await DroneApi.returnToBase(missionId);
+    if (!result.accepted || !result.successor_mission_id) {
+      showToast("RTB refusé · " + result.reason_codes.join(", "));
       return;
     }
-    try {
-      const res = await DroneApi.returnToBase(missionId);
-      if (res.accepted && res.successor_mission_id) {
-        setMissionId(res.successor_mission_id);
-        setMissionPhase("RETURN");
-        showToast(`RTB accepté → Mission retour ${res.successor_mission_id}`);
-      } else {
-        showToast(`RTB refusé (${res.outcome}): ${res.reason_codes.join(", ")}`);
-      }
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "RTB indisponible");
-    }
-  };
+    const successor = await DroneApi.getMission(result.successor_mission_id);
+    setMission(successor.mission);
+    setTelemetry(successor.latest ?? null);
+    showToast("Retour simulé · " + result.successor_mission_id);
+  });
 
   return (
     <div
@@ -1318,6 +1181,7 @@ export function OewCockpit() {
               onEnableAllLayers={() =>
                 setLayers({
                   detections: true,
+                  events: true,
                   footprint: true,
                   forecasts: true,
                   zones: true,
@@ -1328,13 +1192,17 @@ export function OewCockpit() {
                 })
               }
               droneBackendOnline={droneBackendOnline}
-              center={DEFAULT_CENTER}
-              observedPerimeter={DEFAULT_OBSERVED_PERIMETER}
+              center={incidentPolygons[0]?.[0]?.[0] ?? DEFAULT_CENTER}
+              observedPerimeter={incidentPolygons}
+              footprintLabel={synthetic || demoSelected ? "Cible synthétique" : "Emprise P1 estimée"}
+              showBrowserForecast={demoSelected}
               forecast1h={forecast1h}
               forecast3h={forecast3h}
               forecast6h={forecast6h}
               timelineHoursOffset={timelineMinutes / 60}
               hotspots={hotspots}
+              events={droneBackendOnline ? eventLayer : null}
+              eventError={eventError || !droneBackendOnline}
               hotspotTotal={
                 detectionLayer.status === "ok"
                   ? detectionLayer.total
@@ -1345,13 +1213,15 @@ export function OewCockpit() {
               zones={cockpitZones}
               zoneThreats={browserZoneThreats}
               zoneP3Status={zoneP3Status}
-              incidentFootprints={incidentFootprints}
+              incidentFootprints={incidentFootprints.filter(item => item.id !== selectedIncidentCode)}
               hoveredZoneId={hoveredZoneId}
               onHoverZone={setHoveredZoneId}
               depots={depots}
               selectedDepotId={selectedDepotId}
               routeSegments={routeSegments}
-              coveredGeometry={coveragePlan?.covered_geometry ?? null}
+              coveredGeometry={missionId ? flownGeometry : coveragePlan?.covered_geometry ?? null}
+              uncoveredGeometry={missionId ? null : coveragePlan?.uncovered_geometry ?? null}
+              coverageLabel={missionId ? "Surface survolée en simulation" : "Couverture prévue"}
               dronePosition={dronePosition}
               windSpeedKmh={windSpeedKmh}
               windFromDeg={windFromDeg}
@@ -1490,9 +1360,6 @@ export function OewCockpit() {
                   onChange={(e) => {
                     const nextMin = Number(e.target.value);
                     setTimelineMinutes(nextMin);
-                    if (!telemetry) {
-                      setLocalFlightSec(Math.round((nextMin / 360) * totalFlightSec));
-                    }
                   }}
                   className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                 />
@@ -1520,18 +1387,18 @@ export function OewCockpit() {
                   <select
                     aria-label="Active incident"
                     value={selectedIncidentCode}
-                    onChange={(e) => setSelectedIncidentCode(e.target.value)}
+                    disabled={!canSelectIncident}
+                    onChange={(e) => selectIncident(e.target.value)}
                     className="min-w-0 truncate bg-transparent font-display text-[17px] font-semibold text-white focus:outline-none cursor-pointer"
                   >
-                    <option value="KAB-0412" className="bg-[#080D1B]">
-                      Incident KAB-0412
-                    </option>
-                    <option value="INC-SYN-001" className="bg-[#080D1B]">
-                      Incident INC-SYN-001
-                    </option>
-                    <option value="INC-DZ-2601" className="bg-[#080D1B]">
-                      Incident INC-DZ-2601
-                    </option>
+                    <option value="" disabled>Aucune emprise disponible</option>
+                    {p3.incidents.map(item => <option key={item.id} value={item.id} className="bg-[#080D1B]">
+                      {item.id} · Emprise P1 estimée
+                    </option>)}
+                    {syntheticIncidents.map(item => <option key={item.incident_id} value={item.incident_id} className="bg-[#080D1B]">
+                      {item.incident_id} · Synthétique
+                    </option>)}
+                    <option value="KAB-0412" className="bg-[#080D1B]">KAB-0412 · Démonstration synthétique</option>
                   </select>
                 </div>
 
@@ -1546,6 +1413,11 @@ export function OewCockpit() {
                 </button>
               </div>
 
+            {scenarioDiff && (
+              <button type="button" className="mt-2 text-xs text-[#F6D583] hover:underline" onClick={() => setActiveModal("diff")}>
+                Comparer les révisions M11
+              </button>
+            )}
             <div className="mt-2.5 space-y-1 text-[12px]">
               <div className="font-normal flex items-center gap-2 text-white">
                 <Satellite className="h-3.5 w-3.5 text-[#E5B84B]" />
@@ -1785,12 +1657,11 @@ export function OewCockpit() {
                 </tbody>
               </table>
               <p className="mt-1.5 text-[10px] font-light leading-snug text-white/80">
-                Estimation navigateur sur le périmètre constant (non observé). Menaces P2/P3 : panneau
-                Intel.
+                {demoSelected ? "Estimation navigateur · démonstration synthétique" : "Menaces P2/P3 disponibles dans le panneau Intel"}
               </p>
 
               {/* Floating Place Information Card on Hover (row or map polygon) */}
-              {hoveredZoneId &&
+              {demoSelected && hoveredZoneId &&
                 (() => {
                   const zone = cockpitZones.find((z) => z.id === hoveredZoneId);
                   if (!zone) return null;
@@ -1880,23 +1751,24 @@ export function OewCockpit() {
           onToggleOpen={() => setRightSidebarOpen((v) => !v)}
           missionId={missionId}
           missionDecision={missionDecision}
-          missionPhase={effectiveMissionPhase}
+          missionPhase={telemetry?.state ?? "—"}
           isPlaying={isPlaying}
           onTogglePlay={() => void handleTogglePlay()}
           onReturnToBase={() => void handleReturnToBase()}
-          onResetMission={async () => {
-            setIsPlaying(false);
-            setLocalFlightSec(0);
-            if (!missionId) {
-              setMissionPhase("PLANNED");
-              showToast("Vol simulé réinitialisé (00:00)");
-              return;
-            }
-            await DroneApi.commandMission(missionId, "restart").catch(() => null);
-            setTelemetry(null);
-            setMissionPhase("PLANNED");
-            showToast("Mission réinitialisée (PLANNED)");
-          }}
+          commandPending={commandPending}
+          onResetMission={() => void runMissionCommand(async () => {
+            if (!missionId) return;
+            const view = await DroneApi.commandMission(missionId, "restart");
+            if (view.latest) acceptTelemetry(view.latest);
+            showToast("Mission réinitialisée");
+          })}
+          onVerifyReplay={() => void runMissionCommand(async () => {
+            if (!missionId) return;
+            const replay = await DroneApi.verifyMissionReplay(missionId);
+            showToast(replay.equivalent
+              ? "Rejeu identique · " + replay.snapshots + " instantanés"
+              : "Écart de rejeu · séquence " + (replay.first_mismatch_sequence ?? "inconnue"));
+          })}
           displayCoveragePct={displayCoveragePct}
           displayReturnBatteryPct={displayReturnBatteryPct}
           scannedAreaHa={scannedAreaHa}
@@ -1920,7 +1792,7 @@ export function OewCockpit() {
               onBackToMap={() => switchDesktop(0)}
               selectedIncidentCode={selectedIncidentCode}
               onSelectIncidentAndShowMap={(code) => {
-                setSelectedIncidentCode(code);
+                selectIncident(code);
                 switchDesktop(0);
               }}
               windSpeedKmh={windSpeedKmh}
@@ -1942,11 +1814,11 @@ export function OewCockpit() {
               batteryPct={displayReturnBatteryPct}
               droneModel={depots.find((d) => d.depot_id === selectedDepotId)?.profile.model ?? null}
               droneCoveragePct={displayCoveragePct}
-              droneSpeedKmh={telemetry ? Math.round(telemetry.speed_ms * 3.6) : 65}
+              droneSpeedKmh={telemetry ? Math.round(telemetry.speed_ms * 3.6) : undefined}
               droneAltM={
-                telemetry?.altitude_amsl_m
+                telemetry?.altitude_amsl_m != null
                   ? Math.round(telemetry.altitude_amsl_m)
-                  : 410
+                  : undefined
               }
               droneScannedHa={
                 scannedAreaHa !== null ? Math.round(scannedAreaHa) : null
@@ -2014,51 +1886,21 @@ export function OewCockpit() {
           setDepotAvailable(available);
           setBatteryPct(nextBatt);
           setMaxGustKmh(nextGust);
-          await runCoveragePlan({
-            depotId,
-            avail: available,
-            batt: nextBatt,
-            gustKmh: nextGust,
-          });
-          showToast(`Plan UAV recalculé (${depotId} • ${nextBatt}%)`);
         }}
         onCheckLaunchWindows={async () => {
-          if (!droneBackendOnline) {
-            showToast("Backend Drone Ops hors ligne");
+          if (!planRequest || !droneBackendOnline) {
+            showToast("Emprise ou API drone indisponible");
             return;
           }
           // Audit 4C: the same target and launch values as the plan on screen (was always INC-SYN-001).
           const res = await DroneApi.launchWindows({
-            ...planTarget,
-            depotId: selectedDepotId,
-            available: depotAvailable,
-            batteryPct,
-            maxGustMs: maxGustKmh !== null ? maxGustKmh / 3.6 : null,
+            ...planRequest,
             horizonH: 6,
             stepMin: 60,
           });
-          setLaunchWindows(res);
+          setWindowResult({ key: planKey, windows: res });
         }}
-        baselineSnapshot={{
-          windSpeedKmh: 28,
-          windFromDeg: 315,
-          batteryPct: 100,
-          decision: "SIMULATED_GO",
-          coveragePct: 96,
-          returnBatteryPct: 24,
-          etiLabel: "1 h 50 min",
-        }}
-        currentSnapshot={{
-          windSpeedKmh,
-          windFromDeg,
-          batteryPct,
-          decision: missionDecision ?? "INDISPONIBLE",
-          coveragePct: displayCoveragePct,
-          returnBatteryPct: displayReturnBatteryPct,
-          etiLabel: etiGf02,
-          reasonCodes: coveragePlan?.feasibility.reason_codes ?? [],
-        }}
-        scenarioDiffRaw={scenarioDiffRaw}
+        scenarioDiff={scenarioDiff}
       />
     </div>
   );
